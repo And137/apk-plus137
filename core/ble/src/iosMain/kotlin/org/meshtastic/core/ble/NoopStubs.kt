@@ -19,6 +19,7 @@ package org.meshtastic.core.ble
 import com.juul.kable.Peripheral
 import com.juul.kable.PeripheralBuilder
 import com.juul.kable.ScannerBuilder
+import com.juul.kable.toIdentifier
 
 // Kable's `Filter.Address` throws UnsupportedOperationException on Apple.
 internal actual val supportsNativeAddressScanFilter: Boolean = false
@@ -32,8 +33,10 @@ internal actual fun PeripheralBuilder.platformConfig(device: BleDevice, autoConn
     // No-op for stubs
 }
 
+// The address is the CBPeripheral identifier UUID. Kable resolves it with retrievePeripheralsWithIdentifiers and throws
+// NoSuchElementException when iOS no longer knows the device.
 internal actual fun createPeripheral(address: String, builderAction: PeripheralBuilder.() -> Unit): Peripheral =
-    throw UnsupportedOperationException("iOS Peripheral not yet implemented")
+    com.juul.kable.Peripheral(address.toIdentifier(), builderAction)
 
 internal actual fun Peripheral.negotiatedMaxWriteLength(): Int? = null
 

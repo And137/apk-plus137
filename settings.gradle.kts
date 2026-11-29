@@ -133,3 +133,8 @@ include(
     ":store-screenshots",
 )
 
+
+// The iOS shell links an Apple framework, which only a macOS host with Xcode can build.
+if (System.getProperty("os.name").orEmpty().lowercase().contains("mac")) {
+    include(":iosApp")
+}

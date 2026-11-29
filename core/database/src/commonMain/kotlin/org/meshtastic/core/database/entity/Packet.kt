@@ -203,8 +203,12 @@ data class ReactionEntity(
     @ColumnInfo(name = "transport_mechanism") val transportMechanism: Int? = null,
 )
 
-suspend fun ReactionEntity.toReaction(getNode: suspend (userId: String?) -> Node?): Reaction {
-    val user = getNode(userId)?.user ?: org.meshtastic.proto.User.Builder().also { wb -> wb.id = userId }.build()
+// Not a suspend extension on ReactionEntity: Kotlin/Native 2.4.21 crashes linking the iOS framework when a suspend
+// function's receiver is an @Entity with nested @Index annotations (coroutine lowering reads the receiver's annotations).
+fun ReactionEntity.toReaction(getNode: (userId: String?) -> Node?): Reaction = toReaction(getNode(userId)?.user)
+
+private fun ReactionEntity.toReaction(knownUser: org.meshtastic.proto.User?): Reaction {
+    val user = knownUser ?: org.meshtastic.proto.User.Builder().also { wb -> wb.id = userId }.build()
     return Reaction(
         replyId = replyId,
         user = user,
@@ -229,4 +233,4 @@ suspend fun ReactionEntity.toReaction(getNode: suspend (userId: String?) -> Node
 }
 
 suspend fun List<ReactionEntity>.toReaction(getNode: suspend (userId: String?) -> Node?) =
-    this.map { it.toReaction(getNode) }
+    this.map { it.toReaction(getNode(it.userId)?.user) }

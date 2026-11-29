@@ -52,6 +52,12 @@ class AndroidRoomConventionPlugin : Plugin<Project> {
                 }
                 dependencies { add("kspAndroid", roomCompiler) }
                 dependencies { add("kspJvm", roomCompiler) }
+                // iOS targets are registered only on hosts that can run Kotlin/Native (see
+                // configureKotlinMultiplatform). Without Room's KSP output, the iOS binary links but
+                // fails at runtime with IrLinkageError on MeshtasticDatabaseConstructor.
+                configurations
+                    .matching { it.name == "kspIosSimulatorArm64" || it.name == "kspIosArm64" }
+                    .configureEach { target.dependencies.add(name, roomCompiler) }
             }
 
             pluginManager.withPlugin("com.android.library") {

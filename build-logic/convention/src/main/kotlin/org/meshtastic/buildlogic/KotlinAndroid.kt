@@ -101,6 +101,10 @@ private fun supportsKotlinNative(): Boolean {
     }
 }
 
+/** Whether this build also targets physical iOS devices (`iosArm64`), on top of the simulator. */
+fun Project.isIosDeviceBuild(): Boolean =
+    providers.gradleProperty("meshtastic.ios.device").map { it.toBoolean() }.getOrElse(false)
+
 /** Configure Kotlin Multiplatform options */
 internal fun Project.configureKotlinMultiplatform() {
     // Note: we used to force `org.jetbrains.skiko` to a hard-coded version here to
@@ -114,13 +118,17 @@ internal fun Project.configureKotlinMultiplatform() {
         // Standard KMP targets for Meshtastic
         jvm()
 
-        // iOS simulator target for compile-only validation; nothing here links a device
-        // framework, so there is no iosArm64. Only register on hosts where Kotlin/Native
+        // iOS simulator target for compile-only validation. Only register on hosts where Kotlin/Native
         // can run: KSP attaches to every Kotlin target's compilation and crashes at
         // configuration time on unsupported hosts (e.g. linux-aarch64) with "Unknown host target".
         // Supported set: https://kotlinlang.org/docs/native-target-support.html
         if (supportsKotlinNative()) {
             iosSimulatorArm64()
+            // The device target doubles every native compilation, so only the iOS app build
+            // (`:iosApp`, invoked from Xcode for a device) asks for it with -Pmeshtastic.ios.device=true.
+            if (isIosDeviceBuild()) {
+                iosArm64()
+            }
         }
 
         // Configure the Android target if the plugin is applied
@@ -149,7 +157,7 @@ internal fun Project.configureKotlinMultiplatform() {
     // executables is extremely slow and causes `./gradlew test` to hang.
     tasks.configureEach {
         val taskName = name.lowercase()
-        if (taskName.contains("iossimulatorarm64")) {
+        if (taskName.contains("iossimulatorarm64") || taskName.contains("iosarm64")) {
             val isDisabledIosTask =
                 (taskName.startsWith("link") && taskName.contains("test")) ||
                     taskName == "iossimulatorarm64test" ||
