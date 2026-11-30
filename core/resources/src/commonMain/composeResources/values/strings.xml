@@ -915,6 +915,9 @@
     <string name="fwplus_bt_power">Bluetooth TX power</string>
     <string name="fwplus_bt_power_summary">-12 to 9 dBm. Default is +9 dBm.</string>
     <string name="fwplus_chutil_limit">Non-polite ChUtil limit</string>
+    <string name="fwplus_clean_unheard_nodes">Only nodes not heard on the current LoRa settings</string>
+    <string name="fwplus_clean_unheard_nodes_summary">Nodes the radio has not heard since its LoRa settings changed (another preset, frequency or channel). Favorites and MQTT nodes are kept. The node list no longer offers them after connecting.</string>
+    <string name="fwplus_clean_unheard_not_supported">The connected firmware does not report which nodes it heard on the current LoRa settings.</string>
     <string name="fwplus_configuration">FW+ Configuration</string>
     <string name="fwplus_current_limits">Region duty cycle limit in force on the node: %1$s%</string>
     <string name="fwplus_default">Default</string>
@@ -922,6 +925,15 @@
     <string name="fwplus_device_label_hint">Shown instead of the advertised name, on this phone only. Leave empty to use the advertised name.</string>
     <string name="fwplus_device_label_title">Device name</string>
     <string name="fwplus_filter_known_only">Known FW+ only</string>
+    <string name="fwplus_flood_guard">Flood guard</string>
+    <string name="fwplus_flood_guard_enabled">Enable flood guard</string>
+    <string name="fwplus_flood_guard_enabled_summary">On by default. Penalized nodes are listed in OnDemand under Ignored nodes.</string>
+    <string name="fwplus_flood_guard_other_limit">Other packets per window</string>
+    <string name="fwplus_flood_guard_penalty">First penalty</string>
+    <string name="fwplus_flood_guard_routing_limit">Routing and traceroute packets per window</string>
+    <string name="fwplus_flood_guard_summary">FW+ 1377 and newer. A node that sends more of its own packets than a limit within the window is ignored for a penalty time: this node neither relays nor shows its packets. Each repeat within 6 hours doubles the penalty, up to 60 minutes. Favorites are never limited.</string>
+    <string name="fwplus_flood_guard_text_limit">Text messages per window</string>
+    <string name="fwplus_flood_guard_window">Counting window</string>
     <string name="fwplus_general">General</string>
     <string name="fwplus_hydra_udp_rx_copy">Hydra RX copies over UDP (port 4404)</string>
     <string name="fwplus_hydra_udp_rx_copy_summary">FW+ 1376 and newer. Sends a copy of every LoRa reception to the collector on UDP port 4404. Needs Wi-Fi and UDP broadcast in Network settings.</string>
@@ -951,6 +963,7 @@
     <string name="fwplus_od_broadcast_assist">Broadcast Assist stats</string>
     <string name="fwplus_od_cooldown">%1$d s</string>
     <string name="fwplus_od_empty">The node returned no data.</string>
+    <string name="fwplus_od_flood_penalty">Flood guard: ignored for %1$s more (penalty %2$d)</string>
     <string name="fwplus_od_fw_version">FW+ version</string>
     <string name="fwplus_od_fw_version_value">Firmware plus version: %1$d</string>
     <string name="fwplus_od_hops">Hops: %1$d</string>
@@ -959,6 +972,8 @@
     <string name="fwplus_od_node_stats">Node statistics</string>
     <string name="fwplus_od_nodes">Nodes list (10 recent active)</string>
     <string name="fwplus_od_nodes_direct">Nodes direct list (2h)</string>
+    <string name="fwplus_od_nodes_favorite">Favorite nodes</string>
+    <string name="fwplus_od_nodes_ignored">Ignored nodes</string>
     <string name="fwplus_od_noise_average">Average</string>
     <string name="fwplus_od_noise_caption">Each point is the average of 20 RSSI samples taken while the channel was idle, about every 100 s on a quiet channel. Oldest on the left. The history resets when the node reboots.</string>
     <string name="fwplus_od_noise_floor">Noise floor history</string>
@@ -976,6 +991,7 @@
     <string name="fwplus_od_ns_dupes">RX duplicates</string>
     <string name="fwplus_od_ns_firmware">Firmware</string>
     <string name="fwplus_od_ns_flash">Flash used / total</string>
+    <string name="fwplus_od_ns_flood_guard">Flood guard: penalized / dropped</string>
     <string name="fwplus_od_ns_floods">Floods / next hop / blocked by hop limit</string>
     <string name="fwplus_od_ns_heap">Heap free / total</string>
     <string name="fwplus_od_ns_nodes">Nodes online / total</string>
@@ -986,6 +1002,7 @@
     <string name="fwplus_od_ns_reboots">Reboots</string>
     <string name="fwplus_od_ns_relays">Relays / relays cancelled</string>
     <string name="fwplus_od_ns_uptime">Uptime</string>
+    <string name="fwplus_od_on_ignore_list">On the ignore list</string>
     <string name="fwplus_od_packet_log">Last packets log</string>
     <string name="fwplus_od_ping">Ping no-ack</string>
     <string name="fwplus_od_ping_ack">Ping ack</string>
@@ -1057,6 +1074,8 @@
     <string name="fwplus_ps_tx_packets">TX packets</string>
     <string name="fwplus_ps_used_of">%1$s / %2$s (%3$s%)</string>
     <string name="fwplus_radio_power">FW+ Wi-Fi / BT power</string>
+    <string name="fwplus_reset_routing_table">Reset routing table (FW+)</string>
+    <string name="fwplus_reset_routing_table_summary">FW+ 1377 and newer. The node forgets every next hop it has learned and learns routes again from traffic; until then its direct messages are flooded. The node does not reboot.</string>
     <string name="fwplus_section">FW+</string>
     <string name="fwplus_show_remembered_devices">Show out of range</string>
     <string name="fwplus_show_remembered_devices_count">Show out of range (%1$d)</string>
@@ -1105,6 +1124,7 @@
     <string name="fwplus_value_ms_per_db">%1$d ms/dB</string>
     <string name="fwplus_value_percent">%1$d%</string>
     <string name="fwplus_value_percent_decimal">%1$s%</string>
+    <string name="fwplus_value_seconds">%1$d s</string>
     <string name="fwplus_version">FW+ version</string>
     <string name="fwplus_wifi_power">Wi-Fi TX power</string>
     <string name="fwplus_wifi_power_summary">2 to 21 dBm. Default uses the firmware's built-in Wi-Fi power.</string>

@@ -198,4 +198,21 @@ class OnDemandProtocolTest {
         assertEquals(60_000L, OnDemandQuery.NODES_DIRECT.cooldownMillis(toOwnNode = false))
         assertEquals(0L, OnDemandQuery.ROUTING_TABLE.cooldownMillis(toOwnNode = true))
     }
+
+    @Test
+    fun ignoredAndFavoriteListsNeedFwPlus1377AndHaveTheirOwnResponses() {
+        listOf(
+            Triple(OnDemandQuery.NODES_IGNORED, 30, 31),
+            Triple(OnDemandQuery.NODES_FAVORITE, 32, 33),
+        )
+            .forEach { (query, request, response) ->
+                assertEquals(request, OnDemand.ADAPTER.decode(query.requestPayload()).request?.request_type?.value)
+                assertEquals(response, query.response.value)
+                assertEquals(1377, query.minFwPlusVersion)
+                assertEquals(60_000L, query.cooldownMillis(toOwnNode = false))
+            }
+        // No two queries may wait on the same response, except the two online node lists.
+        val shared = OnDemandQuery.entries.groupBy { it.response }.filterValues { it.size > 1 }.keys
+        assertEquals(setOf(OnDemandType.RESPONSE_NODES_ONLINE), shared)
+    }
 }

@@ -46,6 +46,9 @@ import org.meshtastic.core.resources.clean_node_database_title
 import org.meshtastic.core.resources.clean_nodes_older_than
 import org.meshtastic.core.resources.clean_now
 import org.meshtastic.core.resources.clean_unknown_nodes
+import org.meshtastic.core.resources.fwplus_clean_unheard_nodes
+import org.meshtastic.core.resources.fwplus_clean_unheard_nodes_summary
+import org.meshtastic.core.resources.fwplus_clean_unheard_not_supported
 import org.meshtastic.core.resources.nodes_queued_for_deletion
 import org.meshtastic.core.ui.component.MainAppBar
 import org.meshtastic.core.ui.component.NodeChip
@@ -59,8 +62,10 @@ fun CleanNodeDatabaseScreen(viewModel: CleanNodeDatabaseViewModel, onBack: () ->
     val olderThanDays by viewModel.olderThanDays.collectAsStateWithLifecycle()
     val onlyUnknownNodes by viewModel.onlyUnknownNodes.collectAsStateWithLifecycle()
     val nodesToDelete by viewModel.nodesToDelete.collectAsStateWithLifecycle()
+    val onlyUnheardOnLora by viewModel.onlyUnheardOnLora.collectAsStateWithLifecycle()
+    val unheardSupported by viewModel.unheardSupported.collectAsStateWithLifecycle()
 
-    SideEffect(olderThanDays, onlyUnknownNodes) { viewModel.getNodesToDelete() }
+    SideEffect(olderThanDays, onlyUnknownNodes, onlyUnheardOnLora, unheardSupported) { viewModel.getNodesToDelete() }
 
     Scaffold(
         topBar = {
@@ -79,18 +84,29 @@ fun CleanNodeDatabaseScreen(viewModel: CleanNodeDatabaseViewModel, onBack: () ->
             Text(stringResource(Res.string.clean_node_database_description), style = MaterialTheme.typography.bodySmall)
             Spacer(modifier = Modifier.height(16.dp))
 
-            DaysThresholdFilter(
-                olderThanDays = olderThanDays,
-                onlyUnknownNodes = onlyUnknownNodes,
-                onDaysChanged = viewModel::onOlderThanDaysChanged,
+            UnheardOnLoraFilter(
+                onlyUnheardOnLora = onlyUnheardOnLora,
+                supported = unheardSupported,
+                onCheckedChanged = viewModel::onOnlyUnheardOnLoraChanged,
             )
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            UnknownNodesFilter(
-                onlyUnknownNodes = onlyUnknownNodes,
-                onCheckedChanged = viewModel::onOnlyUnknownNodesChanged,
-            )
+            // The unheard selection replaces the age filters.
+            if (!onlyUnheardOnLora) {
+                DaysThresholdFilter(
+                    olderThanDays = olderThanDays,
+                    onlyUnknownNodes = onlyUnknownNodes,
+                    onDaysChanged = viewModel::onOlderThanDaysChanged,
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                UnknownNodesFilter(
+                    onlyUnknownNodes = onlyUnknownNodes,
+                    onCheckedChanged = viewModel::onOnlyUnknownNodesChanged,
+                )
+            }
 
             Spacer(modifier = Modifier.height(32.dp))
 
@@ -157,6 +173,30 @@ private fun UnknownNodesFilter(onlyUnknownNodes: Boolean, onCheckedChanged: (Boo
         Text(stringResource(Res.string.clean_unknown_nodes))
         Spacer(Modifier.weight(1f))
         Switch(checked = onlyUnknownNodes, onCheckedChange = onCheckedChanged)
+    }
+}
+
+/**
+ * FW+: selects the nodes the radio has not heard on its current LoRa settings (the node list no longer offers them in a
+ * banner after connecting).
+ */
+@Composable
+private fun UnheardOnLoraFilter(onlyUnheardOnLora: Boolean, supported: Boolean, onCheckedChanged: (Boolean) -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(Res.string.fwplus_clean_unheard_nodes), modifier = Modifier.weight(1f))
+            Switch(checked = onlyUnheardOnLora, onCheckedChange = onCheckedChanged)
+        }
+        Text(
+            stringResource(
+                if (onlyUnheardOnLora && !supported) {
+                    Res.string.fwplus_clean_unheard_not_supported
+                } else {
+                    Res.string.fwplus_clean_unheard_nodes_summary
+                },
+            ),
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 

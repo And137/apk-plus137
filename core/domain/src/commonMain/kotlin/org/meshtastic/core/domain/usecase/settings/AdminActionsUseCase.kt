@@ -134,4 +134,18 @@ constructor(
 
         return packetId
     }
+
+    /**
+     * FW+ 1377+: makes the node forget every learned next hop. Routes are learned again from traffic; the node does not
+     * reboot.
+     *
+     * @param destNum The node number to reset.
+     * @return The packet ID of the request.
+     */
+    open suspend fun resetRoutingTable(destNum: Int, onRequestId: (Int) -> Unit = {}): Int {
+        val packetId = radioController.generatePacketId()
+        onRequestId(packetId)
+        radioController.resetRoutingTable(destNum, packetId)
+        return packetId
+    }
 }

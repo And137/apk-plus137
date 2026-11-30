@@ -733,6 +733,13 @@ open class RadioConfigViewModel(
                     adminActionsUseCase.nodedbReset(destNum, preserveFavorites, isLocal, ::registerRequestId)
                     trackAdminAction()
                 }
+
+            // FW+: no reboot, so no restart is expected.
+            AdminRoute.FWPLUS_RESET_ROUTING_TABLE.name ->
+                safeLaunch(tag = "resetRoutingTable") {
+                    adminActionsUseCase.resetRoutingTable(destNum, onRequestId = ::registerRequestId)
+                    trackAdminAction()
+                }
         }
     }
 

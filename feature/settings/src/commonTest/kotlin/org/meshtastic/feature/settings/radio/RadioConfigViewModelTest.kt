@@ -1427,6 +1427,30 @@ class RadioConfigViewModelTest {
     }
 
     @Test
+    fun `FWPLUS_RESET_ROUTING_TABLE sends the reset without expecting a restart`() = runTest {
+        val node = Node(num = 123, user = User.Builder().also { wb -> wb.id = "!123" }.build())
+        nodeRepository.setNodes(listOf(node))
+        nodeRepository.setMyNodeInfo(myNodeInfo(myNodeNum = 123))
+
+        val packetFlow = MutableSharedFlow<MeshPacket>()
+        every { serviceRepository.meshPacketFlow } returns packetFlow
+        every { processRadioResponseUseCase(any(), any(), any(), any(), any()) } returns
+            RadioResponseResult.ConfigResponse(Config.Builder().build())
+
+        viewModel = createViewModel()
+        runCurrent()
+
+        everySuspend { adminActionsUseCase.resetRoutingTable(any(), any()) } returns 42
+
+        viewModel.setResponseStateLoading(AdminRoute.FWPLUS_RESET_ROUTING_TABLE)
+        packetFlow.emit(MeshPacket.Builder().build())
+        advanceUntilIdle()
+
+        verifySuspend { adminActionsUseCase.resetRoutingTable(123, any()) }
+        assertFalse(nodeRestartTracker.restartExpected.value)
+    }
+
+    @Test
     fun `NODEDB_RESET marks an expected local restart`() = runTest {
         // Firmware reboots after a nodedb reset, so a local reset must open the restart window (like FACTORY_RESET)
         // or the ensuing transport drop surfaces as a surprise disconnect instead of "restarting".

@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.runTest
 import org.meshtastic.core.model.Node
 import org.meshtastic.core.testing.FakeNodeRepository
 import org.meshtastic.core.testing.FakeRadioController
+import org.meshtastic.core.testing.TestDataFactory
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -73,5 +74,26 @@ class CleanNodeDatabaseUseCaseTest {
 
         assertEquals(1, nodeRepository.nodeDBbyNum.value.size)
         assertTrue(nodeRepository.nodeDBbyNum.value.containsKey(2))
+    }
+
+    @Test
+    fun `getUnheardNodesToClean keeps favourites and MQTT nodes and our own node`() = runTest {
+        val ours = Node(num = 1, heardOnCurrentLora = false)
+        val unheard = Node(num = 2, heardOnCurrentLora = false)
+        val heard = Node(num = 3, heardOnCurrentLora = true)
+        val favourite = Node(num = 4, heardOnCurrentLora = false, isFavorite = true)
+        val mqtt = Node(num = 5, heardOnCurrentLora = false, viaMqtt = true)
+        nodeRepository.setNodes(listOf(ours, unheard, heard, favourite, mqtt))
+        nodeRepository.setMyNodeInfo(TestDataFactory.createMyNodeInfo(myNodeNum = 1))
+
+        assertEquals(listOf(2), useCase.getUnheardNodesToClean(heardStateValid = true).map { it.num })
+        assertTrue(useCase.getUnheardNodesToClean(heardStateValid = false).isEmpty())
+    }
+
+    @Test
+    fun `getUnheardNodesToClean offers nothing until our node number is known`() = runTest {
+        nodeRepository.setNodes(listOf(Node(num = 2, heardOnCurrentLora = false)))
+
+        assertTrue(useCase.getUnheardNodesToClean(heardStateValid = true).isEmpty())
     }
 }

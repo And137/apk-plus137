@@ -52,6 +52,20 @@ constructor(
         }
     }
 
+    /**
+     * The nodes the connected radio has not heard on the LoRa configuration it uses now (FW+: replaces the node list's
+     * unheard banner). Favourites, MQTT nodes and our own node are exempt, and nothing is offered until our node number
+     * is known. [heardStateValid] must be true only when the firmware reports the heard flag and the handshake's node
+     * install has finished; otherwise stale flags from an earlier radio could select valid nodes.
+     */
+    open suspend fun getUnheardNodesToClean(heardStateValid: Boolean): List<Node> {
+        val ourNum = nodeRepository.myNodeInfo.value?.myNodeNum
+        if (!heardStateValid || ourNum == null) return emptyList()
+        return nodeRepository.getNodeDbSnapshot().values.filter {
+            it.isUnheardOnCurrentLora && !it.isFavorite && it.num != ourNum
+        }
+    }
+
     /** Performs the cleanup of specified nodes. */
     open suspend fun cleanNodes(nodeNums: List<Int>) {
         if (nodeNums.isEmpty()) return

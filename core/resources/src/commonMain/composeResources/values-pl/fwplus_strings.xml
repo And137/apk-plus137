@@ -60,4 +60,18 @@
     <string name="fwplus_local_stats_extended_summary">Rozszerzone statystyki zawierają zajętość i wolną pamięć RAM, obciążenie CPU, zajętość flash i inne. Wysyłane raz na godzinę (FW+ 1376 i nowsze).</string>
     <string name="fwplus_hydra_udp_rx_copy">Kopie odbiorów Hydry przez UDP (port 4404)</string>
     <string name="fwplus_hydra_udp_rx_copy_summary">FW+ 1376 i nowsze. Wysyła kopię każdego odbioru LoRa do kolektora na porcie UDP 4404. Wymaga Wi-Fi i włączonego UDP broadcast w ustawieniach sieci.</string>
+    <string name="fwplus_reset_routing_table">Resetuj tablicę routingu (FW+)</string>
+    <string name="fwplus_reset_routing_table_summary">FW+ 1377 i nowsze. Węzeł zapomina wszystkie poznane następne skoki i uczy się tras od nowa z ruchu; do tego czasu jego wiadomości prywatne idą floodem. Węzeł nie restartuje się.</string>
+    <string name="fwplus_flood_guard">Ochrona przed floodem</string>
+    <string name="fwplus_flood_guard_summary">FW+ 1377 i nowsze. Węzeł, który w oknie czasowym wyśle więcej własnych pakietów niż limit, jest ignorowany przez czas kary: ten węzeł nie przekazuje ani nie pokazuje jego pakietów. Każde powtórzenie w ciągu 6 godzin podwaja karę, maksymalnie do 60 minut. Ulubione nigdy nie są ograniczane.</string>
+    <string name="fwplus_flood_guard_enabled">Włącz ochronę przed floodem</string>
+    <string name="fwplus_flood_guard_enabled_summary">Domyślnie włączona. Ukarane węzły są na liście OnDemand → Ignored nodes.</string>
+    <string name="fwplus_flood_guard_window">Okno zliczania</string>
+    <string name="fwplus_flood_guard_text_limit">Wiadomości tekstowe na okno</string>
+    <string name="fwplus_flood_guard_routing_limit">Pakiety routingu i traceroute na okno</string>
+    <string name="fwplus_flood_guard_other_limit">Inne pakiety na okno</string>
+    <string name="fwplus_flood_guard_penalty">Pierwsza kara</string>
+    <string name="fwplus_clean_unheard_nodes">Tylko węzły niesłyszane na bieżących ustawieniach LoRa</string>
+    <string name="fwplus_clean_unheard_nodes_summary">Węzły, których radio nie słyszało od zmiany ustawień LoRa (inny preset, częstotliwość lub kanał). Ulubione i węzły z MQTT zostają. Lista węzłów nie proponuje już ich usunięcia po połączeniu.</string>
+    <string name="fwplus_clean_unheard_not_supported">Podłączony firmware nie podaje, które węzły słyszał na bieżących ustawieniach LoRa.</string>
 </resources>

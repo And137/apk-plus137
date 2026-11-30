@@ -18,6 +18,7 @@ package org.meshtastic.core.fwplus
 
 import com.squareup.wire.Message
 import okio.ByteString
+import org.meshtastic.core.fwplus.FwPlusFieldNumbers.ADMIN_FWPLUS_RESET_ROUTING_TABLE
 import org.meshtastic.core.fwplus.FwPlusFieldNumbers.ADMIN_GET_MODULE_CONFIG_REQUEST
 import org.meshtastic.core.fwplus.FwPlusFieldNumbers.DATA_PORTNUM
 import org.meshtastic.core.fwplus.FwPlusFieldNumbers.DEVICE_METADATA_HAS_NODEMOD
@@ -166,3 +167,17 @@ fun AdminMessage.Builder.fwPlusModuleConfigRequest(type: Int): AdminMessage.Buil
     replaceUnknownFields(UnknownFields.writeVarint(current, ADMIN_GET_MODULE_CONFIG_REQUEST, type.toLong()))
     return this
 }
+
+/**
+ * Asks a FW+ 1377+ node to forget every learned next hop (`fwplus_reset_routing_table`). Like
+ * [fwPlusModuleConfigRequest], any other payload in the admin oneof must be left unset.
+ */
+fun AdminMessage.Builder.fwPlusResetRoutingTable(): AdminMessage.Builder {
+    val current = build().unknownFields
+    replaceUnknownFields(UnknownFields.writeVarint(current, ADMIN_FWPLUS_RESET_ROUTING_TABLE, 1L))
+    return this
+}
+
+/** True when this admin message carries `fwplus_reset_routing_table`. */
+val AdminMessage.isFwPlusResetRoutingTable: Boolean
+    get() = (UnknownFields.readVarint(unknownFields, ADMIN_FWPLUS_RESET_ROUTING_TABLE) ?: 0L) != 0L

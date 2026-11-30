@@ -76,6 +76,15 @@ import org.meshtastic.core.resources.fwplus_chutil_limit
 import org.meshtastic.core.resources.fwplus_configuration
 import org.meshtastic.core.resources.fwplus_current_limits
 import org.meshtastic.core.resources.fwplus_default
+import org.meshtastic.core.resources.fwplus_flood_guard
+import org.meshtastic.core.resources.fwplus_flood_guard_enabled
+import org.meshtastic.core.resources.fwplus_flood_guard_enabled_summary
+import org.meshtastic.core.resources.fwplus_flood_guard_other_limit
+import org.meshtastic.core.resources.fwplus_flood_guard_penalty
+import org.meshtastic.core.resources.fwplus_flood_guard_routing_limit
+import org.meshtastic.core.resources.fwplus_flood_guard_summary
+import org.meshtastic.core.resources.fwplus_flood_guard_text_limit
+import org.meshtastic.core.resources.fwplus_flood_guard_window
 import org.meshtastic.core.resources.fwplus_general
 import org.meshtastic.core.resources.fwplus_hydra_udp_rx_copy
 import org.meshtastic.core.resources.fwplus_hydra_udp_rx_copy_summary
@@ -121,6 +130,7 @@ import org.meshtastic.core.resources.fwplus_value_minutes
 import org.meshtastic.core.resources.fwplus_value_ms
 import org.meshtastic.core.resources.fwplus_value_ms_per_db
 import org.meshtastic.core.resources.fwplus_value_percent
+import org.meshtastic.core.resources.fwplus_value_seconds
 import org.meshtastic.core.resources.fwplus_wifi_power
 import org.meshtastic.core.resources.fwplus_wifi_power_summary
 import org.meshtastic.core.resources.fwplus_zero_hop
@@ -294,6 +304,7 @@ fun FwPlusConfigScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit, modi
         fieldItem(noSearchFields) { FwPlusPositionLimiterCard(formState, enabled) }
         fieldItem(noSearchFields) { FwPlusOpportunisticCard(formState, enabled) }
         fieldItem(noSearchFields) { FwPlusZeroHopCard(formState, enabled) }
+        fieldItem(noSearchFields) { FwPlusFloodGuardCard(formState, enabled) }
     }
 }
 
@@ -610,6 +621,94 @@ private fun FwPlusZeroHopCard(formState: ConfigState<NodeModAdminConfig>, enable
         }
     }
 }
+
+/**
+ * FW+ 1377 flood guard (FloodGuard.cpp): a node over a per-window limit is ignored for a penalty time. The switch is
+ * the negative field flood_guard_disabled, so the guard is on for nodes that never saved this screen; 0 in a number
+ * field means the firmware default, which the sliders show.
+ */
+@Composable
+private fun FwPlusFloodGuardCard(formState: ConfigState<NodeModAdminConfig>, enabled: Boolean) {
+    val value = formState.value
+    val active = enabled && !value.flood_guard_disabled
+    TitledCard(title = stringResource(Res.string.fwplus_flood_guard)) {
+        FwPlusDescription(stringResource(Res.string.fwplus_flood_guard_summary))
+        FwPlusSwitch(
+            Res.string.fwplus_flood_guard_enabled,
+            Res.string.fwplus_flood_guard_enabled_summary,
+            !value.flood_guard_disabled,
+            enabled,
+        ) {
+            formState.value = value.copy(flood_guard_disabled = !it)
+        }
+        HorizontalDivider()
+        FwPlusRangeSlider(
+            Res.string.fwplus_flood_guard_window,
+            value.flood_guard_window_secs.takeIf { it > 0 } ?: FLOOD_GUARD_DEFAULT_WINDOW_SECS,
+            FLOOD_GUARD_WINDOW_RANGE,
+            FLOOD_GUARD_WINDOW_STEP,
+            Res.string.fwplus_value_seconds,
+            active,
+        ) {
+            formState.value = value.copy(flood_guard_window_secs = it)
+        }
+        HorizontalDivider()
+        FwPlusRangeSlider(
+            Res.string.fwplus_flood_guard_text_limit,
+            value.flood_guard_text_limit.takeIf { it > 0 } ?: FLOOD_GUARD_DEFAULT_TEXT_LIMIT,
+            FLOOD_GUARD_LIMIT_RANGE,
+            1,
+            null,
+            active,
+        ) {
+            formState.value = value.copy(flood_guard_text_limit = it)
+        }
+        HorizontalDivider()
+        FwPlusRangeSlider(
+            Res.string.fwplus_flood_guard_routing_limit,
+            value.flood_guard_routing_limit.takeIf { it > 0 } ?: FLOOD_GUARD_DEFAULT_ROUTING_LIMIT,
+            FLOOD_GUARD_LIMIT_RANGE,
+            1,
+            null,
+            active,
+        ) {
+            formState.value = value.copy(flood_guard_routing_limit = it)
+        }
+        HorizontalDivider()
+        FwPlusRangeSlider(
+            Res.string.fwplus_flood_guard_other_limit,
+            value.flood_guard_other_limit.takeIf { it > 0 } ?: FLOOD_GUARD_DEFAULT_OTHER_LIMIT,
+            FLOOD_GUARD_LIMIT_RANGE,
+            1,
+            null,
+            active,
+        ) {
+            formState.value = value.copy(flood_guard_other_limit = it)
+        }
+        HorizontalDivider()
+        FwPlusRangeSlider(
+            Res.string.fwplus_flood_guard_penalty,
+            value.flood_guard_penalty_mins.takeIf { it > 0 } ?: FLOOD_GUARD_DEFAULT_PENALTY_MINS,
+            FLOOD_GUARD_PENALTY_RANGE,
+            1,
+            Res.string.fwplus_value_minutes,
+            active,
+        ) {
+            formState.value = value.copy(flood_guard_penalty_mins = it)
+        }
+    }
+}
+
+// Firmware defaults and slider ranges for the flood guard (FloodGuard.h).
+private const val FLOOD_GUARD_DEFAULT_WINDOW_SECS = 60
+private const val FLOOD_GUARD_DEFAULT_TEXT_LIMIT = 20
+private const val FLOOD_GUARD_DEFAULT_ROUTING_LIMIT = 10
+private const val FLOOD_GUARD_DEFAULT_OTHER_LIMIT = 12
+private const val FLOOD_GUARD_DEFAULT_PENALTY_MINS = 5
+private const val FLOOD_GUARD_WINDOW_STEP = 15
+private val FLOOD_GUARD_WINDOW_RANGE = 15..300
+private val FLOOD_GUARD_LIMIT_RANGE = 2..100
+private val FLOOD_GUARD_PENALTY_RANGE = 1..60
 
 /** The manual delay terms; the firmware ignores them while automatic tuning is on. */
 @Composable

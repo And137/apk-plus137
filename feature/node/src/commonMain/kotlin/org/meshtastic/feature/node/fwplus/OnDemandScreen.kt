@@ -64,6 +64,7 @@ import org.meshtastic.core.resources.fwplus_od_average_last
 import org.meshtastic.core.resources.fwplus_od_broadcast_assist
 import org.meshtastic.core.resources.fwplus_od_cooldown
 import org.meshtastic.core.resources.fwplus_od_empty
+import org.meshtastic.core.resources.fwplus_od_flood_penalty
 import org.meshtastic.core.resources.fwplus_od_fw_version
 import org.meshtastic.core.resources.fwplus_od_fw_version_value
 import org.meshtastic.core.resources.fwplus_od_hops
@@ -72,6 +73,8 @@ import org.meshtastic.core.resources.fwplus_od_no_response
 import org.meshtastic.core.resources.fwplus_od_node_stats
 import org.meshtastic.core.resources.fwplus_od_nodes
 import org.meshtastic.core.resources.fwplus_od_nodes_direct
+import org.meshtastic.core.resources.fwplus_od_nodes_favorite
+import org.meshtastic.core.resources.fwplus_od_nodes_ignored
 import org.meshtastic.core.resources.fwplus_od_noise_average
 import org.meshtastic.core.resources.fwplus_od_noise_caption
 import org.meshtastic.core.resources.fwplus_od_noise_floor
@@ -80,6 +83,7 @@ import org.meshtastic.core.resources.fwplus_od_noise_newest
 import org.meshtastic.core.resources.fwplus_od_noise_no_data
 import org.meshtastic.core.resources.fwplus_od_noise_now
 import org.meshtastic.core.resources.fwplus_od_not_supported
+import org.meshtastic.core.resources.fwplus_od_on_ignore_list
 import org.meshtastic.core.resources.fwplus_od_packet_log
 import org.meshtastic.core.resources.fwplus_od_ping
 import org.meshtastic.core.resources.fwplus_od_ping_ack
@@ -176,6 +180,8 @@ private val OnDemandQuery.title: StringResource
             OnDemandQuery.PORT_COUNTERS -> Res.string.fwplus_od_port_counters
             OnDemandQuery.NODES -> Res.string.fwplus_od_nodes
             OnDemandQuery.NODES_DIRECT -> Res.string.fwplus_od_nodes_direct
+            OnDemandQuery.NODES_IGNORED -> Res.string.fwplus_od_nodes_ignored
+            OnDemandQuery.NODES_FAVORITE -> Res.string.fwplus_od_nodes_favorite
             OnDemandQuery.PACKET_LOG -> Res.string.fwplus_od_packet_log
             OnDemandQuery.AIR_ACTIVITY -> Res.string.fwplus_od_air_activity
             OnDemandQuery.NOISE_FLOOR -> Res.string.fwplus_od_noise_floor
@@ -265,6 +271,11 @@ private fun ResultContent(
             NodeList(r)
         }
 
+        // Kept in the firmware's order: flood guard penalties first.
+        OnDemandQuery.NODES_IGNORED -> NodeList(r, sortByLastHeard = false)
+
+        OnDemandQuery.NODES_FAVORITE -> NodeList(r)
+
         OnDemandQuery.PACKET_LOG -> PacketLog(r, nodes)
 
         OnDemandQuery.AIR_ACTIVITY -> AirActivity(r)
@@ -324,8 +335,9 @@ private fun PortCounters(r: OnDemandResponse) {
 }
 
 @Composable
-private fun NodeList(r: OnDemandResponse) {
-    val entries = r.node_list?.node_list.orEmpty().sortedBy { it.last_heard }
+private fun NodeList(r: OnDemandResponse, sortByLastHeard: Boolean = true) {
+    val received = r.node_list?.node_list.orEmpty()
+    val entries = if (sortByLastHeard) received.sortedBy { it.last_heard } else received
     if (entries.isEmpty()) return Empty()
     entries.forEach { entry ->
         Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
@@ -334,6 +346,22 @@ private fun NodeList(r: OnDemandResponse) {
                 if (entry.short_name.isNotBlank()) "$name (${entry.short_name})" else name,
                 fontWeight = FontWeight.SemiBold,
             )
+            entry.flood_penalty_secs?.let { secs ->
+                Text(
+                    stringResource(
+                        Res.string.fwplus_od_flood_penalty,
+                        formatDuration(secs.toUInt().toLong()),
+                        entry.flood_strikes ?: 1,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            if (entry.manually_ignored) {
+                Text(stringResource(Res.string.fwplus_od_on_ignore_list), style = MaterialTheme.typography.bodySmall)
+            }
+            // A node the radio has not stored (only its number is known) has no contact or hop data.
+            if (entry.long_name.isBlank() && entry.short_name.isBlank()) return@Column
             Text(
                 stringResource(Res.string.fwplus_od_last_contact, formatDuration(entry.last_heard.toUInt().toLong())),
                 style = MaterialTheme.typography.bodySmall,

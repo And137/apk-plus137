@@ -90,6 +90,19 @@ message NodeModAdminConfig {
   bool zero_hop_direct_only = 48;
   // FW+ 1376 Hydra: copy every LoRa reception to the collector over UDP port 4404; off by default.
   bool hydra_udp_rx_copy_enabled = 49;
+  // FW+ 1377 flood guard: a node whose own packets exceed a limit within the window is treated as ignored (not
+  // relayed, not shown) for a penalty time. On by default (the field is negative); favorites are exempt.
+  bool flood_guard_disabled = 50;
+  // Counting window in seconds; 0 = firmware default (60).
+  uint32 flood_guard_window_secs = 51;
+  // Unique text messages from one node per window before the penalty; 0 = firmware default (20).
+  uint32 flood_guard_text_limit = 52;
+  // Unique routing and traceroute packets from one node per window; 0 = firmware default (10).
+  uint32 flood_guard_routing_limit = 53;
+  // Unique packets of any other kind from one node per window; 0 = firmware default (12).
+  uint32 flood_guard_other_limit = 54;
+  // First penalty in minutes, doubled for each repeat up to 60; 0 = firmware default (5).
+  uint32 flood_guard_penalty_mins = 55;
 }
 
 // ModuleConfig.broadcast_assist (24)
@@ -168,6 +181,10 @@ message NodeStats {
   optional uint32 opportunistic_mode = 38;
   optional bool opportunistic_enabled = 39;
   optional sint32 noise_floor = 40;
+  // FW+ 1377: nodes penalized by the flood guard right now
+  optional uint32 flood_guard_active = 41;
+  // FW+ 1377: packets dropped by the flood guard since boot
+  optional uint32 flood_guard_dropped = 42;
 }
 
 message RxPacketHistory {
@@ -216,6 +233,12 @@ message NodeEntry {
   int32 rx_rssi = 7;
   optional sfixed32 latitude_i = 8;
   optional sfixed32 longitude_i = 9;
+  // FW+ 1377 flood guard: seconds of penalty left (set only while the node is penalized)
+  optional uint32 flood_penalty_secs = 10;
+  // FW+ 1377 flood guard: penalties in a row (back to 0 after 6 h without one)
+  optional uint32 flood_strikes = 11;
+  // FW+ 1377: the node is on the ignore list (NodeDB or lora.ignore_incoming)
+  bool manually_ignored = 12;
 }
 
 message ExchangeEntry {
@@ -269,6 +292,11 @@ enum OnDemandType {
   RESPONSE_NOISE_FLOOR_HISTORY = 27;
   REQUEST_BROADCAST_ASSIST_STATS = 28;
   RESPONSE_BROADCAST_ASSIST_STATS = 29;
+  // FW+ 1377: ignored nodes (manual and flood guard) and favorite nodes, answered with node_list
+  REQUEST_NODES_IGNORED = 30;
+  RESPONSE_NODES_IGNORED = 31;
+  REQUEST_NODES_FAVORITE = 32;
+  RESPONSE_NODES_FAVORITE = 33;
 }
 
 message OnDemandRequest {

@@ -39,6 +39,7 @@ import org.meshtastic.core.resources.fwplus_od_ns_cpu
 import org.meshtastic.core.resources.fwplus_od_ns_dupes
 import org.meshtastic.core.resources.fwplus_od_ns_firmware
 import org.meshtastic.core.resources.fwplus_od_ns_flash
+import org.meshtastic.core.resources.fwplus_od_ns_flood_guard
 import org.meshtastic.core.resources.fwplus_od_ns_floods
 import org.meshtastic.core.resources.fwplus_od_ns_heap
 import org.meshtastic.core.resources.fwplus_od_ns_nodes
@@ -56,6 +57,16 @@ import org.meshtastic.fwplus.proto.NodeStats
 private fun bytes(value: Int?): String = formatBytes(value?.toUInt()?.toLong() ?: 0L) { NumberFormatter.format(it, 1) }
 
 private fun pair(a: Int?, b: Int?): String = "${a ?: 0} / ${b ?: 0}"
+
+/** FW+ 1377 flood guard: nodes penalized now / packets dropped since boot. Older builds send neither. */
+@Composable
+private fun FloodGuardRow(stats: NodeStats) {
+    if (stats.flood_guard_active == null && stats.flood_guard_dropped == null) return
+    KeyValue(
+        stringResource(Res.string.fwplus_od_ns_flood_guard),
+        pair(stats.flood_guard_active, stats.flood_guard_dropped),
+    )
+}
 
 /** The node's own counters, one labelled row each; rows the firmware left unset are skipped. */
 @Composable
@@ -125,6 +136,7 @@ internal fun NodeStatsList(stats: NodeStats) {
         )
     }
     stats.noise_floor?.let { KeyValue(stringResource(Res.string.fwplus_od_ns_noise_floor), "$it dBm") }
+    FloodGuardRow(stats)
     stats.firmware_version?.let { KeyValue(stringResource(Res.string.fwplus_od_ns_firmware), it) }
 }
 

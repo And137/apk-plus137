@@ -437,6 +437,13 @@ class FakeRadioController :
 
     override suspend fun nodedbReset(destNum: Int, packetId: Int, preserveFavorites: Boolean) {}
 
+    /** Destination node numbers of [resetRoutingTable] calls. */
+    val resetRoutingTableCalls = mutableListOf<Int>()
+
+    override suspend fun resetRoutingTable(destNum: Int, packetId: Int) {
+        resetRoutingTableCalls += destNum
+    }
+
     override suspend fun removeByNodenum(packetId: Int, nodeNum: Int) {}
 
     override suspend fun requestPosition(destNum: Int, currentPosition: Position, requestId: Int) {}

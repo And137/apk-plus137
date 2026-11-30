@@ -63,6 +63,9 @@ internal object FwPlusFieldNumbers {
     /** `AdminMessage.get_module_config_request`. */
     const val ADMIN_GET_MODULE_CONFIG_REQUEST = 7
 
+    /** `AdminMessage.fwplus_reset_routing_table` (FW+ 1377): forget every learned next hop, no reboot. */
+    const val ADMIN_FWPLUS_RESET_ROUTING_TABLE = 137
+
     /**
      * `Config.LoRaConfig.wifi_power` (sint32, dBm). firmware-plus137 used 108 until it was renumbered: 108 is
      * upstream's `transparent_mode`.

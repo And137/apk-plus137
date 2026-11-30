@@ -31,6 +31,7 @@ import org.meshtastic.core.common.util.handledLaunch
 import org.meshtastic.core.common.util.nowMillis
 import org.meshtastic.core.common.util.nowSeconds
 import org.meshtastic.core.fwplus.fwPlusModuleConfigRequest
+import org.meshtastic.core.fwplus.fwPlusResetRoutingTable
 import org.meshtastic.core.model.HamName
 import org.meshtastic.core.model.Position
 import org.meshtastic.core.repository.AdminController
@@ -341,6 +342,10 @@ internal class AdminControllerImpl(
         commandSender.sendAdmin(destNum, packetId) {
             AdminMessage.Builder().also { wb -> wb.nodedb_reset = preserveFavorites }.build()
         }
+    }
+
+    override suspend fun resetRoutingTable(destNum: Int, packetId: Int) {
+        commandSender.sendAdmin(destNum, packetId) { AdminMessage.Builder().fwPlusResetRoutingTable().build() }
     }
 
     // ── Edit Settings (transactional) ───────────────────────────────────────

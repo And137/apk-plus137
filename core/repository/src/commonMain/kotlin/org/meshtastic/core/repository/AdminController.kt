@@ -156,6 +156,9 @@ interface AdminController {
     /** Resets the NodeDB on a node. */
     suspend fun nodedbReset(destNum: Int, packetId: Int, preserveFavorites: Boolean)
 
+    /** FW+ 1377+: makes a node forget every learned next hop (no reboot). */
+    suspend fun resetRoutingTable(destNum: Int, packetId: Int)
+
     // ── Batch edit ──────────────────────────────────────────────────────────
 
     /**

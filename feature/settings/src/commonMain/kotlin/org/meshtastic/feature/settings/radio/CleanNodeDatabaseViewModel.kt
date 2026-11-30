@@ -23,6 +23,7 @@ import org.koin.core.annotation.KoinViewModel
 import org.meshtastic.core.common.util.nowSeconds
 import org.meshtastic.core.domain.usecase.settings.CleanNodeDatabaseUseCase
 import org.meshtastic.core.model.Node
+import org.meshtastic.core.repository.NodeManager
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.are_you_sure
 import org.meshtastic.core.resources.clean_node_database_confirmation
@@ -41,12 +42,20 @@ private const val MIN_DAYS_THRESHOLD = 7f
 class CleanNodeDatabaseViewModel(
     private val cleanNodeDatabaseUseCase: CleanNodeDatabaseUseCase,
     private val alertManager: AlertManager,
+    private val nodeManager: NodeManager,
 ) : ViewModel() {
     private val _olderThanDays = MutableStateFlow(30f)
     val olderThanDays = _olderThanDays.asStateFlow()
 
     private val _onlyUnknownNodes = MutableStateFlow(false)
     val onlyUnknownNodes = _onlyUnknownNodes.asStateFlow()
+
+    /** FW+: select the nodes not heard on the current LoRa settings instead of the age filters. */
+    private val _onlyUnheardOnLora = MutableStateFlow(false)
+    val onlyUnheardOnLora = _onlyUnheardOnLora.asStateFlow()
+
+    /** Whether the connected firmware reports which nodes it heard on the current LoRa settings. */
+    val unheardSupported = nodeManager.reportsHeardOnCurrentLora
 
     private val _nodesToDelete = MutableStateFlow<List<Node>>(emptyList())
     val nodesToDelete = _nodesToDelete.asStateFlow()
@@ -62,15 +71,24 @@ class CleanNodeDatabaseViewModel(
         }
     }
 
+    fun onOnlyUnheardOnLoraChanged(value: Boolean) {
+        _onlyUnheardOnLora.value = value
+    }
+
     /** Updates the list of nodes to be deleted based on the current filter criteria. */
     fun getNodesToDelete() {
         safeLaunch(tag = "getNodesToDelete") {
+            val heardStateValid = nodeManager.reportsHeardOnCurrentLora.value && nodeManager.isNodeDbReady.value
             _nodesToDelete.value =
-                cleanNodeDatabaseUseCase.getNodesToClean(
-                    olderThanDays = _olderThanDays.value,
-                    onlyUnknownNodes = _onlyUnknownNodes.value,
-                    currentTimeSeconds = nowSeconds,
-                )
+                if (_onlyUnheardOnLora.value) {
+                    cleanNodeDatabaseUseCase.getUnheardNodesToClean(heardStateValid)
+                } else {
+                    cleanNodeDatabaseUseCase.getNodesToClean(
+                        olderThanDays = _olderThanDays.value,
+                        onlyUnknownNodes = _onlyUnknownNodes.value,
+                        currentTimeSeconds = nowSeconds,
+                    )
+                }
         }
     }
 

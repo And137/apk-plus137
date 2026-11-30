@@ -24,6 +24,12 @@ package org.meshtastic.core.model
  */
 private val FW_PLUS_FIRMWARE_VERSION = Regex("""^\d+\.\d+\.\d+\.(137\d+)(?:nF|[A-Z][A-Za-z0-9]{0,4})?$""")
 
+/**
+ * The first FW+ version with the flood guard, the ignored / favorite OnDemand lists and the routing table reset admin
+ * command.
+ */
+const val FW_PLUS_FLOOD_GUARD_MIN_VERSION = 1377
+
 /** The FW+ version ("1371") inside a firmware-plus137 firmware version string, or null for any other firmware. */
 fun fwPlusVersionOf(firmwareVersion: String?): Int? =
     firmwareVersion?.let { FW_PLUS_FIRMWARE_VERSION.matchEntire(it) }?.groupValues?.get(1)?.toIntOrNull()

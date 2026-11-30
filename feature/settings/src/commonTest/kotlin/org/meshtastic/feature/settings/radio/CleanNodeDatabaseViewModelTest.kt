@@ -18,18 +18,21 @@ package org.meshtastic.feature.settings.radio
 
 import dev.mokkery.MockMode
 import dev.mokkery.answering.returns
+import dev.mokkery.every
 import dev.mokkery.everySuspend
 import dev.mokkery.matcher.any
 import dev.mokkery.mock
 import dev.mokkery.verifySuspend
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.meshtastic.core.domain.usecase.settings.CleanNodeDatabaseUseCase
 import org.meshtastic.core.model.Node
+import org.meshtastic.core.repository.NodeManager
 import org.meshtastic.core.ui.util.AlertManager
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -41,6 +44,9 @@ class CleanNodeDatabaseViewModelTest {
 
     private val cleanNodeDatabaseUseCase: CleanNodeDatabaseUseCase = mock(MockMode.autofill)
     private val alertManager: AlertManager = mock(MockMode.autofill)
+    private val nodeManager: NodeManager = mock(MockMode.autofill)
+    private val reportsHeard = MutableStateFlow(true)
+    private val nodeDbReady = MutableStateFlow(true)
     private val testDispatcher = UnconfinedTestDispatcher()
 
     private lateinit var viewModel: CleanNodeDatabaseViewModel
@@ -48,7 +54,9 @@ class CleanNodeDatabaseViewModelTest {
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        viewModel = CleanNodeDatabaseViewModel(cleanNodeDatabaseUseCase, alertManager)
+        every { nodeManager.reportsHeardOnCurrentLora } returns reportsHeard
+        every { nodeManager.isNodeDbReady } returns nodeDbReady
+        viewModel = CleanNodeDatabaseViewModel(cleanNodeDatabaseUseCase, alertManager, nodeManager)
     }
 
     @AfterTest
@@ -95,5 +103,21 @@ class CleanNodeDatabaseViewModelTest {
 
         verifySuspend { cleanNodeDatabaseUseCase.cleanNodes(listOf(1)) }
         assertEquals(emptyList(), viewModel.nodesToDelete.value)
+    }
+
+    @Test
+    fun `unheard mode asks for the unheard nodes gated on the heard state`() = runTest {
+        val nodes =
+            listOf(Node(num = 2, user = org.meshtastic.proto.User.Builder().also { wb -> wb.id = "!2" }.build()))
+        everySuspend { cleanNodeDatabaseUseCase.getUnheardNodesToClean(any()) } returns nodes
+
+        viewModel.onOnlyUnheardOnLoraChanged(true)
+        viewModel.getNodesToDelete()
+        assertEquals(nodes, viewModel.nodesToDelete.value)
+        verifySuspend { cleanNodeDatabaseUseCase.getUnheardNodesToClean(true) }
+
+        nodeDbReady.value = false
+        viewModel.getNodesToDelete()
+        verifySuspend { cleanNodeDatabaseUseCase.getUnheardNodesToClean(false) }
     }
 }

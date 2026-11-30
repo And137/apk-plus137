@@ -21,6 +21,7 @@ package org.meshtastic.feature.node.fwplus
 import okio.Buffer
 import okio.ByteString
 import org.meshtastic.core.fwplus.FwPlusPortNum
+import org.meshtastic.core.model.FW_PLUS_FLOOD_GUARD_MIN_VERSION
 import org.meshtastic.fwplus.proto.OnDemand
 import org.meshtastic.fwplus.proto.OnDemandRequest
 import org.meshtastic.fwplus.proto.OnDemandResponse
@@ -44,6 +45,20 @@ enum class OnDemandQuery(
 
     // The firmware answers the direct-only list with the same response type as the full one.
     NODES_DIRECT(OnDemandType.REQUEST_NODES_DIRECT_ONLINE, OnDemandType.RESPONSE_NODES_ONLINE, multiPacket = true),
+
+    // Build 1377+: manual ignores plus flood guard penalties, and favorites.
+    NODES_IGNORED(
+        OnDemandType.REQUEST_NODES_IGNORED,
+        OnDemandType.RESPONSE_NODES_IGNORED,
+        minFwPlusVersion = FW_PLUS_FLOOD_GUARD_MIN_VERSION,
+        multiPacket = true,
+    ),
+    NODES_FAVORITE(
+        OnDemandType.REQUEST_NODES_FAVORITE,
+        OnDemandType.RESPONSE_NODES_FAVORITE,
+        minFwPlusVersion = FW_PLUS_FLOOD_GUARD_MIN_VERSION,
+        multiPacket = true,
+    ),
     PACKET_LOG(
         OnDemandType.REQUEST_PACKET_EXCHANGE_HISTORY,
         OnDemandType.RESPONSE_PACKET_EXCHANGE_HISTORY,

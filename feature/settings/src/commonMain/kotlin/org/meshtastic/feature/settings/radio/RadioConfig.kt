@@ -52,7 +52,9 @@ import org.meshtastic.core.resources.discovery_local_mesh
 import org.meshtastic.core.resources.export_configuration
 import org.meshtastic.core.resources.factory_reset
 import org.meshtastic.core.resources.firmware_update_title
+import org.meshtastic.core.resources.fwplus_reset_routing_table
 import org.meshtastic.core.resources.fwplus_sniffer
+import org.meshtastic.core.resources.ic_alt_route
 import org.meshtastic.core.resources.ic_power_settings_new
 import org.meshtastic.core.resources.ic_restart_alt
 import org.meshtastic.core.resources.ic_restore
@@ -324,6 +326,9 @@ enum class AdminRoute(val icon: DrawableResource, val title: StringResource) {
     SHUTDOWN(Res.drawable.ic_power_settings_new, Res.string.shutdown),
     FACTORY_RESET(Res.drawable.ic_restore, Res.string.factory_reset),
     NODEDB_RESET(Res.drawable.ic_storage, Res.string.nodedb_reset),
+
+    // FW+ 1377+ only; AdministrationScreen hides it for other firmware.
+    FWPLUS_RESET_ROUTING_TABLE(Res.drawable.ic_alt_route, Res.string.fwplus_reset_routing_table),
 }
 
 @Composable

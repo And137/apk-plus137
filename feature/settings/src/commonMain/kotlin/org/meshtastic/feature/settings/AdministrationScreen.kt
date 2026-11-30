@@ -41,9 +41,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
+import org.meshtastic.core.model.FW_PLUS_FLOOD_GUARD_MIN_VERSION
 import org.meshtastic.core.model.Node
+import org.meshtastic.core.model.fwPlusVersionOf
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.administration
+import org.meshtastic.core.resources.fwplus_reset_routing_table_summary
 import org.meshtastic.core.resources.preserve_favorites
 import org.meshtastic.core.resources.reboot_into_dfu_warning
 import org.meshtastic.core.ui.component.ListItem
@@ -110,8 +113,10 @@ private fun AdminRouteItems(
     state: RadioConfigState,
     destNode: Node?,
 ) {
+    val fwPlusVersion = fwPlusVersionOf(state.metadata?.firmware_version) ?: destNode?.fwPlusVersion ?: 0
     AdminRoute.entries
         .filter { it != AdminRoute.REBOOT_DFU || state.canRebootToDfu }
+        .filter { it != AdminRoute.FWPLUS_RESET_ROUTING_TABLE || fwPlusVersion >= FW_PLUS_FLOOD_GUARD_MIN_VERSION }
         .forEach { route ->
             key(route) {
                 AdminRouteItem(
@@ -183,6 +188,12 @@ private fun AdminActionDialog(
         WarningDialog(
             title = "${stringResource(route.title)}?",
             text = {
+                if (route == AdminRoute.FWPLUS_RESET_ROUTING_TABLE) {
+                    Text(
+                        text = stringResource(Res.string.fwplus_reset_routing_table_summary),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
                 if (route == AdminRoute.NODEDB_RESET) {
                     Row(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(),

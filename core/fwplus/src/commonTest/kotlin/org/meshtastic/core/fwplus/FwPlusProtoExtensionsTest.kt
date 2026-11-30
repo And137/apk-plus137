@@ -281,4 +281,36 @@ class FwPlusProtoExtensionsTest {
 
         assertNull(config.nodeMod)
     }
+
+    @Test
+    fun resetRoutingTableIsWrittenAsTheFwPlusAdminField() {
+        val bytes = AdminMessage.Builder().fwPlusResetRoutingTable().build().encodeByteString()
+
+        assertEquals(encode { varint(FwPlusFieldNumbers.ADMIN_FWPLUS_RESET_ROUTING_TABLE, 1) }, bytes)
+        assertTrue(AdminMessage.ADAPTER.decode(bytes).isFwPlusResetRoutingTable)
+        assertFalse(AdminMessage.Builder().build().isFwPlusResetRoutingTable)
+    }
+
+    @Test
+    fun floodGuardSettingsUseTheFirmwareFieldNumbers() {
+        val config =
+            NodeModAdminConfig(
+                flood_guard_disabled = true,
+                flood_guard_window_secs = 90,
+                flood_guard_text_limit = 30,
+                flood_guard_routing_limit = 8,
+                flood_guard_other_limit = 15,
+                flood_guard_penalty_mins = 7,
+            )
+
+        val expected = encode {
+            varint(50, 1)
+            varint(51, 90)
+            varint(52, 30)
+            varint(53, 8)
+            varint(54, 15)
+            varint(55, 7)
+        }
+        assertEquals(expected, config.encodeByteString())
+    }
 }
