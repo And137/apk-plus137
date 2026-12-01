@@ -14,8 +14,6 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-@file:Suppress("EmptyFunctionBlock")
-
 package org.meshtastic.ios.notification
 
 import co.touchlab.kermit.Logger
@@ -23,25 +21,69 @@ import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.model.FirmwareUpdateNotice
 import org.meshtastic.core.model.MeshBeaconOffer
 import org.meshtastic.core.model.Node
+import org.meshtastic.core.model.effectiveLongName
 import org.meshtastic.core.repository.MeshNotificationManager
 import org.meshtastic.core.repository.Notification
+import org.meshtastic.core.resources.Res
+import org.meshtastic.core.resources.getStringSuspend
+import org.meshtastic.core.resources.low_battery_message
+import org.meshtastic.core.resources.low_battery_title
+import org.meshtastic.core.resources.mesh_beacon_notification_body
+import org.meshtastic.core.resources.mesh_beacon_notification_title
 import org.meshtastic.proto.ClientNotification
 import org.meshtastic.proto.Telemetry
+import platform.UserNotifications.UNAuthorizationOptionAlert
+import platform.UserNotifications.UNAuthorizationOptionBadge
+import platform.UserNotifications.UNAuthorizationOptionSound
+import platform.UserNotifications.UNMutableNotificationContent
+import platform.UserNotifications.UNNotification
+import platform.UserNotifications.UNNotificationPresentationOptionBanner
+import platform.UserNotifications.UNNotificationPresentationOptionList
+import platform.UserNotifications.UNNotificationPresentationOptionSound
+import platform.UserNotifications.UNNotificationPresentationOptions
+import platform.UserNotifications.UNNotificationRequest
+import platform.UserNotifications.UNNotificationResponse
+import platform.UserNotifications.UNNotificationSound
+import platform.UserNotifications.UNUserNotificationCenter
+import platform.UserNotifications.UNUserNotificationCenterDelegateProtocol
+import platform.darwin.NSObject
+import kotlin.concurrent.atomics.AtomicLong
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.incrementAndFetch
 
 /**
- * Placeholder [MeshNotificationManager] for the first iOS builds: it only logs. Local notifications through
- * `UNUserNotificationCenter` replace it in a later phase.
+ * Local notifications through UNUserNotificationCenter. Whether a kind of notification is wanted at all is decided by
+ * the callers (the notification preferences), as on Android; this class only shows and clears them. A conversation's
+ * notifications share its contact key as thread id, so they group together and clear together.
  */
 @Suppress("TooManyFunctions")
 class IosMeshNotificationManager : MeshNotificationManager {
 
-    private fun log(what: String) = Logger.d(tag = TAG) { "Notification not shown on iOS yet: $what" }
+    private val center: UNUserNotificationCenter
+        get() = UNUserNotificationCenter.currentNotificationCenter()
 
-    override fun clearNotifications() {}
+    @OptIn(ExperimentalAtomicApi::class)
+    private val sequence = AtomicLong(0)
 
-    override fun initChannels() {}
+    // UNUserNotificationCenter holds its delegate weakly, so this manager (a Koin single) keeps it alive.
+    private val foregroundPresenter = ForegroundPresenter()
 
-    override fun updateServiceStateNotification(state: ConnectionState, telemetry: Telemetry?) {}
+    /** Installs the foreground delegate and asks for permission; iOS shows its prompt only the first time. */
+    override fun initChannels() {
+        center.delegate = foregroundPresenter
+        center.requestAuthorizationWithOptions(
+            UNAuthorizationOptionAlert or UNAuthorizationOptionSound or UNAuthorizationOptionBadge,
+        ) { granted, error ->
+            if (!granted) Logger.i(tag = TAG) { "Notifications not allowed: ${error?.localizedDescription}" }
+        }
+    }
+
+    override fun clearNotifications() {
+        center.removeAllDeliveredNotifications()
+    }
+
+    // iOS has no ongoing "service running" notification for an app.
+    override fun updateServiceStateNotification(state: ConnectionState, telemetry: Telemetry?) = Unit
 
     override suspend fun updateMessageNotification(
         contactKey: String,
@@ -50,7 +92,13 @@ class IosMeshNotificationManager : MeshNotificationManager {
         isBroadcast: Boolean,
         channelName: String?,
         isSilent: Boolean,
-    ) = log("message")
+    ) = post(
+        title = name,
+        subtitle = channelName.takeIf { isBroadcast },
+        body = message,
+        thread = contactKey,
+        silent = isSilent,
+    )
 
     override suspend fun updateWaypointNotification(
         contactKey: String,
@@ -58,7 +106,7 @@ class IosMeshNotificationManager : MeshNotificationManager {
         message: String,
         waypointId: Int,
         isSilent: Boolean,
-    ) = log("waypoint")
+    ) = post(title = name, body = message, thread = contactKey, silent = isSilent)
 
     override suspend fun updateReactionNotification(
         contactKey: String,
@@ -67,37 +115,125 @@ class IosMeshNotificationManager : MeshNotificationManager {
         isBroadcast: Boolean,
         channelName: String?,
         isSilent: Boolean,
-    ) = log("reaction")
+    ) = post(
+        title = name,
+        subtitle = channelName.takeIf { isBroadcast },
+        body = emoji,
+        thread = contactKey,
+        silent = isSilent,
+    )
 
-    override suspend fun showAlertNotification(contactKey: String, name: String, alert: String) = log("alert")
+    override suspend fun showAlertNotification(contactKey: String, name: String, alert: String) =
+        post(title = name, body = alert, thread = contactKey)
 
-    override suspend fun showMeshBeaconNotification(offer: MeshBeaconOffer) = log("mesh beacon")
+    override suspend fun showMeshBeaconNotification(offer: MeshBeaconOffer) = post(
+        title = getStringSuspend(Res.string.mesh_beacon_notification_title),
+        body = offer.message.ifBlank { getStringSuspend(Res.string.mesh_beacon_notification_body) },
+        id = "beacon-${offer.fromNodeNum}",
+    )
 
-    override suspend fun showNewNodeSeenNotification(node: Node, title: String) = log("new node")
+    override suspend fun showNewNodeSeenNotification(node: Node, title: String) =
+        post(title = title, body = node.effectiveLongName, id = newNodeId(node.num))
 
-    override fun cancelNewNodeNotification(nodeNum: Int) {}
+    override fun cancelNewNodeNotification(nodeNum: Int) = remove(newNodeId(nodeNum))
 
-    override suspend fun notifyLowBattery(node: Node, isRemote: Boolean) = log("low battery")
+    override suspend fun notifyLowBattery(node: Node, isRemote: Boolean) {
+        val level = node.deviceMetrics.battery_level ?: 0
+        post(
+            title = getStringSuspend(Res.string.low_battery_title, node.user.short_name),
+            body = getStringSuspend(Res.string.low_battery_message, node.effectiveLongName, level),
+            id = lowBatteryId(node.num),
+        )
+    }
 
-    override fun cancelLowBatteryNotification(nodeNum: Int) {}
+    override fun cancelLowBatteryNotification(nodeNum: Int) = remove(lowBatteryId(nodeNum))
 
     override suspend fun showClientNotification(
         clientNotification: ClientNotification,
         title: String,
         severity: Notification.Type,
-    ) = log("client notification")
+    ) = post(title = title, body = clientNotification.message, id = clientNotificationId(clientNotification))
 
-    override fun clearClientNotification(clientNotification: ClientNotification) {}
+    override fun clearClientNotification(clientNotification: ClientNotification) =
+        remove(clientNotificationId(clientNotification))
 
-    override suspend fun showFirmwareUpdateNotification(notice: FirmwareUpdateNotice): Boolean {
-        log("firmware update")
-        return false
-    }
+    // Firmware updates are not installable from the iOS app yet, so there is nothing to offer.
+    override suspend fun showFirmwareUpdateNotification(notice: FirmwareUpdateNotice): Boolean = false
 
     // The reconnect-blocked notice is about an Android runtime permission; iOS never raises it.
     override suspend fun showReconnectBlockedNotification(title: String, message: String): Boolean = false
 
-    override suspend fun cancelMessageNotification(contactKey: String) {}
+    /** Clears a conversation's notifications once it is opened. */
+    override suspend fun cancelMessageNotification(contactKey: String) {
+        center.getDeliveredNotificationsWithCompletionHandler { delivered ->
+            val ids =
+                delivered.orEmpty().filterIsInstance<UNNotification>()
+                    .filter { it.request.content.threadIdentifier == contactKey }
+                    .map { it.request.identifier }
+            if (ids.isNotEmpty()) center.removeDeliveredNotificationsWithIdentifiers(ids)
+        }
+    }
+
+    @OptIn(ExperimentalAtomicApi::class)
+    private fun post(
+        title: String,
+        body: String,
+        subtitle: String? = null,
+        thread: String? = null,
+        silent: Boolean = false,
+        // A fixed id replaces the previous notification of the same kind; messages each get their own.
+        id: String = "msg-${thread.orEmpty()}-${sequence.incrementAndFetch()}",
+    ) {
+        val content =
+            UNMutableNotificationContent().apply {
+                setTitle(title)
+                setBody(body)
+                subtitle?.let { setSubtitle(it) }
+                thread?.let { setThreadIdentifier(it) }
+                if (!silent) setSound(UNNotificationSound.defaultSound)
+            }
+        center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier(id, content, trigger = null)) { error ->
+            error?.let { Logger.w(tag = TAG) { "Notification not shown: ${it.localizedDescription}" } }
+        }
+    }
+
+    private fun remove(id: String) {
+        center.removeDeliveredNotificationsWithIdentifiers(listOf(id))
+        center.removePendingNotificationRequestsWithIdentifiers(listOf(id))
+    }
+
+    private fun newNodeId(nodeNum: Int) = "new-node-$nodeNum"
+
+    private fun lowBatteryId(nodeNum: Int) = "low-battery-$nodeNum"
+
+    private fun clientNotificationId(notification: ClientNotification) =
+        "client-${notification.reply_id ?: 0}-${notification.time}"
+
+    /** iOS hides notifications while the app is in front unless the delegate asks to show them. */
+    // A class, not an object: Kotlin/Native cannot make a singleton object that subclasses NSObject.
+    private class ForegroundPresenter :
+        NSObject(),
+        UNUserNotificationCenterDelegateProtocol {
+        override fun userNotificationCenter(
+            center: UNUserNotificationCenter,
+            willPresentNotification: UNNotification,
+            withCompletionHandler: (UNNotificationPresentationOptions) -> Unit,
+        ) {
+            withCompletionHandler(
+                UNNotificationPresentationOptionBanner or
+                    UNNotificationPresentationOptionList or
+                    UNNotificationPresentationOptionSound,
+            )
+        }
+
+        override fun userNotificationCenter(
+            center: UNUserNotificationCenter,
+            didReceiveNotificationResponse: UNNotificationResponse,
+            withCompletionHandler: () -> Unit,
+        ) {
+            withCompletionHandler()
+        }
+    }
 
     private companion object {
         const val TAG = "IosNotifications"

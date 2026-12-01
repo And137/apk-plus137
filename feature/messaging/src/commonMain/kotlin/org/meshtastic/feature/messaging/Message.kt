@@ -69,6 +69,10 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
@@ -520,7 +524,16 @@ fun MessageScreen(
     ) { paddingValues ->
         Box(Modifier.fillMaxSize().padding(paddingValues).focusable()) {
             MessageListPaged(
-                modifier = Modifier.fillMaxSize(),
+                // apk-plus137: touching the conversation hides the keyboard. iOS has no back gesture or hide key for
+                // it, and the input keeps Enter for new lines. Observed in the Initial pass and never consumed, so
+                // taps, long presses and scrolling still reach the messages.
+                modifier =
+                Modifier.fillMaxSize().pointerInput(Unit) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        focusManager.clearFocus()
+                    }
+                },
                 listState = listState,
                 state =
                 MessageListPagedState(

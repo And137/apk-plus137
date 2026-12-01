@@ -50,6 +50,7 @@ import org.meshtastic.core.common.util.ioDispatcher
 import org.meshtastic.core.model.DeviceAddress
 import org.meshtastic.core.navigation.TopLevelDestination
 import org.meshtastic.core.navigation.rememberMultiBackstack
+import org.meshtastic.core.repository.MeshNotificationManager
 import org.meshtastic.core.repository.UiPrefs
 import org.meshtastic.core.service.MeshLogCleanup
 import org.meshtastic.core.service.MeshServiceOrchestrator
@@ -72,7 +73,11 @@ private const val DISK_CACHE_MAX_BYTES = 32L * 1024L * 1024L // 32 MiB
 private val koinApp: KoinApplication by lazy {
     installCrashLog()
     Logger.i { "Mesh+ 137 iOS — Starting" }
-    startKoin<IosKoinApp> {}
+    startKoin<IosKoinApp> {}.also { app ->
+        // Nothing in the shared code asks for notification permission on iOS; this also installs the delegate that
+        // shows banners while the app is in front.
+        app.koin.get<MeshNotificationManager>().initChannels()
+    }
 }
 
 /** Entry point for the Swift shell: `MainViewControllerKt.MainViewController()`. */
