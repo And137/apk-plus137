@@ -495,7 +495,7 @@ fun LoRaConfigScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit) {
                 }
             }
         }
-        if (state.metadata?.hasNodeMod == true) {
+        if (state.metadata?.hasNodeMod == true && hasFwPlusRadioPower(state.isEsp32Hardware, state.metadata)) {
             fieldItem(emptyList()) { FwPlusRadioPowerCard(formState, enabled = state.connected) }
         }
     }

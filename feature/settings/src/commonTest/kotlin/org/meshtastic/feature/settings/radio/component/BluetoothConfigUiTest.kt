@@ -30,6 +30,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.discard_changes
+import org.meshtastic.core.resources.fwplus_ble_udp_bridge
 import org.meshtastic.core.resources.getString
 import org.meshtastic.core.resources.save_and_restart
 import org.meshtastic.core.resources.schema_bluetooth_enabled
@@ -45,23 +46,31 @@ import kotlin.test.assertNull
 @OptIn(ExperimentalTestApi::class)
 class BluetoothConfigUiTest {
 
-    private class Harness(val saved: MutableList<BluetoothConfig> = mutableListOf())
+    private class Harness(
+        val saved: MutableList<BluetoothConfig> = mutableListOf(),
+        val bridges: MutableList<Boolean?> = mutableListOf(),
+    )
 
     private fun ComposeUiTest.show(
         stored: BluetoothConfig,
         harness: Harness,
         saveRestore: SaveRestoreHarness = SaveRestoreHarness(),
+        bridge: Boolean? = null,
     ) = setContent {
         saveRestore.Content {
             AppTheme {
                 BluetoothConfigContent(
                     bluetoothConfig = stored,
+                    bleUdpBridge = bridge,
                     connected = true,
                     responseState = ResponseState.Empty,
                     connectPromptVisible = false,
                     onDismissPacketResponse = {},
                     onBack = {},
-                    onSave = { harness.saved += it },
+                    onSave = { config, bridgeOn ->
+                        harness.saved += config
+                        harness.bridges += bridgeOn
+                    },
                 )
             }
         }
@@ -78,6 +87,26 @@ class BluetoothConfigUiTest {
     private fun ComposeUiTest.enterPin(text: String) {
         onNode(hasSetTextAction()).performTextReplacement(text)
         waitForIdle()
+    }
+
+    @Test
+    fun `the UDP bridge row is hidden for builds without the bridge`() = runComposeUiTest {
+        show(stored(PairingMode.FIXED_PIN, 123456), Harness())
+        onNodeWithText(getString(Res.string.fwplus_ble_udp_bridge)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `toggling the UDP bridge makes the form dirty and saves the new switch`() = runComposeUiTest {
+        val harness = Harness()
+        show(stored(PairingMode.FIXED_PIN, 123456), harness, bridge = false)
+        // Save appears only once the form is dirty.
+        onNodeWithText(getString(Res.string.save_and_restart)).assertDoesNotExist()
+        onNodeWithText(getString(Res.string.fwplus_ble_udp_bridge)).performClick()
+        waitForIdle()
+        onNodeWithText(getString(Res.string.save_and_restart)).assertIsEnabled().performClick()
+        waitForIdle()
+        assertEquals(true, harness.bridges.single())
+        assertEquals(123456, harness.saved.single().fixed_pin)
     }
 
     @Test

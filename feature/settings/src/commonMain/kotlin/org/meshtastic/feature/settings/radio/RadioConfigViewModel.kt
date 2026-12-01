@@ -164,6 +164,8 @@ data class RadioConfigState(
     val canRebootToDfu: Boolean = false,
     /** Whether the board's `HardwareModel` says the maker wired its GPS. */
     val isOemFixedGps: Boolean = false,
+    /** Whether the destination is an ESP32-family board; null while its hardware is unknown (catalog miss). */
+    val isEsp32Hardware: Boolean? = null,
 )
 
 @KoinViewModel
@@ -367,7 +369,7 @@ open class RadioConfigViewModel(
             }
             .onEach { hardware ->
                 _radioConfigState.update {
-                    it.copy(canRebootToDfu = hardware?.isNrf52Arc == true)
+                    it.copy(canRebootToDfu = hardware?.isNrf52Arc == true, isEsp32Hardware = hardware?.isEsp32Arc)
                 }
             }
             .launchIn(viewModelScope)

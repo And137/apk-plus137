@@ -911,6 +911,8 @@
     <string name="fwplus_ba_jitter_ms">Jitter (ms)</string>
     <string name="fwplus_ba_max_extra_hops">Max extra hops</string>
     <string name="fwplus_ba_window_ms">Window (ms)</string>
+    <string name="fwplus_ble_udp_bridge">UDP over Bluetooth gateway</string>
+    <string name="fwplus_ble_udp_bridge_summary">FW+ bleudp builds. A RecoveryGateway with the Bluetooth bridge connects to this node and carries its mesh packets to UDP multicast and back, like UDP on an ESP32 node. While the gateway is connected, the phone cannot connect over Bluetooth. Saving restarts the node.</string>
     <string name="fwplus_broadcast_assist">FW+ Broadcast Assist</string>
     <string name="fwplus_bt_power">Bluetooth TX power</string>
     <string name="fwplus_bt_power_summary">-12 to 9 dBm. Default is +9 dBm.</string>

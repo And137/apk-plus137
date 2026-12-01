@@ -31,10 +31,13 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
+import org.meshtastic.core.model.isFwPlusBleUdpBridgeBuild
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.bluetooth
 import org.meshtastic.core.resources.bluetooth_config
 import org.meshtastic.core.resources.bluetooth_fixed_pin_range
+import org.meshtastic.core.resources.fwplus_ble_udp_bridge
+import org.meshtastic.core.resources.fwplus_ble_udp_bridge_summary
 import org.meshtastic.core.resources.schema_bluetooth_enabled
 import org.meshtastic.core.resources.schema_bluetooth_enabled_description
 import org.meshtastic.core.resources.schema_bluetooth_fixed_pin
@@ -54,6 +57,18 @@ import org.meshtastic.proto.Config
 private const val PIN_LENGTH = 6
 private const val MIN_PIN = 100000
 private const val MAX_PIN = 999999
+
+private val UDP_FLAG = Config.NetworkConfig.ProtocolFlags.UDP_BROADCAST.value
+
+/** Whether the network config's UDP switch is on; FW+ bleudp builds run their Bluetooth -> UDP bridge with it. */
+internal val Config.NetworkConfig.udpEnabled: Boolean
+    get() = enabled_protocols and UDP_FLAG != 0
+
+internal fun Config.NetworkConfig.withUdp(enabled: Boolean): Config.NetworkConfig = newBuilder()
+    .also {
+        it.enabled_protocols = if (enabled) enabled_protocols or UDP_FLAG else enabled_protocols and UDP_FLAG.inv()
+    }
+    .build()
 
 private fun ConfigState<Config.BluetoothConfig>.restoreFixedPin(pin: Int) {
     value = value.newBuilder().also { it.fixed_pin = pin }.build()
@@ -76,28 +91,43 @@ internal fun isValidFixedPin(text: String): Boolean =
 @Composable
 fun BluetoothConfigScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit) {
     val state by viewModel.radioConfigState.collectAsStateWithLifecycle()
+    val bluetoothConfig = state.radioConfig.bluetooth ?: Config.BluetoothConfig.Builder().build()
+    val network = state.radioConfig.network ?: Config.NetworkConfig.Builder().build()
     BluetoothConfigContent(
-        bluetoothConfig = state.radioConfig.bluetooth ?: Config.BluetoothConfig.Builder().build(),
+        bluetoothConfig = bluetoothConfig,
+        // The bridge is a build of its own, known from pio_env (local connection only).
+        bleUdpBridge = network.udpEnabled.takeIf { isFwPlusBleUdpBridgeBuild(state.pioEnv) },
         connected = state.connected,
         responseState = state.responseState,
         connectPromptVisible = state.connectPromptVisible,
         onDismissPacketResponse = viewModel::clearPacketResponse,
         onBack = onBack,
-        onSave = { viewModel.setConfig(Config.Builder().also { wb -> wb.bluetooth = it }.build()) },
+        onSave = { bluetooth, bridge ->
+            if (bridge != null && bridge != network.udpEnabled) {
+                viewModel.setConfig(Config.Builder().also { wb -> wb.network = network.withUdp(bridge) }.build())
+            }
+            if (bridge == null || bridge == network.udpEnabled || bluetooth != bluetoothConfig) {
+                viewModel.setConfig(Config.Builder().also { wb -> wb.bluetooth = bluetooth }.build())
+            }
+        },
     )
 }
 
 @Composable
 internal fun BluetoothConfigContent(
     bluetoothConfig: Config.BluetoothConfig,
+    /** The UDP switch of a FW+ bleudp build, saved to the network config; null hides the row. */
+    bleUdpBridge: Boolean?,
     connected: Boolean,
     responseState: ResponseState<Any>,
     connectPromptVisible: Boolean,
     onDismissPacketResponse: () -> Unit,
     onBack: () -> Unit,
-    onSave: (Config.BluetoothConfig) -> Unit,
+    onSave: (Config.BluetoothConfig, Boolean?) -> Unit,
 ) {
     val formState = rememberConfigState(initialValue = bluetoothConfig)
+    var bridgeOn by rememberSaveable(bleUdpBridge) { mutableStateOf(bleUdpBridge) }
+    val bridgeEdited = bridgeOn != bleUdpBridge
     val focusManager = LocalFocusManager.current
     val savedPinText = fixedPinText(bluetoothConfig.fixed_pin)
     var pinText by rememberSaveable(bluetoothConfig) { mutableStateOf(savedPinText) }
@@ -112,12 +142,15 @@ internal fun BluetoothConfigContent(
         configState = formState,
         enabled = connected,
         saveEnabled = connected && !pinBlocked,
-        additionalDirtyCheck = { pinEdited },
-        onDiscard = { pinText = savedPinText },
+        additionalDirtyCheck = { pinEdited || bridgeEdited },
+        onDiscard = {
+            pinText = savedPinText
+            bridgeOn = bleUdpBridge
+        },
         responseState = responseState,
         showConnectPrompt = connectPromptVisible,
         onDismissPacketResponse = onDismissPacketResponse,
-        onSave = onSave,
+        onSave = { onSave(it, bridgeOn) },
     ) {
         fieldItem(SettingsSearchCatalog.fieldKeys(ConfigRoute.BLUETOOTH.route)) {
             TitledCard(title = stringResource(Res.string.bluetooth_config)) {
@@ -154,9 +187,24 @@ internal fun BluetoothConfigContent(
                         formState.value = formState.value.newBuilder().also { wb -> wb.fixed_pin = it }.build()
                     },
                 )
+                bridgeOn?.let { checked -> BleUdpBridgePreference(checked, connected) { bridgeOn = it } }
             }
         }
     }
+}
+
+/** FW+ bleudp builds: the network config's UDP switch, which runs the Bluetooth -> UDP bridge. */
+@Composable
+private fun BleUdpBridgePreference(checked: Boolean, enabled: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    HorizontalDivider()
+    SwitchPreference(
+        title = stringResource(Res.string.fwplus_ble_udp_bridge),
+        summary = stringResource(Res.string.fwplus_ble_udp_bridge_summary),
+        checked = checked,
+        enabled = enabled,
+        onCheckedChange = onCheckedChange,
+        containerColor = CardDefaults.cardColors().containerColor,
+    )
 }
 
 @Composable

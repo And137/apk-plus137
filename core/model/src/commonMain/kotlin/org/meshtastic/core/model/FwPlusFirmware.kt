@@ -30,6 +30,27 @@ private val FW_PLUS_FIRMWARE_VERSION = Regex("""^\d+\.\d+\.\d+\.(137\d+)(?:nF|[A
  */
 const val FW_PLUS_FLOOD_GUARD_MIN_VERSION = 1377
 
+/**
+ * True for FW+ builds with the Bluetooth -> UDP bridge for RecoveryGateway (PlatformIO envs ending in "_bleudp"). The
+ * bridge follows the network config's UDP switch.
+ */
+fun isFwPlusBleUdpBridgeBuild(pioEnv: String?): Boolean = pioEnv?.endsWith(BLE_UDP_SUFFIX) == true
+
+private const val BLE_UDP_SUFFIX = "_bleudp"
+
+/**
+ * The PlatformIO env of the board a FW+ variant build is made for ("rak4631_bleudp" -> "rak4631"), which the hardware
+ * catalog and the bootloader / SoftDevice tables know; any other env unchanged.
+ */
+fun fwPlusBaseEnv(pioEnv: String?): String? = pioEnv?.removeSuffix(BLE_UDP_SUFFIX)?.ifEmpty { null }
+
+/**
+ * Points [DeviceHardware.platformioTarget] at the node's own FW+ variant build, so an update downloads the files of
+ * that variant ("firmware-rak4631_bleudp-...") and the node keeps its Bluetooth -> UDP bridge.
+ */
+fun DeviceHardware.withFwPlusVariantTarget(pioEnv: String?): DeviceHardware =
+    if (pioEnv != null && isFwPlusBleUdpBridgeBuild(pioEnv)) copy(platformioTarget = pioEnv) else this
+
 /** The FW+ version ("1371") inside a firmware-plus137 firmware version string, or null for any other firmware. */
 fun fwPlusVersionOf(firmwareVersion: String?): Int? =
     firmwareVersion?.let { FW_PLUS_FIRMWARE_VERSION.matchEntire(it) }?.groupValues?.get(1)?.toIntOrNull()

@@ -60,9 +60,11 @@ import org.meshtastic.core.model.FirmwareReleaseType
 import org.meshtastic.core.model.InterfaceId
 import org.meshtastic.core.model.MyNodeInfo
 import org.meshtastic.core.model.firmwareVersionMatches
+import org.meshtastic.core.model.fwPlusBaseEnv
 import org.meshtastic.core.model.fwPlusFallbackHardware
 import org.meshtastic.core.model.fwPlusVersionOf
 import org.meshtastic.core.model.util.anonymize
+import org.meshtastic.core.model.withFwPlusVariantTarget
 import org.meshtastic.core.repository.DeviceHardwareRepository
 import org.meshtastic.core.repository.FirmwareReleaseRepository
 import org.meshtastic.core.repository.FirmwareUpdateStatusRepository
@@ -469,14 +471,17 @@ class FirmwareUpdateViewModel(
         }
         pendingRecovery = recovery
         val hardware =
-            deviceHardwareRepository.getDeviceHardwareByModel(recovery.hwModel, recovery.pioEnv).getOrElse {
-                clearDeviceMetadata()
-                _state.value =
-                    FirmwareUpdateState.Error(
-                        UiText.Resource(Res.string.firmware_update_unknown_hardware, recovery.hwModel),
-                    )
-                null
-            } ?: return
+            deviceHardwareRepository
+                .getDeviceHardwareByModel(recovery.hwModel, fwPlusBaseEnv(recovery.pioEnv))
+                .getOrElse {
+                    clearDeviceMetadata()
+                    _state.value =
+                        FirmwareUpdateState.Error(
+                            UiText.Resource(Res.string.firmware_update_unknown_hardware, recovery.hwModel),
+                        )
+                    null
+                }
+                ?.withFwPlusVariantTarget(recovery.pioEnv) ?: return
 
         _deviceHardware.value = hardware
         _currentFirmwareVersion.value = null
@@ -1527,9 +1532,14 @@ class FirmwareUpdateViewModel(
         return if (hwModelInt != null) {
             // A model the catalog does not know comes back as success(null): FW+ PRIVATE_HW boards get a stand-in
             // entry, anything else ends in the unknown-hardware error instead of leaving the screen on Checking.
+            // FW+ variant builds (_bleudp) are looked up as their board, then keep their own update files.
+            val baseTarget = fwPlusBaseEnv(target)
             val hardware =
-                deviceHardwareRepository.getDeviceHardwareByModel(hwModelInt, target).getOrNull()
-                    ?: fwPlusFallbackHardware(hwModelInt, target)
+                (
+                    deviceHardwareRepository.getDeviceHardwareByModel(hwModelInt, baseTarget).getOrNull()
+                        ?: fwPlusFallbackHardware(hwModelInt, baseTarget)
+                    )
+                    ?.withFwPlusVariantTarget(target)
             if (hardware == null) {
                 clearDeviceMetadata()
                 _state.value =

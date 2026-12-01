@@ -150,6 +150,7 @@ import org.meshtastic.fwplus.proto.BroadcastAssistConfig
 import org.meshtastic.fwplus.proto.NodeModAdminConfig
 import org.meshtastic.fwplus.proto.NodeModConfig
 import org.meshtastic.proto.Config
+import org.meshtastic.proto.DeviceMetadata
 
 // FW+ fields have no schema labels, so these screens carry no search field anchors; search finds the screens by title.
 private val noSearchFields = emptyList<String>()
@@ -298,7 +299,9 @@ fun FwPlusConfigScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit, modi
         onDismissPacketResponse = viewModel::clearPacketResponse,
         onSave = { viewModel.setModuleConfig(fwPlusModuleConfig(it)) },
     ) {
-        fieldItem(noSearchFields) { FwPlusGeneralCard(formState, enabled) }
+        // Copies go out through the IP stack's UDP handler (Wi-Fi or Ethernet); the nRF52 Bluetooth bridge has none.
+        val hasIpNetwork = state.metadata?.let { it.hasWifi || it.hasEthernet } ?: true
+        fieldItem(noSearchFields) { FwPlusGeneralCard(formState, enabled, hasIpNetwork) }
         fieldItem(noSearchFields) { FwPlusAirtimeCard(formState, enabled) }
         fieldItem(noSearchFields) { FwPlusTelemetryLimiterCard(formState, enabled) }
         fieldItem(noSearchFields) { FwPlusPositionLimiterCard(formState, enabled) }
@@ -309,7 +312,7 @@ fun FwPlusConfigScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit, modi
 }
 
 @Composable
-private fun FwPlusGeneralCard(formState: ConfigState<NodeModAdminConfig>, enabled: Boolean) {
+private fun FwPlusGeneralCard(formState: ConfigState<NodeModAdminConfig>, enabled: Boolean, hasIpNetwork: Boolean) {
     val value = formState.value
     TitledCard(title = stringResource(Res.string.fwplus_general)) {
         FwPlusSwitch(
@@ -347,14 +350,16 @@ private fun FwPlusGeneralCard(formState: ConfigState<NodeModAdminConfig>, enable
         ) {
             formState.value = value.copy(local_stats_extended_over_mesh_enabled = it)
         }
-        HorizontalDivider()
-        FwPlusSwitch(
-            Res.string.fwplus_hydra_udp_rx_copy,
-            Res.string.fwplus_hydra_udp_rx_copy_summary,
-            value.hydra_udp_rx_copy_enabled,
-            enabled,
-        ) {
-            formState.value = value.copy(hydra_udp_rx_copy_enabled = it)
+        if (hasIpNetwork) {
+            HorizontalDivider()
+            FwPlusSwitch(
+                Res.string.fwplus_hydra_udp_rx_copy,
+                Res.string.fwplus_hydra_udp_rx_copy_summary,
+                value.hydra_udp_rx_copy_enabled,
+                enabled,
+            ) {
+                formState.value = value.copy(hydra_udp_rx_copy_enabled = it)
+            }
         }
         HorizontalDivider()
         FwPlusMessageHandlingRows(formState, enabled)
@@ -760,6 +765,14 @@ private fun OpportunisticDelaySliders(formState: ConfigState<NodeModAdminConfig>
 
 private val WIFI_POWER_DBM = 2..21
 private val BT_POWER_DBM = -12..9
+
+/**
+ * Whether the node applies [FwPlusRadioPowerCard]: the firmware sets Wi-Fi and Bluetooth TX power on ESP32 only (nRF52
+ * and RP2040 ignore both fields). A board missing from the hardware catalog (FW+ private builds) falls back to its
+ * Wi-Fi capability, which among FW+ boards only the ESP32 ones have.
+ */
+internal fun hasFwPlusRadioPower(isEsp32Hardware: Boolean?, metadata: DeviceMetadata?): Boolean =
+    isEsp32Hardware ?: (metadata?.hasWifi == true)
 
 /** Wi-Fi and Bluetooth TX power of FW+ nodes. 0 stands for the firmware default in both fields. */
 @Composable

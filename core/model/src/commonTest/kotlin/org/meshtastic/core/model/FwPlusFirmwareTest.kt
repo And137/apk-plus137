@@ -77,4 +77,35 @@ class FwPlusFirmwareTest {
         assertNull(fwPlusFallbackHardware(255, "unknown-board"))
         assertNull(fwPlusFallbackHardware(255, null))
     }
+
+    @Test
+    fun bleUdpBridgeBuildsAreKnownByTheirPioEnv() {
+        assertTrue(isFwPlusBleUdpBridgeBuild("seeed_xiao_nrf52840_kit_bleudp"))
+        assertTrue(isFwPlusBleUdpBridgeBuild("rak4631_bleudp"))
+        assertFalse(isFwPlusBleUdpBridgeBuild("seeed_xiao_nrf52840_kit"))
+        assertFalse(isFwPlusBleUdpBridgeBuild(""))
+        assertFalse(isFwPlusBleUdpBridgeBuild(null))
+    }
+
+    @Test
+    fun bleUdpBuildsResolveAsTheirBoardAndKeepTheirOwnUpdateFiles() {
+        assertEquals("rak4631", fwPlusBaseEnv("rak4631_bleudp"))
+        assertEquals("rak4631", fwPlusBaseEnv("rak4631"))
+        assertNull(fwPlusBaseEnv(null))
+        val xiao = DeviceHardware(architecture = "nrf52840", platformioTarget = "seeed_xiao_nrf52840_kit")
+        assertEquals(
+            "seeed_xiao_nrf52840_kit_bleudp",
+            xiao.withFwPlusVariantTarget("seeed_xiao_nrf52840_kit_bleudp").platformioTarget,
+        )
+        assertEquals(
+            "seeed_xiao_nrf52840_kit",
+            xiao.withFwPlusVariantTarget("seeed_xiao_nrf52840_kit").platformioTarget,
+        )
+        assertEquals("seeed_xiao_nrf52840_kit", xiao.withFwPlusVariantTarget(null).platformioTarget)
+        // PRIVATE_HW RAK Killer: the stand-in entry comes from the base env.
+        val killer =
+            fwPlusFallbackHardware(255, fwPlusBaseEnv("rak_killer_v2_bleudp"))
+                ?.withFwPlusVariantTarget("rak_killer_v2_bleudp")
+        assertEquals("rak_killer_v2_bleudp", killer?.platformioTarget)
+    }
 }
