@@ -55,8 +55,9 @@ import org.meshtastic.core.common.util.formatByteSize
 import org.meshtastic.core.common.util.ioDispatcher
 import org.meshtastic.core.common.util.safeCatching
 import org.meshtastic.core.resources.Res
+import org.meshtastic.core.resources.fwplus_offline_maps_description
+import org.meshtastic.core.resources.fwplus_offline_maps_title
 import org.meshtastic.core.resources.delete
-import org.meshtastic.core.resources.map_cache_manager
 import org.meshtastic.core.resources.map_cache_tiles
 import org.meshtastic.core.resources.map_download_status_complete
 import org.meshtastic.core.resources.map_download_status_downloading
@@ -107,7 +108,9 @@ internal fun OfflineMapsSection(target: OfflineMapTarget, onShowRegion: (Boundin
     val usage = rememberCacheUsage(packs)
 
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Text(text = stringResource(Res.string.map_cache_manager), style = MaterialTheme.typography.titleMedium)
+        // apk-plus137: titled and explained, since "Cache Manager" alone did not say what the download is for.
+        Text(text = stringResource(Res.string.fwplus_offline_maps_title), style = MaterialTheme.typography.titleMedium)
+        OfflineSectionDescription(stringResource(Res.string.fwplus_offline_maps_description))
 
         CacheUsageLine(storedBytes = usage.bytes, storedTiles = usage.tiles)
         DownloadEstimateLines(estimate = estimate, range = range)
@@ -364,3 +367,14 @@ private const val SUMMARY_SEPARATOR = " \u00b7 "
 
 /** Stands in for a value there is nothing to show for; a symbol, so it needs no translation. */
 private const val EM_DASH = "\u2014"
+
+/** apk-plus137: the short explanation under an offline section's title. */
+@Composable
+internal fun OfflineSectionDescription(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(bottom = 4.dp),
+    )
+}

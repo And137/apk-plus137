@@ -42,6 +42,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.meshtastic.core.common.util.formatByteSize
 import org.meshtastic.core.resources.Res
+import org.meshtastic.core.resources.fwplus_offline_terrain_description
+import org.meshtastic.core.resources.fwplus_offline_terrain_title
 import org.meshtastic.core.resources.delete
 import org.meshtastic.core.resources.map_cache_size
 import org.meshtastic.core.resources.map_cache_tiles
@@ -53,7 +55,6 @@ import org.meshtastic.core.resources.map_tile_limit_reached
 import org.meshtastic.core.resources.map_zoom_levels
 import org.meshtastic.core.resources.offline_terrain_cache_detail
 import org.meshtastic.core.resources.offline_terrain_empty
-import org.meshtastic.core.resources.offline_terrain_manager
 import org.meshtastic.core.resources.offline_terrain_regional_detail
 import org.meshtastic.core.ui.icon.Delete
 import org.meshtastic.core.ui.icon.MeshtasticIcons
@@ -95,7 +96,9 @@ internal fun OfflineTerrainSection(target: OfflineMapTarget, onShowRegion: (Boun
     val isDownloading = downloadState is TerrainDownloadState.InProgress
 
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Text(text = stringResource(Res.string.offline_terrain_manager), style = MaterialTheme.typography.titleMedium)
+        // apk-plus137: a translated title and a line on what the terrain is for.
+        Text(text = stringResource(Res.string.fwplus_offline_terrain_title), style = MaterialTheme.typography.titleMedium)
+        OfflineSectionDescription(stringResource(Res.string.fwplus_offline_terrain_description))
 
         val downloaded = region
         if (downloaded == null) {

@@ -24,25 +24,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
-import okio.BufferedSink
-import okio.BufferedSource
 import org.meshtastic.core.ble.BleDevice
 import org.meshtastic.core.ble.BluetoothRepository
 import org.meshtastic.core.ble.BluetoothState
 import org.meshtastic.core.common.util.CommonUri
 import org.meshtastic.core.model.DeviceHardware
-import org.meshtastic.core.network.repository.DiscoveredService
-import org.meshtastic.core.network.repository.NetworkMonitor
-import org.meshtastic.core.network.repository.ServiceDiscovery
-import org.meshtastic.core.repository.FileService
 import org.meshtastic.core.repository.GeocodedPlace
 import org.meshtastic.core.repository.Location
 import org.meshtastic.core.repository.LocationService
-import org.meshtastic.core.repository.LockdownPassphraseStore
 import org.meshtastic.core.repository.ReverseGeocoder
-import org.meshtastic.core.repository.SecurityKeyBackupStore
-import org.meshtastic.core.repository.StoredPassphrase
-import org.meshtastic.core.repository.StoredSecurityKeys
 import org.meshtastic.core.repository.TakCertificateMaterial
 import org.meshtastic.core.repository.TakCertificateStore
 import org.meshtastic.core.service.DeviceAddressChangeHook
@@ -82,15 +72,6 @@ class IosBluetoothRepository : BluetoothRepository {
     override suspend fun bond(device: BleDevice, pin: String?) = Unit
 }
 
-class IosNetworkMonitor : NetworkMonitor {
-    override val networkAvailable: Flow<Boolean> = flowOf(true)
-}
-
-/** Bonjour (`_meshtastic._tcp`) discovery comes later; manual IP entry works without it. */
-class IosServiceDiscovery : ServiceDiscovery {
-    override val resolvedServices: Flow<List<DiscoveredService>> = flowOf(emptyList())
-}
-
 /** iOS asks for local-network access itself on the first LAN connection; there is nothing to check beforehand. */
 class IosLocalNetworkAccess : LocalNetworkAccess {
     override fun isGranted(): Boolean = true
@@ -105,26 +86,6 @@ class IosDeviceAddressChangeHook : DeviceAddressChangeHook {
 
 // region Files / location
 
-class IosFileService : FileService {
-    override suspend fun write(uri: CommonUri, block: suspend (BufferedSink) -> Unit): Boolean {
-        notOnIosYet("File export")
-        return false
-    }
-
-    override suspend fun read(uri: CommonUri, block: suspend (BufferedSource) -> Unit): Boolean {
-        notOnIosYet("File import")
-        return false
-    }
-}
-
-class IosLocationService : LocationService {
-    override suspend fun getCurrentLocation(): Location? = null
-}
-
-class IosReverseGeocoder : ReverseGeocoder {
-    override suspend fun place(latitude: Double, longitude: Double): GeocodedPlace? = null
-}
-
 class IosDiscoveryExporter : DiscoveryExporter {
     override suspend fun export(data: DiscoveryExportData): ExportResult =
         ExportResult.Error("Export is not available on iOS yet")
@@ -132,43 +93,7 @@ class IosDiscoveryExporter : DiscoveryExporter {
 
 // endregion
 
-// region Secret stores (memory only until they are backed by the Keychain)
-
-class IosLockdownPassphraseStore : LockdownPassphraseStore {
-    private val passphrases = mutableMapOf<String, StoredPassphrase>()
-
-    override fun getPassphrase(deviceAddress: String): StoredPassphrase? = passphrases[deviceAddress]
-
-    override fun savePassphrase(deviceAddress: String, passphrase: String, boots: Int, hours: Int, maxSessionSeconds: Int) {
-        passphrases[deviceAddress] = StoredPassphrase(passphrase, boots, hours, maxSessionSeconds)
-    }
-
-    override fun clearPassphrase(deviceAddress: String) {
-        passphrases.remove(deviceAddress)
-    }
-}
-
-class IosSecurityKeyBackupStore : SecurityKeyBackupStore {
-    private val keys = mutableMapOf<Int, StoredSecurityKeys>()
-
-    override fun get(nodeNum: Int): StoredSecurityKeys? = keys[nodeNum]
-
-    override fun all(): Map<Int, StoredSecurityKeys> = keys.toMap()
-
-    override fun save(
-        nodeNum: Int,
-        publicKeyBase64: String,
-        privateKeyBase64: String,
-        timestamp: Long,
-        longName: String?,
-    ) {
-        keys[nodeNum] = StoredSecurityKeys(publicKeyBase64, privateKeyBase64, timestamp, longName)
-    }
-
-    override fun delete(nodeNum: Int) {
-        keys.remove(nodeNum)
-    }
-}
+// region Secret stores
 
 /** The local TAK server is not available on iOS, so it never has certificates to keep. */
 class IosTakCertificateStore : TakCertificateStore {

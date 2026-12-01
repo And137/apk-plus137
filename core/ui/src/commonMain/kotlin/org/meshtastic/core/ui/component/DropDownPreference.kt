@@ -49,25 +49,53 @@ import org.meshtastic.core.model.schemaLabelRes
 import org.meshtastic.core.ui.theme.AppTheme
 import kotlin.jvm.JvmName
 
+// Reified so the entries come from enumValues on every platform: Kotlin/Native has no Java reflection to list them from
+// an instance, which left every enum dropdown empty on iOS.
 @Composable
-fun <T : Enum<T>> DropDownPreference(
+inline fun <reified T : Enum<T>> DropDownPreference(
+    title: String,
+    enabled: Boolean,
+    selectedItem: T,
+    noinline onItemSelected: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    summary: String? = null,
+    noinline itemIcon: @Composable ((T) -> ImageVector)? = null,
+    noinline itemColor: @Composable ((T) -> Color)? = null,
+    noinline itemLabel: @Composable ((T) -> String)? = null,
+) {
+    EnumDropDownPreference(
+        entries = enumValues<T>().asList(),
+        title = title,
+        enabled = enabled,
+        selectedItem = selectedItem,
+        onItemSelected = onItemSelected,
+        modifier = modifier,
+        summary = summary,
+        itemIcon = itemIcon,
+        itemColor = itemColor,
+        itemLabel = itemLabel,
+    )
+}
+
+@PublishedApi
+@Composable
+internal fun <T : Enum<T>> EnumDropDownPreference(
+    entries: List<T>,
     title: String,
     enabled: Boolean,
     selectedItem: T,
     onItemSelected: (T) -> Unit,
-    modifier: Modifier = Modifier,
-    summary: String? = null,
-    itemIcon: @Composable ((T) -> ImageVector)? = null,
-    itemColor: @Composable ((T) -> Color)? = null,
-    itemLabel: @Composable ((T) -> String)? = null,
+    modifier: Modifier,
+    summary: String?,
+    itemIcon: @Composable ((T) -> ImageVector)?,
+    itemColor: @Composable ((T) -> Color)?,
+    itemLabel: @Composable ((T) -> String)?,
 ) {
     // A deprecated value the radio currently holds stays on the list: dropping it leaves the field showing nothing and
     // writes a different value on the next save.
     val enumConstants =
         remember(selectedItem) {
-            enumEntriesOf(selectedItem).filter {
-                it.name != "UNRECOGNIZED" && (it == selectedItem || !it.isDeprecatedEnumEntry())
-            }
+            entries.filter { it.name != "UNRECOGNIZED" && (it == selectedItem || !it.isDeprecatedEnumEntry()) }
         }
 
     val items =
@@ -220,7 +248,6 @@ fun <T> DropDownPreference(
     }
 }
 
-internal expect fun <T : Enum<T>> enumEntriesOf(selectedItem: T): List<T>
 
 internal expect fun Enum<*>.isDeprecatedEnumEntry(): Boolean
 

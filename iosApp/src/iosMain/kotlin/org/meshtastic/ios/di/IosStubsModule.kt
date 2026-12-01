@@ -42,28 +42,28 @@ import org.meshtastic.feature.firmware.FirmwareUsbManager
 import org.meshtastic.feature.map.hud.CameraPoseProvider
 import org.meshtastic.feature.map.hud.PhonePressureProvider
 import org.meshtastic.feature.node.compass.CompassHeadingProvider
+import org.meshtastic.core.service.IosMeshLocationManager
+import org.meshtastic.ios.platform.IosFileService
+import org.meshtastic.ios.platform.IosLocationRepository
+import org.meshtastic.ios.platform.IosLocationService
+import org.meshtastic.ios.platform.IosPhoneLocationProvider
+import org.meshtastic.ios.platform.IosReverseGeocoder
+import org.meshtastic.ios.platform.IosLockdownPassphraseStore
+import org.meshtastic.ios.platform.IosNetworkMonitor
+import org.meshtastic.ios.platform.IosSecurityKeyBackupStore
+import org.meshtastic.ios.platform.IosServiceDiscovery
 import org.meshtastic.ios.stub.IosBluetoothRepository
 import org.meshtastic.ios.stub.IosDeviceAddressChangeHook
 import org.meshtastic.ios.stub.IosDiscoveryExporter
-import org.meshtastic.ios.stub.IosFileService
 import org.meshtastic.ios.stub.IosFirmwareFileHandler
 import org.meshtastic.ios.stub.IosFirmwareUsbManager
 import org.meshtastic.ios.stub.IosLocalNetworkAccess
-import org.meshtastic.ios.stub.IosLocationService
-import org.meshtastic.ios.stub.IosLockdownPassphraseStore
-import org.meshtastic.ios.stub.IosNetworkMonitor
-import org.meshtastic.ios.stub.IosReverseGeocoder
-import org.meshtastic.ios.stub.IosSecurityKeyBackupStore
-import org.meshtastic.ios.stub.IosServiceDiscovery
 import org.meshtastic.ios.stub.IosTakCertificateStore
 import org.meshtastic.ios.stub.NoopAppWidgetUpdater
 import org.meshtastic.ios.stub.NoopCameraPoseProvider
 import org.meshtastic.ios.stub.NoopCompassHeadingProvider
-import org.meshtastic.ios.stub.NoopLocationRepository
 import org.meshtastic.ios.stub.NoopMagneticFieldProvider
-import org.meshtastic.ios.stub.NoopMeshLocationManager
 import org.meshtastic.ios.stub.NoopMeshWorkerManager
-import org.meshtastic.ios.stub.NoopPhoneLocationProvider
 import org.meshtastic.ios.stub.NoopPhonePressureProvider
 import org.meshtastic.ios.stub.NoopPlatformAnalytics
 
@@ -81,13 +81,14 @@ class IosStubsModule {
 
     @Single fun meshWorkerManager(): MeshWorkerManager = NoopMeshWorkerManager()
 
-    @Single fun meshLocationManager(): MeshLocationManager = NoopMeshLocationManager()
+    @Single fun meshLocationManager(locationRepository: LocationRepository): MeshLocationManager =
+        IosMeshLocationManager(locationRepository)
 
-    @Single fun locationRepository(): LocationRepository = NoopLocationRepository()
+    @Single fun locationRepository(): LocationRepository = IosLocationRepository()
 
     @Single fun compassHeadingProvider(): CompassHeadingProvider = NoopCompassHeadingProvider()
 
-    @Single fun phoneLocationProvider(): PhoneLocationProvider = NoopPhoneLocationProvider()
+    @Single fun phoneLocationProvider(): PhoneLocationProvider = IosPhoneLocationProvider()
 
     @Single fun magneticFieldProvider(): MagneticFieldProvider = NoopMagneticFieldProvider()
 

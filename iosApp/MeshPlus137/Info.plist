@@ -8,6 +8,8 @@
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Mesh+ 137 uses Bluetooth to connect to your mesh radio.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Mesh+ 137 shows your position on the map and can share it with your mesh node.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Mesh+ 137 uses the local network to connect to Wi-Fi and Ethernet mesh radios.</string>
 	<key>NSBonjourServices</key>

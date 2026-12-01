@@ -34,11 +34,6 @@ class NoopCompassHeadingProvider : CompassHeadingProvider {
 }
 
 /** No-op [PhoneLocationProvider] — not wired to Core Location yet. */
-class NoopPhoneLocationProvider : PhoneLocationProvider {
-    override fun locationUpdates(): Flow<PhoneLocationState> =
-        flowOf(PhoneLocationState(permissionGranted = false, providerEnabled = false))
-}
-
 /** No-op [CameraPoseProvider] — not wired to Core Motion yet. */
 class NoopCameraPoseProvider : CameraPoseProvider {
     override fun poseUpdates(): Flow<CameraPoseState> = flowOf(CameraPoseState(hasSensor = false))

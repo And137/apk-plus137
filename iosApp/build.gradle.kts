@@ -118,6 +118,8 @@ kotlin {
                 implementation(projects.feature.messaging)
                 implementation(projects.feature.connections)
                 implementation(projects.feature.map)
+                // The MapLibre map surfaces, as on desktop; maplibre-compose links its own Metal renderer on iOS.
+                implementation(projects.feature.mapMaplibre)
                 implementation(projects.feature.discovery)
                 implementation(projects.feature.firmware)
                 implementation(projects.feature.wifiProvision)

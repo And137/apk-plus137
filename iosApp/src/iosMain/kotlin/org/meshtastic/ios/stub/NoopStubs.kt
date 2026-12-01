@@ -154,18 +154,4 @@ class NoopMeshWorkerManager : MeshWorkerManager {
     override fun enqueueSendMessage(persistedId: PersistedPacketId) {}
 }
 
-class NoopMeshLocationManager : MeshLocationManager {
-    override fun start(scope: CoroutineScope, sendPositionFn: suspend (ProtoPosition) -> Unit) {}
-
-    override fun restart() {}
-
-    override fun stop() {}
-}
-
-class NoopLocationRepository : LocationRepository {
-    override val receivingLocationUpdates = MutableStateFlow(false)
-
-    override fun getLocations(): Flow<Location> = emptyFlow()
-}
-
 // endregion

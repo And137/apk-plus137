@@ -1037,6 +1037,10 @@
     <string name="fwplus_od_series_packets">Packets</string>
     <string name="fwplus_od_signal">SNR %1$s dB, RSSI %2$d dBm</string>
     <string name="fwplus_od_waiting">Waiting for the response…</string>
+    <string name="fwplus_offline_maps_description">Saves the map of the area on screen for use without internet. Move and zoom the map to that area, tap Start download, then ▶ on the new pack.</string>
+    <string name="fwplus_offline_maps_title">Offline maps</string>
+    <string name="fwplus_offline_terrain_description">Saves elevation data for the area on screen, so hillshade and contour lines work without internet. Move and zoom the map to that area, then tap Start download.</string>
+    <string name="fwplus_offline_terrain_title">Offline terrain</string>
     <string name="fwplus_on_demand">On demand requests</string>
     <string name="fwplus_on_demand_summary">Ask this FW+ node for its own statistics: traffic, air activity, nodes it hears, routing.</string>
     <string name="fwplus_opportunistic_auto">Automatic tuning</string>

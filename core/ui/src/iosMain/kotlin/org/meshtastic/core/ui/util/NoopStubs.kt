@@ -18,55 +18,9 @@ package org.meshtastic.core.ui.util
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.input.key.KeyEvent
-import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextLinkStyles
-import org.jetbrains.compose.resources.StringResource
-import org.meshtastic.core.common.util.CommonUri
-
-actual fun createClipEntry(text: String, label: String, sensitive: Boolean): ClipEntry =
-    throw UnsupportedOperationException("ClipEntry instantiation not supported on iOS stub")
-
-actual fun ClipEntry.plainText(): String? = null
-
-actual fun annotatedStringFromHtml(html: String, linkStyles: TextLinkStyles?): AnnotatedString = AnnotatedString(html)
-
-@Composable actual fun rememberOpenNfcSettings(): () -> Unit = {}
-
-@Composable actual fun rememberShowToast(): suspend (String) -> Unit = { _ -> }
-
-@Composable actual fun rememberShowToastResource(): suspend (StringResource) -> Unit = { _ -> }
-
-@Composable actual fun rememberOpenMap(): (latitude: Double, longitude: Double, label: String) -> Unit = { _, _, _ -> }
-
-@Composable actual fun rememberOpenUrl(): (url: String) -> Unit = { _ -> }
-
-@Composable actual fun rememberShareText(): (text: String, subject: String) -> Unit = { _, _ -> }
-
-@Composable
-actual fun rememberSaveFileLauncher(
-    onUriReceived: (CommonUri) -> Unit,
-): (defaultFilename: String, mimeType: String) -> Unit = { _, _ -> }
-
-@Composable
-actual fun rememberOpenFileLauncher(onUriReceived: (CommonUri?) -> Unit): (mimeType: String) -> Unit = { _ -> }
-
-@Composable actual fun rememberOpenDocumentTreeLauncher(onTreeUriSelect: (CommonUri?) -> Unit): () -> Unit = {}
-
-@Composable
-actual fun KeepScreenOn(enabled: Boolean) {
-    // No-op iOS stub.
-}
-
-@Composable actual fun rememberOpenLocationSettings(): () -> Unit = {}
-
-@Composable actual fun rememberOpenBluetoothSettings(): () -> Unit = {}
-
-@Composable actual fun rememberOpenWifiSettings(): () -> Unit = {}
 
 actual val bleScanRequiresLocationServices: Boolean = false
 
-@Composable actual fun isGpsDisabled(): Boolean = false
 
 @Composable actual fun isBluetoothDisabled(): Boolean = false
 
@@ -74,16 +28,6 @@ actual val bleScanRequiresLocationServices: Boolean = false
 
 @Composable actual fun isWifiUnavailable(): Boolean = false
 
-@Composable
-actual fun SetScreenBrightness(brightness: Float) {
-    // No-op iOS stub.
-}
-
-@Composable actual fun rememberOpenAppSettings(): () -> Unit = {}
-
-@Composable actual fun rememberLocationPermissionState(): PermissionUiState = grantedPermissionUiState()
-
-@Composable actual fun rememberPreciseLocationPermissionState(): PermissionUiState = grantedPermissionUiState()
 
 @Composable actual fun rememberBluetoothPermissionState(): PermissionUiState = grantedPermissionUiState()
 

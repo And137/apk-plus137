@@ -89,8 +89,21 @@ import org.meshtastic.feature.settings.radio.RadioConfigViewModel
 import org.meshtastic.feature.settings.radio.rememberDatabaseBackupActions
 import org.meshtastic.feature.settings.search.SettingsSearchBar
 import org.meshtastic.feature.settings.search.SettingsSearchViewModel
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.format
+import kotlinx.datetime.toLocalDateTime
+import org.meshtastic.core.common.util.nowMillis
+import org.meshtastic.core.resources.export_configuration
+import org.meshtastic.core.resources.import_configuration
+import org.meshtastic.core.ui.util.rememberOpenFileLauncher
+import org.meshtastic.core.ui.util.rememberSaveFileLauncher
+import org.meshtastic.feature.settings.radio.component.EditDeviceProfileDialog
+import org.meshtastic.feature.settings.util.deviceProfileExportFileName
+import org.meshtastic.proto.DeviceProfile
 import platform.Foundation.NSLocale
 import platform.Foundation.NSLocaleIdentifier
+import kotlin.time.Instant.Companion.fromEpochMilliseconds
 
 /**
  * iOS top-level settings screen, based on `DesktopSettingsScreen` (the Android `SettingsScreen` uses Activity and
@@ -99,7 +112,7 @@ import platform.Foundation.NSLocaleIdentifier
  * Shows radio configuration entry points that are fully shared in commonMain, plus app-level settings (theme,
  * homoglyph, DB cache limit) and an App Info section (About link, version easter egg).
  */
-@Suppress("LongMethod")
+@Suppress("LongMethod", "CyclomaticComplexMethod")
 @Composable
 fun IosSettingsScreen(
     radioConfigViewModel: RadioConfigViewModel,
@@ -138,6 +151,58 @@ fun IosSettingsScreen(
         LanguagePickerDialog(
             onSelectLanguage = { tag -> settingsViewModel.setLocale(tag) },
             onDismiss = { showLanguagePickerDialog = false },
+        )
+    }
+
+    // Device profile import/export, as on Android: import reads the file and opens the dialog to pick what to
+    // install; export opens the dialog first, then saves the chosen fields to a file.
+    var deviceProfile by remember { mutableStateOf<DeviceProfile?>(null) }
+    var showEditDeviceProfileDialog by remember { mutableStateOf(false) }
+    val importConfigLauncher =
+        rememberOpenFileLauncher { uri ->
+            if (uri != null) {
+                showEditDeviceProfileDialog = true
+                radioConfigViewModel.importProfile(uri) { profile -> deviceProfile = profile }
+            }
+        }
+    val exportConfigLauncher =
+        rememberSaveFileLauncher { uri -> deviceProfile?.let { radioConfigViewModel.exportProfile(uri, it) } }
+
+    if (showEditDeviceProfileDialog) {
+        EditDeviceProfileDialog(
+            title =
+            if (deviceProfile != null) {
+                stringResource(Res.string.import_configuration)
+            } else {
+                stringResource(Res.string.export_configuration)
+            },
+            deviceProfile = deviceProfile ?: radioConfigViewModel.currentDeviceProfile,
+            onConfirm = {
+                showEditDeviceProfileDialog = false
+                if (deviceProfile != null) {
+                    radioConfigViewModel.installProfile(it)
+                } else {
+                    deviceProfile = it
+                    val dateStr =
+                        fromEpochMilliseconds(nowMillis)
+                            .toLocalDateTime(TimeZone.currentSystemDefault())
+                            .format(
+                                LocalDateTime.Format {
+                                    year()
+                                    monthNumber()
+                                    day()
+                                },
+                            )
+                    exportConfigLauncher(
+                        deviceProfileExportFileName(it.long_name, it.short_name, dateStr),
+                        "application/octet-stream",
+                    )
+                }
+            },
+            onDismiss = {
+                showEditDeviceProfileDialog = false
+                deviceProfile = null
+            },
         )
     }
 
@@ -182,10 +247,14 @@ fun IosSettingsScreen(
                 onRestoreDatabase = databaseBackup.onRestore,
                 onNavigate = onNavigate,
                 onImport = {
-                    // Profile import not yet supported on iOS
+                    radioConfigViewModel.clearPacketResponse()
+                    deviceProfile = null
+                    importConfigLauncher("*/*")
                 },
                 onExport = {
-                    // Profile export not yet supported on iOS
+                    radioConfigViewModel.clearPacketResponse()
+                    deviceProfile = null
+                    showEditDeviceProfileDialog = true
                 },
             )
 

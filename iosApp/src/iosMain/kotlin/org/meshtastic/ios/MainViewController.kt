@@ -61,6 +61,7 @@ import org.meshtastic.core.ui.util.LocalEventBranding
 import org.meshtastic.core.ui.viewmodel.UIViewModel
 import org.meshtastic.feature.settings.navigation.rememberSettingsRadioConfigViewModelProvider
 import org.meshtastic.ios.di.IosKoinApp
+import org.meshtastic.ios.map.ProvideIosMaps
 import org.meshtastic.ios.navigation.iosNavGraph
 import platform.UIKit.UIViewController
 
@@ -69,6 +70,7 @@ private const val DISK_CACHE_MAX_BYTES = 32L * 1024L * 1024L // 32 MiB
 
 /** Started once per process; UIKit may create the view controller more than once (e.g. scene reconnects). */
 private val koinApp: KoinApplication by lazy {
+    installCrashLog()
     Logger.i { "Mesh+ 137 iOS — Starting" }
     startKoin<IosKoinApp> {}
 }
@@ -100,7 +102,7 @@ private fun MeshPlusApp(uiViewModel: UIViewModel) {
     CoilImageLoaderSetup()
     val eventEdition by uiViewModel.eventEdition.collectAsStateWithLifecycle()
     CompositionLocalProvider(LocalEventBranding provides eventEdition) {
-        AppTheme(darkTheme = isDarkTheme) { IosMainScreen(uiViewModel) }
+        ProvideIosMaps { AppTheme(darkTheme = isDarkTheme) { IosMainScreen(uiViewModel) } }
     }
 }
 

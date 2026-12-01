@@ -378,6 +378,15 @@ fun MessageItem(
                     onQuickReactionsOpenChange(false)
                     coroutineScope.launch { clipboardManager.setClipEntry(createClipEntry(bodyText, "message")) }
                 },
+                onReply =
+                if (canReply) {
+                    {
+                        onQuickReactionsOpenChange(false)
+                        onReply()
+                    }
+                } else {
+                    null
+                },
             )
         }
     }

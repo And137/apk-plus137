@@ -31,7 +31,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,6 +39,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -69,6 +70,7 @@ import org.meshtastic.core.resources.show_translation
 import org.meshtastic.core.resources.timestamp
 import org.meshtastic.core.resources.translate
 import org.meshtastic.core.ui.icon.AddReaction
+import androidx.compose.ui.graphics.vector.ImageVector
 import org.meshtastic.core.ui.icon.Copy
 import org.meshtastic.core.ui.icon.Dangerous
 import org.meshtastic.core.ui.icon.Delete
@@ -261,6 +263,12 @@ private fun AckProofListItem(ackProofStatus: Int) {
 
 internal const val MAX_EMOJI_ROW_SIZE = 6
 
+// apk-plus137: a little under the 44dp guideline, so six reactions and three pinned actions fit a 400dp phone with
+// little scrolling.
+private val QUICK_BAR_BUTTON_SIZE = 38.dp
+private val QUICK_BAR_SPACING = 6.dp
+private val QUICK_BAR_ICON_SIZE = 18.dp
+
 /**
  * Six one-tap reactions plus the full picker. [onMoreActions], when supplied, appends an overflow button — the inline
  * bar uses it to reach the actions sheet, which is where the row itself lives when opened the other way round.
@@ -273,20 +281,83 @@ internal fun QuickEmojiRow(
     onMoreActions: (() -> Unit)? = null,
     /** apk-plus137: copies the message text, offered in the bar a long press opens. */
     onCopy: (() -> Unit)? = null,
+    /** apk-plus137: starts a reply, offered in the bar a long press opens. */
+    onReply: (() -> Unit)? = null,
+) {
+    // apk-plus137: only the reactions scroll. Reply, copy and the overflow stay pinned at the end, because with them
+    // inside the scroll a 400dp-wide phone pushed them off screen and the bar showed no way to reach them.
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(QUICK_BAR_SPACING),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        QuickReactionButtons(
+            quickEmojis = quickEmojis,
+            onReact = onReact,
+            onMoreReactions = onMoreReactions,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        val hasPinnedActions = onReply != null || onCopy != null || onMoreActions != null
+        if (hasPinnedActions) {
+            // Marks where the scrolling reactions end, so a reaction cut off at the edge does not look like it
+            // slides under the first pinned button.
+            VerticalDivider(modifier = Modifier.height(QUICK_BAR_BUTTON_SIZE - 12.dp))
+        }
+        if (onReply != null) {
+            QuickActionIconButton(MeshtasticIcons.Reply, stringResource(Res.string.reply), onReply)
+        }
+        if (onCopy != null) {
+            QuickActionIconButton(MeshtasticIcons.Copy, stringResource(Res.string.copy), onCopy)
+        }
+        if (onMoreActions != null) {
+            QuickActionIconButton(
+                MeshtasticIcons.More,
+                stringResource(Res.string.action_more_message_actions),
+                onMoreActions,
+            )
+        }
+    }
+}
+
+// apk-plus137: a plain clickable circle like the reaction chips, not an IconButton. IconButton pads itself to the
+// 48dp minimum touch target and its background then filled that larger box, so these circles looked bigger than the
+// reactions beside them.
+@Composable
+private fun QuickActionIconButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+    Box(
+        modifier =
+        Modifier.size(QUICK_BAR_BUTTON_SIZE)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(onClickLabel = description, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            icon,
+            contentDescription = description,
+            modifier = Modifier.size(QUICK_BAR_ICON_SIZE),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** The six one-tap reactions and the full picker, scrollable so they never clip on narrow (320dp) sheets. */
+@Composable
+private fun QuickReactionButtons(
+    quickEmojis: List<String>,
+    onReact: (String) -> Unit,
+    onMoreReactions: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Row(
-        // Scrollable so seven 44dp touch targets never clip on narrow (320dp) sheets.
-        modifier =
-        Modifier.fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(QUICK_BAR_SPACING),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         quickEmojis.take(MAX_EMOJI_ROW_SIZE).forEach { emoji ->
             Box(
                 modifier =
-                Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+                Modifier.defaultMinSize(minWidth = QUICK_BAR_BUTTON_SIZE, minHeight = QUICK_BAR_BUTTON_SIZE)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
                     .clickable(
@@ -297,49 +368,11 @@ internal fun QuickEmojiRow(
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = emoji, style = MaterialTheme.typography.titleMedium)
+                Text(text = emoji, style = MaterialTheme.typography.titleSmall)
             }
         }
 
-        IconButton(
-            onClick = onMoreReactions,
-            modifier = Modifier.size(44.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
-        ) {
-            Icon(
-                MeshtasticIcons.AddReaction,
-                contentDescription = stringResource(Res.string.more_reactions),
-                modifier = Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        if (onCopy != null) {
-            IconButton(
-                onClick = onCopy,
-                modifier = Modifier.size(44.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
-            ) {
-                Icon(
-                    MeshtasticIcons.Copy,
-                    contentDescription = stringResource(Res.string.copy),
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-
-        if (onMoreActions != null) {
-            IconButton(
-                onClick = onMoreActions,
-                modifier = Modifier.size(44.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
-            ) {
-                Icon(
-                    MeshtasticIcons.More,
-                    contentDescription = stringResource(Res.string.action_more_message_actions),
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+        QuickActionIconButton(MeshtasticIcons.AddReaction, stringResource(Res.string.more_reactions), onMoreReactions)
     }
 }
 
