@@ -64,6 +64,7 @@ import org.meshtastic.feature.settings.navigation.rememberSettingsRadioConfigVie
 import org.meshtastic.ios.di.IosKoinApp
 import org.meshtastic.ios.map.ProvideIosMaps
 import org.meshtastic.ios.navigation.iosNavGraph
+import org.meshtastic.ios.platform.IosAppLifecycle
 import platform.UIKit.UIViewController
 
 private const val MEMORY_CACHE_MAX_BYTES = 64L * 1024L * 1024L // 64 MiB
@@ -77,8 +78,12 @@ private val koinApp: KoinApplication by lazy {
         // Nothing in the shared code asks for notification permission on iOS; this also installs the delegate that
         // shows banners while the app is in front.
         app.koin.get<MeshNotificationManager>().initChannels()
+        appLifecycle = IosAppLifecycle(app.koin.get()).also { it.install() }
     }
 }
+
+/** Held for the process lifetime, so its notification observers stay alive. */
+private var appLifecycle: IosAppLifecycle? = null
 
 /** Entry point for the Swift shell: `MainViewControllerKt.MainViewController()`. */
 @Suppress("FunctionName")

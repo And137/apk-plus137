@@ -1,0 +1,161 @@
+/*
+ * Copyright (c) 2026 Meshtastic LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package org.meshtastic.ios.platform
+
+import co.touchlab.kermit.Logger
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import org.meshtastic.core.common.util.nowMillis
+import org.meshtastic.core.model.ConnectionState
+import org.meshtastic.core.model.InterfaceId
+import org.meshtastic.core.model.MeshActivity
+import org.meshtastic.core.repository.RadioInterfaceService
+import org.meshtastic.proto.Heartbeat
+import org.meshtastic.proto.ToRadio
+import platform.Foundation.NSNotificationCenter
+import platform.Foundation.NSOperationQueue
+import platform.UIKit.UIApplication
+import platform.UIKit.UIApplicationDidEnterBackgroundNotification
+import platform.UIKit.UIApplicationWillEnterForegroundNotification
+import platform.UIKit.UIBackgroundTaskIdentifier
+import platform.UIKit.UIBackgroundTaskInvalid
+import platform.posix.SIGPIPE
+import platform.posix.SIG_IGN
+import platform.posix.signal
+
+/**
+ * Keeps a TCP radio usable across the app going to the background.
+ *
+ * iOS suspends the app a few seconds after the screen locks, and a suspended app's sockets die: there is no background
+ * mode for a plain TCP client (Bluetooth has bluetooth-central). So this asks for the short background grace period
+ * iOS grants, which covers a quick screen lock. On return after a longer absence it probes the link with a heartbeat
+ * and restarts the TCP transport only when the radio stays silent, instead of waiting out the reconnect backoff a dead
+ * socket leaves behind.
+ */
+class IosAppLifecycle(private val radio: RadioInterfaceService) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var backgroundTask: UIBackgroundTaskIdentifier = UIBackgroundTaskInvalid
+    private var backgroundedAt = 0L
+
+    @OptIn(ExperimentalForeignApi::class)
+    fun install() {
+        // A write into a socket the peer closed while the app was suspended raises SIGPIPE, which kills the process
+        // without a Kotlin exception. Ignored, the write fails with EPIPE instead, and the transport reconnects.
+        signal(SIGPIPE, SIG_IGN)
+
+        val center = NSNotificationCenter.defaultCenter
+        center.addObserverForName(UIApplicationDidEnterBackgroundNotification, null, NSOperationQueue.mainQueue) { _ ->
+            onBackground()
+        }
+        center.addObserverForName(UIApplicationWillEnterForegroundNotification, null, NSOperationQueue.mainQueue) { _ ->
+            onForeground()
+        }
+    }
+
+    private fun onBackground() {
+        backgroundedAt = nowMillis
+        if (!isTcp()) return
+        endBackgroundTask()
+        backgroundTask =
+            UIApplication.sharedApplication.beginBackgroundTaskWithName("tcp-radio") {
+                // Out of grace time: the socket goes down with the suspension, onForeground brings it back.
+                endBackgroundTask()
+            }
+    }
+
+    private fun onForeground() {
+        endBackgroundTask()
+        if (!isTcp()) return
+        val away = nowMillis - backgroundedAt
+        val state = radio.connectionState.value
+        if (state != ConnectionState.Connected) {
+            Logger.i { "IosAppLifecycle: back after ${away}ms in $state, restarting the TCP transport" }
+            scope.launch { radio.restartTransport() }
+            return
+        }
+        if (away <= BACKGROUND_GRACE_MS) return
+        // Past the grace period the socket may be dead even though the state still reads Connected, because the read
+        // loop was frozen with the rest of the app. It may just as well have survived, so probe it before tearing it
+        // down: a restart flashes the connecting state and re-downloads the config for nothing.
+        val generation = radio.sessionGeneration.value
+        scope.launch {
+            if (isRadioAnswering()) {
+                Logger.i { "IosAppLifecycle: back after ${away}ms, the TCP link is still alive" }
+                return@launch
+            }
+            // A new session that is already up (the transport's own reconnect, the user) needs no help. One still
+            // connecting may be waiting out a backoff, so restart it anyway.
+            val replaced = radio.sessionGeneration.value != generation
+            if (replaced && radio.connectionState.value == ConnectionState.Connected) return@launch
+            Logger.i { "IosAppLifecycle: back after ${away}ms, no answer from the radio, restarting the TCP transport" }
+            radio.restartTransport()
+        }
+    }
+
+    /**
+     * Sends a heartbeat and waits for any frame from the radio. The firmware answers a heartbeat with a queueStatus
+     * packet, so a live link replies well within [PROBE_TIMEOUT_MS].
+     */
+    private suspend fun isRadioAnswering(): Boolean = coroutineScope {
+        // Subscribed before sending, so a fast reply is not missed.
+        val reply = async(start = CoroutineStart.UNDISPATCHED) {
+            withTimeoutOrNull(PROBE_TIMEOUT_MS) { radio.meshActivity.first { it is MeshActivity.Receive } }
+        }
+        if (!radio.trySendToRadio(heartbeat())) {
+            reply.cancel()
+            return@coroutineScope false
+        }
+        reply.await() != null
+    }
+
+    /**
+     * A heartbeat with its own nonce. The firmware drops a write identical to the previous one, and nonce 1 triggers a
+     * mesh-wide NodeInfo ping, so the nonce comes from the clock and stays clear of both.
+     */
+    private fun heartbeat(): ByteArray {
+        val nonce = (nowMillis / 1000 % Int.MAX_VALUE).toInt().coerceAtLeast(2)
+        return ToRadio.Builder()
+            .also { it.heartbeat = Heartbeat.Builder().also { hb -> hb.nonce = nonce }.build() }
+            .build()
+            .encode()
+    }
+
+    private fun endBackgroundTask() {
+        val task = backgroundTask
+        if (task == UIBackgroundTaskInvalid) return
+        backgroundTask = UIBackgroundTaskInvalid
+        UIApplication.sharedApplication.endBackgroundTask(task)
+    }
+
+    private fun isTcp(): Boolean = radio.getDeviceAddress()?.firstOrNull() == InterfaceId.TCP.id
+
+    private companion object {
+        /** iOS grants about 30 s of background time; anything longer means the app was suspended. */
+        const val BACKGROUND_GRACE_MS = 25_000L
+
+        /** How long a live link gets to answer the heartbeat. */
+        const val PROBE_TIMEOUT_MS = 3_000L
+    }
+}

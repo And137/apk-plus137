@@ -18,16 +18,14 @@ package org.meshtastic.feature.messaging.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -41,6 +39,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -263,11 +263,41 @@ private fun AckProofListItem(ackProofStatus: Int) {
 
 internal const val MAX_EMOJI_ROW_SIZE = 6
 
-// apk-plus137: a little under the 44dp guideline, so six reactions and three pinned actions fit a 400dp phone with
-// little scrolling.
-private val QUICK_BAR_BUTTON_SIZE = 38.dp
-private val QUICK_BAR_SPACING = 6.dp
-private val QUICK_BAR_ICON_SIZE = 18.dp
+// apk-plus137: the bar sizes itself to the width it gets instead of scrolling. Buttons start at the largest size and
+// spacing, shrink to the smallest that is still comfortable to tap, and only then does the bar drop trailing quick
+// reactions, which stay one tap away in the full picker.
+private val QUICK_BAR_MAX_BUTTON_SIZE = 38.dp
+private val QUICK_BAR_MIN_BUTTON_SIZE = 32.dp
+private val QUICK_BAR_WIDE_SPACING = 6.dp
+private val QUICK_BAR_TIGHT_SPACING = 4.dp
+private val QUICK_BAR_HORIZONTAL_PADDING = 12.dp
+private val QUICK_BAR_DIVIDER_THICKNESS = 1.dp
+private const val QUICK_BAR_ICON_RATIO = 0.47f
+private const val QUICK_BAR_EMOJI_RATIO = 0.45f
+
+/** How the quick bar fits its width: the button size, the gap between children, and how many reactions show. */
+private data class QuickBarLayout(val buttonSize: Dp, val spacing: Dp, val emojiCount: Int)
+
+/**
+ * Picks the largest [QuickBarLayout] for [width]. [fixedButtons] counts every button that always shows (the picker and
+ * the pinned actions); [hasDivider] adds the divider before the pinned actions as one more child.
+ */
+private fun quickBarLayout(width: Dp, maxEmojis: Int, fixedButtons: Int, hasDivider: Boolean): QuickBarLayout {
+    fun sizeFor(emojis: Int, spacing: Dp): Dp {
+        val buttons = emojis + fixedButtons
+        val children = buttons + if (hasDivider) 1 else 0
+        val divider = if (hasDivider) QUICK_BAR_DIVIDER_THICKNESS else 0.dp
+        return ((width - spacing * (children - 1) - divider) / buttons).coerceAtMost(QUICK_BAR_MAX_BUTTON_SIZE)
+    }
+    for (emojis in maxEmojis downTo 0) {
+        if (sizeFor(emojis, QUICK_BAR_WIDE_SPACING) >= QUICK_BAR_MAX_BUTTON_SIZE) {
+            return QuickBarLayout(QUICK_BAR_MAX_BUTTON_SIZE, QUICK_BAR_WIDE_SPACING, emojis)
+        }
+        val tight = sizeFor(emojis, QUICK_BAR_TIGHT_SPACING)
+        if (tight >= QUICK_BAR_MIN_BUTTON_SIZE) return QuickBarLayout(tight, QUICK_BAR_TIGHT_SPACING, emojis)
+    }
+    return QuickBarLayout(QUICK_BAR_MIN_BUTTON_SIZE, QUICK_BAR_TIGHT_SPACING, 0)
+}
 
 /**
  * Six one-tap reactions plus the full picker. [onMoreActions], when supplied, appends an overflow button — the inline
@@ -284,37 +314,51 @@ internal fun QuickEmojiRow(
     /** apk-plus137: starts a reply, offered in the bar a long press opens. */
     onReply: (() -> Unit)? = null,
 ) {
-    // apk-plus137: only the reactions scroll. Reply, copy and the overflow stay pinned at the end, because with them
-    // inside the scroll a 400dp-wide phone pushed them off screen and the bar showed no way to reach them.
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(QUICK_BAR_SPACING),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        QuickReactionButtons(
-            quickEmojis = quickEmojis,
-            onReact = onReact,
-            onMoreReactions = onMoreReactions,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-        val hasPinnedActions = onReply != null || onCopy != null || onMoreActions != null
-        if (hasPinnedActions) {
-            // Marks where the scrolling reactions end, so a reaction cut off at the edge does not look like it
-            // slides under the first pinned button.
-            VerticalDivider(modifier = Modifier.height(QUICK_BAR_BUTTON_SIZE - 12.dp))
-        }
-        if (onReply != null) {
-            QuickActionIconButton(MeshtasticIcons.Reply, stringResource(Res.string.reply), onReply)
-        }
-        if (onCopy != null) {
-            QuickActionIconButton(MeshtasticIcons.Copy, stringResource(Res.string.copy), onCopy)
-        }
-        if (onMoreActions != null) {
-            QuickActionIconButton(
-                MeshtasticIcons.More,
-                stringResource(Res.string.action_more_message_actions),
-                onMoreActions,
+    val pinnedActions = listOfNotNull(onReply, onCopy, onMoreActions).size
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val layout =
+            quickBarLayout(
+                width = maxWidth - QUICK_BAR_HORIZONTAL_PADDING * 2,
+                maxEmojis = quickEmojis.size.coerceAtMost(MAX_EMOJI_ROW_SIZE),
+                fixedButtons = 1 + pinnedActions,
+                hasDivider = pinnedActions > 0,
             )
+        val size = layout.buttonSize
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = QUICK_BAR_HORIZONTAL_PADDING, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(layout.spacing),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            quickEmojis.take(layout.emojiCount).forEach { emoji ->
+                QuickReactionButton(emoji = emoji, size = size, onClick = { onReact(emoji) })
+            }
+            QuickActionIconButton(
+                MeshtasticIcons.AddReaction,
+                stringResource(Res.string.more_reactions),
+                size,
+                onMoreReactions,
+            )
+            if (pinnedActions > 0) {
+                // Separates the reactions from the actions on the message itself.
+                VerticalDivider(
+                    modifier = Modifier.height(size - 12.dp),
+                    thickness = QUICK_BAR_DIVIDER_THICKNESS,
+                )
+            }
+            if (onReply != null) {
+                QuickActionIconButton(MeshtasticIcons.Reply, stringResource(Res.string.reply), size, onReply)
+            }
+            if (onCopy != null) {
+                QuickActionIconButton(MeshtasticIcons.Copy, stringResource(Res.string.copy), size, onCopy)
+            }
+            if (onMoreActions != null) {
+                QuickActionIconButton(
+                    MeshtasticIcons.More,
+                    stringResource(Res.string.action_more_message_actions),
+                    size,
+                    onMoreActions,
+                )
+            }
         }
     }
 }
@@ -323,10 +367,10 @@ internal fun QuickEmojiRow(
 // 48dp minimum touch target and its background then filled that larger box, so these circles looked bigger than the
 // reactions beside them.
 @Composable
-private fun QuickActionIconButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+private fun QuickActionIconButton(icon: ImageVector, description: String, size: Dp, onClick: () -> Unit) {
     Box(
         modifier =
-        Modifier.size(QUICK_BAR_BUTTON_SIZE)
+        Modifier.size(size)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .clickable(onClickLabel = description, role = Role.Button, onClick = onClick),
@@ -335,44 +379,29 @@ private fun QuickActionIconButton(icon: ImageVector, description: String, onClic
         Icon(
             icon,
             contentDescription = description,
-            modifier = Modifier.size(QUICK_BAR_ICON_SIZE),
+            modifier = Modifier.size(size * QUICK_BAR_ICON_RATIO),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
 
-/** The six one-tap reactions and the full picker, scrollable so they never clip on narrow (320dp) sheets. */
+/** One one-tap reaction, its emoji scaled with the button so a shrunken bar does not crowd the glyph. */
 @Composable
-private fun QuickReactionButtons(
-    quickEmojis: List<String>,
-    onReact: (String) -> Unit,
-    onMoreReactions: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(QUICK_BAR_SPACING),
-        verticalAlignment = Alignment.CenterVertically,
+private fun QuickReactionButton(emoji: String, size: Dp, onClick: () -> Unit) {
+    val fontSize = with(LocalDensity.current) { (size * QUICK_BAR_EMOJI_RATIO).toSp() }
+    Box(
+        modifier =
+        Modifier.size(size)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(
+                onClickLabel = stringResource(Res.string.action_react_with_emoji),
+                role = Role.Button,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
     ) {
-        quickEmojis.take(MAX_EMOJI_ROW_SIZE).forEach { emoji ->
-            Box(
-                modifier =
-                Modifier.defaultMinSize(minWidth = QUICK_BAR_BUTTON_SIZE, minHeight = QUICK_BAR_BUTTON_SIZE)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .clickable(
-                        onClickLabel = stringResource(Res.string.action_react_with_emoji),
-                        role = Role.Button,
-                    ) {
-                        onReact(emoji)
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(text = emoji, style = MaterialTheme.typography.titleSmall)
-            }
-        }
-
-        QuickActionIconButton(MeshtasticIcons.AddReaction, stringResource(Res.string.more_reactions), onMoreReactions)
+        Text(text = emoji, fontSize = fontSize, maxLines = 1, softWrap = false)
     }
 }
 
