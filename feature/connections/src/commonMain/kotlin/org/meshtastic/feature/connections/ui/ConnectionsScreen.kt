@@ -298,6 +298,8 @@ fun ConnectionsScreen(
     val isBleScanning by scanModel.isBleScanning.collectAsStateWithLifecycle()
     val isNetworkScanning by scanModel.isNetworkScanning.collectAsStateWithLifecycle()
     val activeTransport by scanModel.activeTransport.collectAsStateWithLifecycle()
+    // apk-plus137: a new multi-node card waits for the user to pick a transport before any automatic scan.
+    val transportChosen by scanModel.transportChosen.collectAsStateWithLifecycle()
     val virtualDevices by scanModel.virtualDevicesForUi.collectAsStateWithLifecycle()
     val blePermissionRefusal by scanModel.blePermissionRefusal.collectAsStateWithLifecycle()
     val bleAutoScan by scanModel.bleAutoScan.collectAsStateWithLifecycle()
@@ -391,6 +393,10 @@ fun ConnectionsScreen(
     val gpsDisabled = isGpsDisabled()
     val bleBlockedByLocationServices = bleScanRequiresLocationServices && gpsDisabled
 
+    // Auto-scan may start only once this card has a transport (apk-plus137 multi-node cards) and the grant is in.
+    val bleAutoScanReady = transportChosen && bleAutoScan && bluetoothPermission.isGranted
+    val networkAutoScanReady = transportChosen && networkAutoScan && localNetworkPermission.isGranted
+
     // Pre-Android-12 the BLE permission *is* ACCESS_FINE_LOCATION, so the copy has to name that instead of the
     // "Nearby devices" permission the user will never be offered on those releases.
     val bluetoothRationale =
@@ -419,15 +425,15 @@ fun ConnectionsScreen(
     // Keyed on the grant as well as the pane, mirroring the network pair below: a tap on Scan that resolved to a
     // permission request persists the intent, and this is what turns the resulting grant into the scan the user
     // already asked for rather than a second trip to the button.
-    LifecycleStartEffect(activeTransport, bluetoothPermission.isGranted) {
-        if (activeTransport == DeviceType.BLE && bleAutoScan && bluetoothPermission.isGranted && !isBleScanning) {
+    LifecycleStartEffect(activeTransport, bluetoothPermission.isGranted, transportChosen) {
+        if (activeTransport == DeviceType.BLE && bleAutoScanReady && !isBleScanning) {
             scanModel.startBleAutoScan()
         }
         onStopOrDispose { scanModel.stopBleScan() }
     }
 
-    LaunchedEffect(activeTransport, bluetoothPermission.isGranted, bleAutoScan) {
-        if (activeTransport == DeviceType.BLE && bleAutoScan && bluetoothPermission.isGranted && !isBleScanning) {
+    LaunchedEffect(activeTransport, bluetoothPermission.isGranted, bleAutoScan, transportChosen) {
+        if (activeTransport == DeviceType.BLE && bleAutoScanReady && !isBleScanning) {
             scanModel.startBleAutoScan()
         }
     }
@@ -435,25 +441,15 @@ fun ConnectionsScreen(
     // Keyed on active pane and permission status so the lifecycle owner re-fires when the user grants local-network
     // permission or the persisted Network pane loads. The separate LaunchedEffect handles later pref arrival without a
     // dispose+restart cycle on manual scan preference writes.
-    LifecycleStartEffect(activeTransport, localNetworkPermission.isGranted) {
-        if (
-            activeTransport == DeviceType.TCP &&
-            networkAutoScan &&
-            localNetworkPermission.isGranted &&
-            !isNetworkScanning
-        ) {
+    LifecycleStartEffect(activeTransport, localNetworkPermission.isGranted, transportChosen) {
+        if (activeTransport == DeviceType.TCP && networkAutoScanReady && !isNetworkScanning) {
             scanModel.startNetworkAutoScan()
         }
         onStopOrDispose { scanModel.stopNetworkScan() }
     }
 
-    LaunchedEffect(activeTransport, localNetworkPermission.isGranted, networkAutoScan) {
-        if (
-            activeTransport == DeviceType.TCP &&
-            networkAutoScan &&
-            localNetworkPermission.isGranted &&
-            !isNetworkScanning
-        ) {
+    LaunchedEffect(activeTransport, localNetworkPermission.isGranted, networkAutoScan, transportChosen) {
+        if (activeTransport == DeviceType.TCP && networkAutoScanReady && !isNetworkScanning) {
             scanModel.startNetworkAutoScan()
         }
     }
@@ -670,7 +666,7 @@ fun ConnectionsScreen(
             // With Network as the only pane left, a one-segment control would select nothing.
             if (scanModel.bluetoothSupported || scanModel.usbSupported) {
                 TransportSelector(
-                    activeTransport = activeTransport,
+                    activeTransport = activeTransport.takeIf { transportChosen },
                     onSelectTransport = scanModel::selectTransport,
                     showBluetooth = scanModel.bluetoothSupported,
                     showUsb = scanModel.usbSupported,

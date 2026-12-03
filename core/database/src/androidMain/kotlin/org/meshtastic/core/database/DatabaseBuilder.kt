@@ -16,12 +16,12 @@
  */
 package org.meshtastic.core.database
 
+import android.database.sqlite.SQLiteDatabase
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
-import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
@@ -29,6 +29,7 @@ import okio.FileSystem
 import okio.Path
 import okio.Path.Companion.toPath
 import org.meshtastic.core.common.ContextServices
+import org.meshtastic.core.common.SlotContext
 import org.meshtastic.core.database.MeshtasticDatabase.Companion.configureCommon
 
 /**
@@ -36,7 +37,8 @@ import org.meshtastic.core.database.MeshtasticDatabase.Companion.configureCommon
  * for every platform in [MeshtasticDatabase.configureCommon].
  */
 actual fun getDatabaseBuilder(dbName: String): RoomDatabase.Builder<MeshtasticDatabase> {
-    val dbFile = ContextServices.app.getDatabasePath(dbName)
+    // apk-plus137: a multi-node card (slot 2+) keeps its node databases in its own folder.
+    val dbFile = SlotContext.databaseFile(ContextServices.app, dbName)
     return Room.databaseBuilder<MeshtasticDatabase>(
         name = dbFile.absolutePath,
         factory = { MeshtasticDatabaseConstructor.initialize() },
@@ -54,15 +56,21 @@ actual fun getInMemoryDatabaseBuilder(): RoomDatabase.Builder<MeshtasticDatabase
 /** Returns the Android directory where database files are stored. */
 actual fun getDatabaseDirectory(): Path {
     val app = ContextServices.app
-    return app.getDatabasePath("dummy.db").parentFile!!.absolutePath.toPath()
+    return SlotContext.databaseFile(app, "dummy.db").parentFile!!.absolutePath.toPath()
 }
 
 /** Returns the Android path of the main database file for [dbName]. */
-actual fun getDatabaseFile(dbName: String): Path = ContextServices.app.getDatabasePath(dbName).absolutePath.toPath()
+actual fun getDatabaseFile(dbName: String): Path =
+    SlotContext.databaseFile(ContextServices.app, dbName).absolutePath.toPath()
 
 /** Deletes the Android database using the platform-specific deleteDatabase helper. */
 actual fun deleteDatabase(dbName: String) {
-    ContextServices.app.deleteDatabase(dbName)
+    if (SlotContext.isMainSlot) {
+        ContextServices.app.deleteDatabase(dbName)
+    } else {
+        // deleteDatabase() only knows the app's databases folder; a card's files are removed by path.
+        SQLiteDatabase.deleteDatabase(SlotContext.databaseFile(ContextServices.app, dbName))
+    }
 }
 
 /** Returns the system FileSystem for Android. */
@@ -71,5 +79,5 @@ actual fun getFileSystem(): FileSystem = FileSystem.SYSTEM
 /** Creates an Android DataStore for database preferences. */
 actual fun createDatabaseDataStore(name: String): DataStore<Preferences> = PreferenceDataStoreFactory.create(
     corruptionHandler = ReplaceFileCorruptionHandler(produceNewData = { emptyPreferences() }),
-    produceFile = { ContextServices.app.preferencesDataStoreFile(name) },
+    produceFile = { SlotContext.dataStoreFile(ContextServices.app, "$name.preferences_pb") },
 )

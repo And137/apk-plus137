@@ -55,6 +55,7 @@ import org.meshtastic.app.map.getMapViewProvider
 import org.meshtastic.app.node.component.InlineMap
 import org.meshtastic.app.node.deviceModelArViewer
 import org.meshtastic.app.node.metrics.getTracerouteMapOverlayInsets
+import org.meshtastic.app.slots.SlotButtons
 import org.meshtastic.app.ui.MainScreen
 import org.meshtastic.app.xr.AppSpatialShell
 import org.meshtastic.core.barcode.rememberBarcodeScanner
@@ -74,6 +75,7 @@ import org.meshtastic.core.resources.map_layer_too_large
 import org.meshtastic.core.service.MeshService
 import org.meshtastic.core.service.ServiceStartTrigger
 import org.meshtastic.core.service.startService
+import org.meshtastic.core.ui.component.LocalBottomBarExtra
 import org.meshtastic.core.ui.theme.AppTheme
 import org.meshtastic.core.ui.theme.EventFontResolver
 import org.meshtastic.core.ui.theme.EventTheme
@@ -112,7 +114,7 @@ import org.meshtastic.feature.map.SharedMapViewModel
 import org.meshtastic.feature.map.layers.MapLayersManager
 import org.meshtastic.feature.map.layers.PickedMapFile
 
-class MainActivity : AppCompatActivity() {
+open class MainActivity : AppCompatActivity() {
     private val model: UIViewModel by viewModel()
 
     private val usbRepository: UsbRepository by inject()
@@ -173,7 +175,11 @@ class MainActivity : AppCompatActivity() {
                     ReportDrawnWhen { true }
 
                     if (appIntroCompleted || launchOptions.skipOnboarding) {
-                        AppSpatialShell { MainScreen() }
+                        // apk-plus137: the multi-node card bar sits under the app.
+                        val registry = (application as MeshUtilApplication).slotRegistry
+                        CompositionLocalProvider(LocalBottomBarExtra provides { m -> SlotButtons(registry, m) }) {
+                            AppSpatialShell { MainScreen() }
+                        }
                     } else {
                         val introViewModel = koinViewModel<IntroViewModel>()
                         AppIntroductionScreen(onDone = { model.onAppIntroCompleted() }, viewModel = introViewModel)

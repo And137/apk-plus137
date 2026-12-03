@@ -62,7 +62,8 @@ import org.meshtastic.core.ui.icon.Wifi
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TransportSelector(
-    activeTransport: DeviceType,
+    /** The marked transport, or null while none is chosen yet (a new multi-node card). */
+    activeTransport: DeviceType?,
     onSelectTransport: (DeviceType) -> Unit,
     modifier: Modifier = Modifier,
     showBluetooth: Boolean = true,

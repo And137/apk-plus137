@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.android.ext.android.inject
+import org.meshtastic.core.common.SlotContext
 import org.meshtastic.core.common.hasLocationPermission
 import org.meshtastic.core.common.state.RadioOperationLock
 import org.meshtastic.core.common.util.isValidDeviceAddress
@@ -51,7 +52,7 @@ import org.meshtastic.core.repository.RadioTransportFactory
  * connection state.
  */
 @Suppress("LargeClass")
-class MeshService : Service() {
+open class MeshService : Service() {
 
     private val radioInterfaceService: RadioInterfaceService by inject()
 
@@ -99,7 +100,16 @@ class MeshService : Service() {
     private val operationWakeLock by lazy { OperationWakeLock(this, serviceScope) }
 
     companion object {
-        fun createIntent(context: Context) = Intent(context, MeshService::class.java)
+        /** The service of this process's multi-node card: [MeshService] in card 1, its slot copy in cards 2+. */
+        fun createIntent(context: Context) = Intent(context, serviceClassForSlot(SlotContext.slot))
+
+        /** Each card's service is a separate manifest entry in that card's process (apk-plus137). */
+        @Suppress("MagicNumber") // card numbers
+        fun serviceClassForSlot(slot: Int): Class<out MeshService> = when (slot) {
+            2 -> MeshServiceSlot2::class.java
+            3 -> MeshServiceSlot3::class.java
+            else -> MeshService::class.java
+        }
 
         val minDeviceVersion = DeviceVersion(DeviceVersion.MIN_FW_VERSION)
         val absoluteMinDeviceVersion = DeviceVersion(DeviceVersion.ABS_MIN_FW_VERSION)
@@ -292,3 +302,9 @@ class MeshService : Service() {
         super.onDestroy()
     }
 }
+
+/** apk-plus137: [MeshService] of multi-node card 2, declared in the manifest in process `:slot2`. */
+class MeshServiceSlot2 : MeshService()
+
+/** apk-plus137: [MeshService] of multi-node card 3, declared in the manifest in process `:slot3`. */
+class MeshServiceSlot3 : MeshService()

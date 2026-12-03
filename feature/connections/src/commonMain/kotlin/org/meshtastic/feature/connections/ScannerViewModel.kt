@@ -46,6 +46,7 @@ import org.meshtastic.core.ble.BleScanner
 import org.meshtastic.core.ble.MeshtasticBleConstants
 import org.meshtastic.core.ble.MeshtasticBleDevice
 import org.meshtastic.core.ble.NordicDfu
+import org.meshtastic.core.common.isMainAppInstance
 import org.meshtastic.core.common.util.safeCatchingAll
 import org.meshtastic.core.datastore.FirmwareRecoveryDataSource
 import org.meshtastic.core.datastore.RecentAddressesDataSource
@@ -467,8 +468,21 @@ open class ScannerViewModel(
                 ),
             )
 
+    private val _transportChosen =
+        MutableStateFlow(
+            isMainAppInstance ||
+                radioInterfaceService.currentDeviceAddressFlow.value.let { it != null && it != NO_DEVICE_SELECTED },
+        )
+
+    /**
+     * apk-plus137 multi-node cards: false in a new card (2 or 3, no device yet) until the user picks a connection type,
+     * so a new card neither marks a transport nor starts an automatic scan by itself.
+     */
+    val transportChosen: StateFlow<Boolean> = _transportChosen.asStateFlow()
+
     /** Selects one Connections transport pane and stops scans that cannot belong to that pane. */
     fun selectTransport(type: DeviceType) {
+        _transportChosen.value = true
         if (type == DeviceType.BLE && !bluetoothSupported) return
         if (type == DeviceType.USB && !usbSupported) return
         when (type) {

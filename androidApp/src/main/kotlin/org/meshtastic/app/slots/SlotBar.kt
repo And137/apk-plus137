@@ -1,0 +1,160 @@
+/*
+ * Copyright (c) 2026 Meshtastic LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package org.meshtastic.app.slots
+
+import android.app.Activity
+import android.os.Build
+import android.os.Process
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
+import org.meshtastic.app.openSlot
+import org.meshtastic.core.common.SlotContext
+import org.meshtastic.core.resources.Res
+import org.meshtastic.core.resources.fwplus_slot_card
+import org.meshtastic.core.resources.fwplus_slot_close
+import org.meshtastic.core.service.MeshService
+
+private val ConnectedColor = Color(0xFF4CAF50)
+private val ConnectingColor = Color(0xFFFFB300)
+private val ButtonHeight = 30.dp
+private val CurrentBorderWidth = 1.5.dp
+
+/**
+ * apk-plus137 multi-node cards: three equal buttons in the bottom bar, one per card. A card without a connection is
+ * "Node N"; a connected one shows its node's short name. The dot is the card's LED: grey = not open (a tap opens a new
+ * card), amber = connecting, green = connected. A long press closes the current card 2 or 3.
+ */
+@Composable
+fun SlotButtons(registry: SlotRegistry, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val slots by registry.slots.collectAsStateWithLifecycle(initialValue = emptyList())
+
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (slot in 1..SlotContext.MAX_SLOTS) {
+            val info = slots.firstOrNull { it.slot == slot }
+            val current = slot == SlotContext.slot
+            val closable = current && !SlotContext.isMainSlot
+            SlotButton(
+                label =
+                info?.nodeName?.takeIf { info.state == SlotState.Connected }
+                    ?: stringResource(Res.string.fwplus_slot_card, slot),
+                led = if (info?.alive == true) info.state else null,
+                current = current,
+                onClick = { if (!current) context.openSlot(slot) },
+                onLongClickLabel = if (closable) stringResource(Res.string.fwplus_slot_close) else null,
+                onLongClick =
+                if (closable) {
+                    { scope.launch { closeThisCard(context as? Activity, registry) } }
+                } else {
+                    null
+                },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SlotButton(
+    label: String,
+    led: SlotState?,
+    current: Boolean,
+    onClick: () -> Unit,
+    onLongClickLabel: String?,
+    onLongClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = if (current) colors.secondaryContainer else colors.surfaceContainerHighest,
+        border = if (current) BorderStroke(CurrentBorderWidth, colors.primary) else null,
+        modifier =
+        modifier
+            .height(ButtonHeight)
+            .combinedClickable(onClick = onClick, onLongClickLabel = onLongClickLabel, onLongClick = onLongClick),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        ) {
+            val ledColor =
+                when (led) {
+                    SlotState.Connected -> ConnectedColor
+                    SlotState.Connecting -> ConnectingColor
+                    SlotState.Disconnected -> colors.outline
+                    null -> colors.outlineVariant
+                }
+            Box(Modifier.size(9.dp).background(ledColor, CircleShape))
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = if (led == null) colors.onSurfaceVariant else colors.onSurface,
+            )
+        }
+    }
+}
+
+/**
+ * Ends this card (2+): stops its service, which disconnects its node, removes it from the bar and from recents, and
+ * ends the process so no second copy of the app stays in memory.
+ */
+private suspend fun closeThisCard(activity: Activity?, registry: SlotRegistry) {
+    if (activity == null || SlotContext.isMainSlot) return
+    activity.stopService(MeshService.createIntent(activity))
+    registry.clear()
+    // Card 1 comes to the front first, without animation, so closing this task shows no slide either.
+    activity.openSlot(1)
+    activity.finishAndRemoveTask()
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, 0, 0)
+    } else {
+        @Suppress("DEPRECATION")
+        activity.overridePendingTransition(0, 0)
+    }
+    Process.killProcess(Process.myPid())
+}

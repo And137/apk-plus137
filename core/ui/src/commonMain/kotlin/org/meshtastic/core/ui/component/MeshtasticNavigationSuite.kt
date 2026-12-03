@@ -22,14 +22,30 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme.colorScheme
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
@@ -41,10 +57,15 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.Flow
 import org.jetbrains.compose.resources.stringResource
@@ -94,6 +115,33 @@ fun MeshtasticNavigationSuite(
     val layoutType = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(adaptiveInfo).coerceNavigationType()
     val showLabels = layoutType == NavigationSuiteType.NavigationRail
 
+    val extra = LocalBottomBarExtra.current
+    // One movable content for both layouts, so switching between them keeps the screen's state.
+    val stableContent = remember(content) { movableContentOf(content) }
+    val tabIcon: @Composable (TopLevelDestination, Boolean) -> Unit = { destination, isSelected ->
+        NavigationIconContent(
+            destination = destination,
+            isSelected = isSelected,
+            connectionState = connectionState,
+            nodeRestartExpected = nodeRestartExpected,
+            watchdogReconnectInFlight = watchdogReconnectInFlight,
+            unreadMessageCount = unreadMessageCount,
+            selectedDevice = selectedDevice,
+            meshActivityFlow = uiViewModel.meshActivity,
+        )
+    }
+    if (extra != null && layoutType == NavigationSuiteType.NavigationBar) {
+        CompactNavigationBarShell(
+            selected = topLevelDestination,
+            onSelect = { handleNavigation(it, topLevelDestination, multiBackstack, uiViewModel) },
+            tabIcon = tabIcon,
+            extra = extra,
+            modifier = modifier,
+            content = stableContent,
+        )
+        return
+    }
+
     NavigationSuiteScaffold(
         modifier = modifier,
         layoutType = layoutType,
@@ -103,18 +151,7 @@ fun MeshtasticNavigationSuite(
                 item(
                     selected = isSelected,
                     onClick = { handleNavigation(destination, topLevelDestination, multiBackstack, uiViewModel) },
-                    icon = {
-                        NavigationIconContent(
-                            destination = destination,
-                            isSelected = isSelected,
-                            connectionState = connectionState,
-                            nodeRestartExpected = nodeRestartExpected,
-                            watchdogReconnectInFlight = watchdogReconnectInFlight,
-                            unreadMessageCount = unreadMessageCount,
-                            selectedDevice = selectedDevice,
-                            meshActivityFlow = uiViewModel.meshActivity,
-                        )
-                    },
+                    icon = { tabIcon(destination, isSelected) },
                     label =
                     if (showLabels) {
                         { Text(stringResource(destination.label)) }
@@ -125,9 +162,57 @@ fun MeshtasticNavigationSuite(
             }
         },
     ) {
-        Row { content() }
+        Row { stableContent() }
     }
 }
+
+/**
+ * apk-plus137: one compact bar with the tab icons and, under them, [extra] (the multi-node card buttons), about as tall
+ * as the stock icon-only bar, so the screen above loses no space.
+ */
+@Composable
+private fun CompactNavigationBarShell(
+    selected: TopLevelDestination?,
+    onSelect: (TopLevelDestination) -> Unit,
+    tabIcon: @Composable (TopLevelDestination, Boolean) -> Unit,
+    extra: @Composable (Modifier) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Column(modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) { Row { content() } }
+        Surface(color = NavigationBarDefaults.containerColor, tonalElevation = NavigationBarDefaults.Elevation) {
+            Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
+                Row(Modifier.fillMaxWidth().height(CompactTabHeight), verticalAlignment = Alignment.CenterVertically) {
+                    TopLevelDestination.entries.forEach { destination ->
+                        val isSelected = destination == selected
+                        Box(
+                            modifier =
+                            Modifier.weight(1f).fillMaxHeight().clickable(role = Role.Tab) {
+                                onSelect(destination)
+                            },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                Modifier.background(
+                                    if (isSelected) colorScheme.secondaryContainer else Color.Transparent,
+                                    RoundedCornerShape(CompactIndicatorRadius),
+                                )
+                                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                            ) {
+                                tabIcon(destination, isSelected)
+                            }
+                        }
+                    }
+                }
+                extra(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 6.dp))
+            }
+        }
+    }
+}
+
+private val CompactTabHeight = 48.dp
+private val CompactIndicatorRadius = 16.dp
 
 /**
  * Caps [NavigationSuiteType] so that expanded/extra-large widths still use a NavigationRail instead of promoting to a

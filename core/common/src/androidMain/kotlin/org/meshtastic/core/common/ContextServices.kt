@@ -27,6 +27,10 @@ import androidx.core.content.ContextCompat
 /** Global accessor for Android Application. Must be initialized at app startup. */
 object ContextServices {
     lateinit var app: Application
+
+    /** False before the Application set [app] (host tests, very early startup). */
+    val isAppSet: Boolean
+        get() = ::app.isInitialized
 }
 
 /** Checks if the device has a GPS receiver. */

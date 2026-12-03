@@ -19,12 +19,12 @@ package org.meshtastic.core.datastore.di
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
+import androidx.datastore.core.MultiProcessDataStoreFactory
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.core.okio.OkioSerializer
 import androidx.datastore.core.okio.OkioStorage
-import androidx.datastore.dataStoreFile
 import androidx.datastore.preferences.SharedPreferencesMigration
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.PreferencesFileSerializer
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import okio.FileSystem
@@ -32,6 +32,7 @@ import okio.Path
 import okio.Path.Companion.toOkioPath
 import org.koin.core.annotation.Module
 import org.koin.core.annotation.Single
+import org.meshtastic.core.common.SlotContext
 import org.meshtastic.core.datastore.serializer.LocalConfigSerializer
 import org.meshtastic.core.datastore.serializer.LocalStatsSerializer
 import org.meshtastic.core.datastore.serializer.ModuleConfigSerializer
@@ -45,12 +46,18 @@ private const val USER_PREFERENCES_NAME = "user_preferences"
 class PreferencesDataStoreModule {
     @Single
     fun providePreferencesDataStore(context: Context, scope: DataStoreScope): CorePreferencesDataStore =
-        PreferenceDataStoreFactory.create(
+        // apk-plus137: shared by every multi-node card (separate processes), so opened multi-process.
+        MultiProcessDataStoreFactory.create(
+            serializer = PreferencesFileSerializer,
             corruptionHandler = ReplaceFileCorruptionHandler(produceNewData = { emptyPreferences() }),
             migrations =
-            listOf(
-                SharedPreferencesMigration(context = context, sharedPreferencesName = USER_PREFERENCES_NAME),
-            ),
+            if (SlotContext.isMainSlot) {
+                listOf(
+                    SharedPreferencesMigration(context = context, sharedPreferencesName = USER_PREFERENCES_NAME),
+                )
+            } else {
+                emptyList()
+            },
             scope = scope,
             produceFile = { context.preferencesDataStoreFile(USER_PREFERENCES_NAME) },
         )
@@ -62,7 +69,7 @@ class LocalConfigDataStoreModule {
     @Single
     fun provideLocalConfigDataStore(context: Context, scope: DataStoreScope): CoreLocalConfigDataStore = protoStore(
         serializer = LocalConfigSerializer,
-        producePath = { context.dataStoreFile("local_config.pb").toOkioPath() },
+        producePath = { SlotContext.dataStoreFile(context, "local_config.pb").toOkioPath() },
         produceNewData = { LocalConfig.Builder().build() },
         scope = scope,
     )
@@ -74,7 +81,7 @@ class ModuleConfigDataStoreModule {
     @Single
     fun provideModuleConfigDataStore(context: Context, scope: DataStoreScope): CoreModuleConfigDataStore = protoStore(
         serializer = ModuleConfigSerializer,
-        producePath = { context.dataStoreFile("module_config.pb").toOkioPath() },
+        producePath = { SlotContext.dataStoreFile(context, "module_config.pb").toOkioPath() },
         produceNewData = { LocalModuleConfig.Builder().build() },
         scope = scope,
     )
@@ -86,14 +93,17 @@ class LocalStatsDataStoreModule {
     @Single
     fun provideLocalStatsDataStore(context: Context, scope: DataStoreScope): CoreLocalStatsDataStore = protoStore(
         serializer = LocalStatsSerializer,
-        producePath = { context.dataStoreFile("local_stats.pb").toOkioPath() },
+        producePath = { SlotContext.dataStoreFile(context, "local_stats.pb").toOkioPath() },
         produceNewData = { LocalStats.Builder().build() },
         scope = scope,
     )
         .asCoreLocalStatsDataStore()
 }
 
-/** [producePath] is an on-disk identity — changing it orphans existing user data. */
+/**
+ * [producePath] is an on-disk identity — changing it orphans existing user data. These stores cache the connected
+ * node's config, so each multi-node card keeps its own copy ([SlotContext.dataStoreFile]; card 1 keeps the old path).
+ */
 private fun <T> protoStore(
     serializer: OkioSerializer<T>,
     producePath: () -> Path,

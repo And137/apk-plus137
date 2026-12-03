@@ -19,7 +19,10 @@ package org.meshtastic.app
 import android.app.ActivityManager
 import android.app.Application
 import android.appwidget.AppWidgetProviderInfo
+import android.content.ComponentName
+import android.content.ContentProvider
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.StrictMode
 import androidx.annotation.RequiresApi
@@ -41,6 +44,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -51,15 +56,21 @@ import org.koin.androidx.workmanager.factory.KoinWorkerFactory
 import org.koin.androidx.workmanager.koin.workManagerFactory
 import org.koin.plugin.module.dsl.startKoin
 import org.meshtastic.app.di.AndroidKoinApp
+import org.meshtastic.app.slots.SlotRegistry
+import org.meshtastic.app.slots.SlotState
 import org.meshtastic.core.common.ContextServices
+import org.meshtastic.core.common.SlotContext
 import org.meshtastic.core.common.log.RoomPoolTimeoutLog
 import org.meshtastic.core.database.DatabaseManager
+import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.repository.MeshPrefs
+import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.PlatformAnalytics
 import org.meshtastic.core.repository.ServiceRepository
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.discovery_interrupted_scan_restored
 import org.meshtastic.core.resources.getStringSuspend
+import org.meshtastic.core.service.MeshLogCleanup
 import org.meshtastic.core.service.worker.MeshLogCleanupWorker
 import org.meshtastic.feature.discovery.DiscoveryScanEngine
 import org.meshtastic.feature.widget.LocalStatsWidgetReceiver
@@ -76,6 +87,17 @@ private const val MEMORY_LIMITER_ANON_SWAP_REASON = "MemoryLimiter:AnonSwap"
 private const val MEMORY_LIMITER_PREFS_NAME = "memory_limiter_exit_check"
 private const val KEY_LAST_REPORTED_EXIT_TIMESTAMP = "last_reported_exit_timestamp"
 private const val MEMORY_LIMITER_SCAN_DEPTH = 5
+
+/** Providers a card 2+ process starts itself (see MeshUtilApplication.startProvidersInSlotProcess). */
+private val SLOT_PROCESS_PROVIDERS =
+    listOf(
+        "androidx.startup.InitializationProvider",
+        "org.jetbrains.compose.resources.AndroidContextProvider",
+        "org.maplibre.compose.mlnffi.AndroidContextProvider",
+    )
+
+/** MeshPrefs value for "no device selected" (core:prefs MeshPrefsImpl.NO_DEVICE_SELECTED). */
+private const val NO_DEVICE_ADDRESS = "n"
 
 /**
  * The main application class for Meshtastic.
@@ -104,6 +126,9 @@ open class MeshUtilApplication :
     var isSupportedDevice: Boolean = true
         private set
 
+    /** apk-plus137 multi-node cards: the store every card process shares for the card bar. */
+    val slotRegistry: SlotRegistry by lazy { SlotRegistry(this, applicationScope) }
+
     /** Supplies Coil's process-wide loader without retaining an Activity in its singleton factory. */
     override fun newImageLoader(context: Context): ImageLoader = get<ImageLoader>()
 
@@ -120,12 +145,17 @@ open class MeshUtilApplication :
             return
         }
 
+        if (!SlotContext.isMainSlot) startProvidersInSlotProcess()
+
+        // apk-plus137 multi-node cards: WorkManager belongs to card 1's process only (a card 2+ process must not
+        // initialise it, or it would run card 1's jobs too).
         startKoin<AndroidKoinApp> {
             androidContext(this@MeshUtilApplication)
-            workManagerFactory()
+            if (SlotContext.isMainSlot) workManagerFactory()
         }
 
-        startBackgroundInit()
+        if (SlotContext.isMainSlot) startBackgroundInit() else startSlotBackgroundInit()
+        publishSlotState()
     }
 
     /** Open so a test can stand in for the device's linker; the host JVM has no `libsqliteJni.so` to load by name. */
@@ -211,6 +241,63 @@ open class MeshUtilApplication :
                 )
             }
         }
+    }
+
+    /**
+     * apk-plus137: manifest content providers start only in the app's main process, but several libraries initialise
+     * through them: androidx.startup (Kable BLE, process lifecycle, emoji, OkHttp), the Compose resources context and
+     * the MapLibre context. A card 2+ process starts them itself, before anything uses them.
+     */
+    @Suppress("DEPRECATION") // getProviderInfo(ComponentName, Int): the flags overload needs API 33
+    private fun startProvidersInSlotProcess() {
+        SLOT_PROCESS_PROVIDERS.forEach { name ->
+            runCatching {
+                val info = packageManager.getProviderInfo(ComponentName(this, name), PackageManager.GET_META_DATA)
+                val provider = Class.forName(name).getDeclaredConstructor().newInstance() as ContentProvider
+                provider.attachInfo(this, info)
+            }
+                .onFailure { Logger.w(it) { "Card process: provider $name not started" } }
+        }
+    }
+
+    /** apk-plus137: keeps this card's entry in [slotRegistry] (node, address, connection) current for the card bar. */
+    private fun publishSlotState() {
+        applicationScope.launch {
+            val serviceRepository: ServiceRepository = get()
+            val nodeRepository: NodeRepository = get()
+            val meshPrefs: MeshPrefs = get()
+            combine(serviceRepository.connectionState, nodeRepository.ourNodeInfo, meshPrefs.deviceAddress) {
+                    state,
+                    node,
+                    address,
+                ->
+                Triple(
+                    node?.user?.short_name?.takeIf { it.isNotBlank() },
+                    address?.takeIf { it.isNotBlank() && it != NO_DEVICE_ADDRESS },
+                    when (state) {
+                        ConnectionState.Connected -> SlotState.Connected
+                        ConnectionState.Connecting -> SlotState.Connecting
+                        else -> SlotState.Disconnected
+                    },
+                )
+            }
+                .distinctUntilChanged()
+                .collect { (name, address, state) -> slotRegistry.publish(name, address, state) }
+        }
+    }
+
+    /**
+     * apk-plus137: the init of a multi-node card (slot 2+) process. It opens its own node database and cleans its own
+     * mesh log (as desktop does, without WorkManager); widgets, the exit report and discovery recovery stay with
+     * card 1.
+     */
+    private fun startSlotBackgroundInit() {
+        applicationScope.launch {
+            val dbManager: DatabaseManager = get()
+            val meshPrefs: MeshPrefs = get()
+            dbManager.init(meshPrefs.deviceAddress.value)
+        }
+        applicationScope.launch { get<MeshLogCleanup>().runHourly() }
     }
 
     /**

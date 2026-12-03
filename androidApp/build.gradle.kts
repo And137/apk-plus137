@@ -200,6 +200,7 @@ dependencies {
     implementation(projects.core.data)
     implementation(projects.core.database)
     implementation(projects.core.datastore)
+    implementation(libs.androidx.datastore.preferences)
     implementation(projects.core.di)
     implementation(projects.core.domain)
     implementation(projects.core.model)

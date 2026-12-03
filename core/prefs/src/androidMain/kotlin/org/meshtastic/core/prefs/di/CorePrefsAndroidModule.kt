@@ -18,16 +18,19 @@ package org.meshtastic.core.prefs.di
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.MultiProcessDataStoreFactory
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.SharedPreferencesMigration
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.PreferencesFileSerializer
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.koin.core.annotation.Module
 import org.koin.core.annotation.Single
+import org.meshtastic.core.common.SlotContext
 import org.meshtastic.core.di.CoroutineDispatchers
 
 /**
@@ -97,12 +100,24 @@ class CorePrefsAndroidModule {
 
     @Single
     fun provideMeshDataStore(context: Context, dispatchers: CoroutineDispatchers): MeshDataStore =
-        createPreferencesDataStore(context, dispatchers, legacyName = "mesh-prefs", fileName = "mesh_ds")
+        createPreferencesDataStore(
+            context,
+            dispatchers,
+            legacyName = "mesh-prefs",
+            fileName = "mesh_ds",
+            perSlot = true,
+        )
             .asMeshDataStore()
 
     @Single
     fun provideRadioDataStore(context: Context, dispatchers: CoroutineDispatchers): RadioDataStore =
-        createPreferencesDataStore(context, dispatchers, legacyName = "radio-prefs", fileName = "radio_ds")
+        createPreferencesDataStore(
+            context,
+            dispatchers,
+            legacyName = "radio-prefs",
+            fileName = "radio_ds",
+            perSlot = true,
+        )
             .asRadioDataStore()
 
     @Single
@@ -123,15 +138,38 @@ class CorePrefsAndroidModule {
 /**
  * [legacyName] is the SharedPreferences file this domain migrates from, [fileName] the DataStore file it lives in now.
  * Both are on-disk identities — changing either orphans existing user data.
+ *
+ * apk-plus137 multi-node cards: a [perSlot] store holds one card's connection (selected device) and lives in that
+ * card's own folder ([SlotContext.dataStoreFile]); card 1 keeps the usual file. Every other store is shared by all
+ * cards, which run as separate processes, so it is opened multi-process: a change made in one card reaches the others
+ * and concurrent writes cannot corrupt the file. The file format is the same as before.
  */
 fun createPreferencesDataStore(
     context: Context,
     dispatchers: CoroutineDispatchers,
     legacyName: String,
     fileName: String,
-): DataStore<Preferences> = PreferenceDataStoreFactory.create(
-    corruptionHandler = ReplaceFileCorruptionHandler(produceNewData = { emptyPreferences() }),
-    migrations = listOf(SharedPreferencesMigration(context, legacyName)),
-    scope = CoroutineScope(dispatchers.io + SupervisorJob()),
-    produceFile = { context.preferencesDataStoreFile(fileName) },
-)
+    perSlot: Boolean = false,
+): DataStore<Preferences> {
+    val corruptionHandler = ReplaceFileCorruptionHandler(produceNewData = { emptyPreferences() })
+    val scope = CoroutineScope(dispatchers.io + SupervisorJob())
+    // The legacy SharedPreferences belong to card 1; another card starts empty instead of importing them.
+    val migrations =
+        if (SlotContext.isMainSlot) listOf(SharedPreferencesMigration(context, legacyName)) else emptyList()
+    return if (perSlot) {
+        PreferenceDataStoreFactory.create(
+            corruptionHandler = corruptionHandler,
+            migrations = migrations,
+            scope = scope,
+            produceFile = { SlotContext.dataStoreFile(context, "$fileName.preferences_pb") },
+        )
+    } else {
+        MultiProcessDataStoreFactory.create(
+            serializer = PreferencesFileSerializer,
+            corruptionHandler = corruptionHandler,
+            migrations = migrations,
+            scope = scope,
+            produceFile = { context.preferencesDataStoreFile(fileName) },
+        )
+    }
+}

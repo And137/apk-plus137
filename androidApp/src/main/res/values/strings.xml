@@ -17,6 +17,9 @@
   -->
 <resources>
     <string name="app_name" translatable="false">Mesh+ 137</string>
+    <!-- apk-plus137 multi-node cards 2 and 3 (recent apps title) -->
+    <string name="app_name_slot2" translatable="false">Mesh+ 137 · 2</string>
+    <string name="app_name_slot3" translatable="false">Mesh+ 137 · 3</string>
     <string name="app_description">Off-grid mesh networking for secure, long-range communications via LoRa radio.</string>
     <string name="nfc_tag_emulation_service">Meshtastic contact and channel sharing</string>
 </resources>

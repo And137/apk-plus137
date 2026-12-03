@@ -56,6 +56,8 @@ class BundledSqliteGuardTest {
         val expected = buildSet {
             add("org.meshtastic.core.service.BootCompleteReceiver")
             add("org.meshtastic.core.service.MeshService")
+            add("org.meshtastic.core.service.MeshServiceSlot2")
+            add("org.meshtastic.core.service.MeshServiceSlot3")
             add("org.meshtastic.core.service.ConversationActionService")
             add("org.meshtastic.core.service.LiveUpdateStopReceiver")
             add("org.meshtastic.core.service.MeshQuickSettingsTileService")

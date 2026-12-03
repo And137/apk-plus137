@@ -22,6 +22,7 @@ import android.app.Notification
 import android.app.Service
 import androidx.core.app.ServiceCompat
 import co.touchlab.kermit.Logger
+import org.meshtastic.core.common.SlotContext
 import org.meshtastic.core.repository.SERVICE_NOTIFY_ID
 
 /**
@@ -36,7 +37,7 @@ import org.meshtastic.core.repository.SERVICE_NOTIFY_ID
  * 34+ invalid/missing-type exceptions, so catching it covers all of them without an API-gated class reference.
  */
 internal fun Service.startForegroundSafely(notification: Notification, foregroundServiceType: Int): Boolean = try {
-    ServiceCompat.startForeground(this, SERVICE_NOTIFY_ID, notification, foregroundServiceType)
+    ServiceCompat.startForeground(this, slotServiceNotifyId(), notification, foregroundServiceType)
     true
 } catch (ex: IllegalStateException) {
     Logger.e(ex) { "Foreground start not allowed by the OS" }
@@ -74,9 +75,12 @@ private fun Service.retryWithoutRefusedType(
 }
 
 private fun Service.retryForegroundAsConnectedDevice(notification: Notification, fallbackType: Int): Boolean = try {
-    ServiceCompat.startForeground(this, SERVICE_NOTIFY_ID, notification, fallbackType)
+    ServiceCompat.startForeground(this, slotServiceNotifyId(), notification, fallbackType)
     true
 } catch (retryEx: Exception) {
     Logger.e(retryEx) { "Failed to start foreground service even after retry" }
     false
 }
+
+/** apk-plus137: each multi-node card has its own service notification (101, 102, 103), so none replaces another. */
+internal fun slotServiceNotifyId(): Int = SERVICE_NOTIFY_ID + SlotContext.slot - 1

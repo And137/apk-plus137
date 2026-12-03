@@ -28,9 +28,11 @@ import androidx.work.WorkerParameters
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.meshtastic.core.di.CoroutineDispatchers
 import org.meshtastic.core.repository.PersistedPacketId
 import org.meshtastic.core.service.worker.SendMessageWorker
 import org.robolectric.RobolectricTestRunner
@@ -54,7 +56,13 @@ class AndroidMeshWorkerManagerTest {
         WorkManagerTestInitHelper.initializeTestWorkManager(context, configuration)
         val workManager = WorkManager.getInstance(context)
         val persistedId = PersistedPacketId(myNodeNum = 42, uuid = 99L)
-        val manager = AndroidMeshWorkerManager(workManager)
+        val manager =
+            AndroidMeshWorkerManager(
+                workManager = lazy { workManager },
+                packetRepository = lazy { error("card 1 sends through WorkManager") },
+                radioController = lazy { error("card 1 sends through WorkManager") },
+                dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.Main, Dispatchers.Default),
+            )
 
         try {
             manager.enqueueSendMessage(persistedId)

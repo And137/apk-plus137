@@ -1083,6 +1083,8 @@
     <string name="fwplus_section">FW+</string>
     <string name="fwplus_show_remembered_devices">Show out of range</string>
     <string name="fwplus_show_remembered_devices_count">Show out of range (%1$d)</string>
+    <string name="fwplus_slot_card">Node %1$d</string>
+    <string name="fwplus_slot_close">Close this card</string>
     <string name="fwplus_sniffer">FW+ Sniffer</string>
     <string name="fwplus_sniffer_by_port">By packet type</string>
     <string name="fwplus_sniffer_by_sender">By sender</string>
@@ -1127,7 +1129,7 @@
     <string name="fwplus_update_variant_title">Build for this board</string>
     <string name="fwplus_update_variant_to_bridge">The update installs the build with the Bluetooth -&gt; UDP bridge for a RecoveryGateway. Afterwards, turn on Settings -&gt; Bluetooth -&gt; UDP over Bluetooth gateway and set a fixed PIN. Settings are kept.</string>
     <string name="fwplus_update_variant_to_standard">The update installs the standard build: the Bluetooth -&gt; UDP bridge goes away, and a RecoveryGateway can no longer connect to this node. Settings are kept.</string>
-    <string name="fwplus_update_via_gateway">This nRF52 node is connected over the network (TCP), and nRF52 boards cannot take firmware updates over that connection.\n\nIf the connection goes through a Bluetooth gateway (Mesh Gateway 137), update the node on the gateway's admin page: Network -> Meshtastic node over Bluetooth -> Update node firmware. The gateway downloads the FW+137 release for this board, checks it and sends it to the node over Bluetooth. The node keeps its settings.\n\nYou can also connect the phone to the node directly over Bluetooth or USB and update it here.</string>
+    <string name="fwplus_update_via_gateway">This nRF52 node is connected over the network (TCP), and nRF52 boards cannot take firmware updates over that connection.\n\nIf the connection goes through a Bluetooth gateway (Mesh Gateway 137), update the node on the gateway's admin page: Network -&gt; Meshtastic node over Bluetooth -&gt; Update node firmware. The gateway downloads the FW+137 release for this board, checks it and sends it to the node over Bluetooth. The node keeps its settings.\n\nYou can also connect the phone to the node directly over Bluetooth or USB and update it here.</string>
     <string name="fwplus_value_dbm">%1$d dBm</string>
     <string name="fwplus_value_minutes">%1$d min</string>
     <string name="fwplus_value_ms">%1$d ms</string>

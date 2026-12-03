@@ -52,6 +52,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.StringResource
 import org.koin.core.annotation.Single
+import org.meshtastic.core.common.SlotContext
 import org.meshtastic.core.common.di.ServiceScope
 import org.meshtastic.core.common.state.RadioOperation
 import org.meshtastic.core.common.state.RadioOperationLock
@@ -82,7 +83,6 @@ import org.meshtastic.core.repository.MeshPrefs
 import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.PacketRepository
 import org.meshtastic.core.repository.RadioConfigRepository
-import org.meshtastic.core.repository.SERVICE_NOTIFY_ID
 import org.meshtastic.core.repository.notificationId
 import org.meshtastic.core.resources.R.drawable
 import org.meshtastic.core.resources.Res
@@ -173,7 +173,10 @@ class MeshNotificationManagerImpl(
         private const val MAX_HISTORY_MESSAGES = 10
         private const val MIN_CONTEXT_MESSAGES = 3
         private const val SNIPPET_LENGTH = 30
-        private const val GROUP_KEY_MESSAGES = "org.meshtastic.app.GROUP_MESSAGES"
+
+        // apk-plus137: tags and the group carry the multi-node card prefix, so cards never replace each other's
+        // notifications.
+        private val GROUP_KEY_MESSAGES = "org.meshtastic.app.GROUP_MESSAGES" + SlotContext.notificationTagPrefix
         private const val SUMMARY_ID = 1
         private const val STATS_UPDATE_MINUTES = 15
         private val STATS_UPDATE_INTERVAL = STATS_UPDATE_MINUTES.minutes
@@ -183,7 +186,7 @@ class MeshNotificationManagerImpl(
         // integer ID space, so unrelated notifications can clobber each other (e.g. a node whose num == 101 would
         // overwrite the foreground-service notification, or num == 1 the group summary). notify()/cancel() must use
         // the same (tag, id) pair.
-        private const val TAG_MESSAGE = "message"
+        private val TAG_MESSAGE = SlotContext.notificationTagPrefix + "message"
 
         /**
          * Fully-qualified name of the bubble host, as a string to avoid a module dependency back onto `:androidApp`.
@@ -192,19 +195,20 @@ class MeshNotificationManagerImpl(
 
         /** Roughly a phone's lower half — enough conversation to reply in without covering what is underneath. */
         private const val BUBBLE_DESIRED_HEIGHT_DP = 600
-        private const val TAG_MESSAGE_SUMMARY = "message_summary"
-        private const val TAG_WAYPOINT = "waypoint"
-        private const val TAG_REACTION = "reaction"
-        private const val TAG_ALERT = "alert"
-        private const val TAG_NEW_NODE = "new_node"
-        private const val TAG_LOW_BATTERY = "low_battery"
-        private const val TAG_CLIENT = "client"
-        private const val TAG_MESH_BEACON = "mesh_beacon"
-        private const val TAG_FIRMWARE_UPDATE = "firmware_update"
-        private const val TAG_RECONNECT_BLOCKED = "reconnect_blocked"
+        private val TAG_MESSAGE_SUMMARY = SlotContext.notificationTagPrefix + "message_summary"
+        private val TAG_WAYPOINT = SlotContext.notificationTagPrefix + "waypoint"
+        private val TAG_REACTION = SlotContext.notificationTagPrefix + "reaction"
+        private val TAG_ALERT = SlotContext.notificationTagPrefix + "alert"
+        private val TAG_NEW_NODE = SlotContext.notificationTagPrefix + "new_node"
+        private val TAG_LOW_BATTERY = SlotContext.notificationTagPrefix + "low_battery"
+        private val TAG_CLIENT = SlotContext.notificationTagPrefix + "client"
+        private val TAG_MESH_BEACON = SlotContext.notificationTagPrefix + "mesh_beacon"
+        private val TAG_FIRMWARE_UPDATE = SlotContext.notificationTagPrefix + "firmware_update"
+        private val TAG_RECONNECT_BLOCKED = SlotContext.notificationTagPrefix + "reconnect_blocked"
         private const val RECONNECT_BLOCKED_ID = 1
         private val CHANNEL_LABEL_TIMEOUT = 2.seconds
-        private const val MAIN_ACTIVITY_CLASS = "org.meshtastic.app.MainActivity"
+        private val MAIN_ACTIVITY_CLASS =
+            "org.meshtastic.app.MainActivity" + if (SlotContext.isMainSlot) "" else "Slot${SlotContext.slot}"
         private const val THUMBS_UP = "👍"
         private const val CONNECTIONS_REQUEST_CODE = 0x4C55
         private const val STOP_LIVE_UPDATE_REQUEST_CODE = 0x4C56
@@ -468,7 +472,7 @@ class MeshNotificationManagerImpl(
             cachedMessage = message
             cachedServiceNotification = notification
         }
-        notificationManager.notify(SERVICE_NOTIFY_ID, notification)
+        notificationManager.notify(slotServiceNotifyId(), notification)
     }
 
     private fun captureServiceNotificationSnapshot(
@@ -1031,7 +1035,8 @@ class MeshNotificationManagerImpl(
                 .setStyle(NotificationCompat.BigTextStyle().bigText(lines.joinToString("\n")))
                 .setShowWhen(false)
                 .setRequestPromotedOngoing(true)
-                .addAction(createStopLiveUpdateAction())
+                // apk-plus137: notification actions are handled in card 1's process; cards 2+ show none for now.
+                .apply { if (SlotContext.isMainSlot) addAction(createStopLiveUpdateAction()) }
         subText?.let { builder.setSubText(it) }
         chip?.let { builder.setShortCriticalText(it) }
         return builder.build()
@@ -1193,7 +1198,7 @@ class MeshNotificationManagerImpl(
                     .setIcon(bubbleIcon)
                     .build(),
             )
-            .setBubbleMetadata(createBubbleMetadata(contactKey, bubbleIcon))
+            .apply { if (SlotContext.isMainSlot) setBubbleMetadata(createBubbleMetadata(contactKey, bubbleIcon)) }
             .apply {
                 // Android Auto shows the large icon as the conversation image; a channel keeps the car's default.
                 if (!isBroadcast) {
@@ -1213,9 +1218,14 @@ class MeshNotificationManagerImpl(
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setWhen(lastMessage.receivedTime)
             .setShowWhen(true)
-            .addAction(createReplyAction(contactKey))
-            .addAction(createMarkAsReadAction(contactKey))
-            .addAction(createReactionAction(contactKey = contactKey, packetId = lastMessage.packetId))
+            .apply {
+                // Reply, read and react run in card 1's process and would go out through card 1's node.
+                if (SlotContext.isMainSlot) {
+                    addAction(createReplyAction(contactKey))
+                    addAction(createMarkAsReadAction(contactKey))
+                    addAction(createReactionAction(contactKey = contactKey, packetId = lastMessage.packetId))
+                }
+            }
 
         return builder.build()
     }

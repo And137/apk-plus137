@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.Single
+import org.meshtastic.core.common.SlotContext
 import org.meshtastic.core.di.CoroutineDispatchers
 import org.meshtastic.core.model.Channel
 import org.meshtastic.core.model.DataPacket
@@ -82,6 +83,8 @@ class ConversationShortcutPublisher(
     private val pendingOnDemandIds = ConcurrentHashMap.newKeySet<String>()
 
     fun startObserving(scope: CoroutineScope) {
+        // apk-plus137: launcher shortcuts are app-wide and open card 1, so only card 1 publishes them.
+        if (!SlotContext.isMainSlot) return
         observeJob?.cancel()
         observeJob =
             // The caller's scope may be Main-bound (MeshService); shortcut publishing does ShortcutManager IPC and
@@ -255,6 +258,7 @@ class ConversationShortcutPublisher(
      * emission).
      */
     suspend fun ensureConversationShortcut(contactKey: String, displayName: String) {
+        if (!SlotContext.isMainSlot) return
         // Protect this conversation from the observer's pruning until a contacts snapshot includes it.
         pendingOnDemandIds += contactKey
         val alreadyPublished = ShortcutManagerCompat.getDynamicShortcuts(context).any { it.id == contactKey }
