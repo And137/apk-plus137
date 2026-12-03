@@ -65,6 +65,8 @@ import org.meshtastic.ios.di.IosKoinApp
 import org.meshtastic.ios.map.ProvideIosMaps
 import org.meshtastic.ios.navigation.iosNavGraph
 import org.meshtastic.ios.platform.IosAppLifecycle
+import org.meshtastic.ios.platform.IosBackgroundRefresh
+import org.meshtastic.ios.platform.IosLinkJournal
 import platform.UIKit.UIViewController
 
 private const val MEMORY_CACHE_MAX_BYTES = 64L * 1024L * 1024L // 64 MiB
@@ -74,6 +76,7 @@ private const val DISK_CACHE_MAX_BYTES = 32L * 1024L * 1024L // 32 MiB
 private val koinApp: KoinApplication by lazy {
     installCrashLog()
     Logger.i { "Mesh+ 137 iOS — Starting" }
+    IosLinkJournal.log("app process started")
     startKoin<IosKoinApp> {}.also { app ->
         // Nothing in the shared code asks for notification permission on iOS; this also installs the delegate that
         // shows banners while the app is in front.
@@ -84,6 +87,18 @@ private val koinApp: KoinApplication by lazy {
 
 /** Held for the process lifetime, so its notification observers stay alive. */
 private var appLifecycle: IosAppLifecycle? = null
+
+/**
+ * Called from the Swift shell's initializer, the only point at which iOS accepts a background task registration. A wake
+ * may launch the process with no UI, so the handler starts Koin and the mesh service itself; both starts are no-ops
+ * when the app is already running.
+ */
+fun registerBackgroundRefresh() {
+    IosBackgroundRefresh.register {
+        koinApp.koin.get<MeshServiceOrchestrator>().start()
+        appLifecycle
+    }
+}
 
 /** Entry point for the Swift shell: `MainViewControllerKt.MainViewController()`. */
 @Suppress("FunctionName")

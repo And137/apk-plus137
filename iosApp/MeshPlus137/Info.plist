@@ -2,32 +2,37 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleDisplayName</key>
-	<string>Mesh+ 137</string>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>io.github.and137.meshplus137.refresh</string>
+	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>CFBundleDisplayName</key>
+	<string>Mesh+ 137</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Mesh+ 137 uses Bluetooth to connect to your mesh radio.</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Mesh+ 137 shows your position on the map and can share it with your mesh node.</string>
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>Mesh+ 137 uses the local network to connect to Wi-Fi and Ethernet mesh radios.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_meshtastic._tcp</string>
 	</array>
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>bluetooth-central</string>
-	</array>
-	<key>UIFileSharingEnabled</key>
-	<true/>
-	<key>UILaunchScreen</key>
-	<dict/>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Mesh+ 137 uses the local network to connect to Wi-Fi and Ethernet mesh radios.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Mesh+ 137 shows your position on the map and can share it with your mesh node.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
 		<false/>
 	</dict>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>bluetooth-central</string>
+		<string>fetch</string>
+	</array>
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>UILaunchScreen</key>
+	<dict/>
 </dict>
 </plist>

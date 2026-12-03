@@ -21,6 +21,11 @@ import SwiftUI
 /// SwiftUI shell for Mesh+ 137. The whole UI is the shared Compose Multiplatform app from the `:iosApp` Gradle module.
 @main
 struct MeshPlusApp: App {
+    init() {
+        // iOS accepts background task registrations only before launch finishes.
+        MainViewControllerKt.registerBackgroundRefresh()
+    }
+
     var body: some Scene {
         WindowGroup {
             ComposeView()
