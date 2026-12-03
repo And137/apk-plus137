@@ -17,7 +17,9 @@
 package org.meshtastic.ios
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -26,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.uikit.OnFocusBehavior
 import androidx.compose.ui.window.ComposeUIViewController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
@@ -104,7 +107,12 @@ fun registerBackgroundRefresh() {
 @Suppress("FunctionName")
 fun MainViewController(): UIViewController {
     val koin = koinApp.koin
-    return ComposeUIViewController { MeshPlusApp(koin.get()) }
+    // DoNothing: by default Compose pans the whole view to lift a focused field over the keyboard. That left a gap above
+    // the keyboard, and the text edit menu (Paste, Select All) landed on the text instead of above it, because it is
+    // placed from the unpanned position. IosMainScreen pads for the keyboard instead.
+    return ComposeUIViewController(configure = { onFocusBehavior = OnFocusBehavior.DoNothing }) {
+        MeshPlusApp(koin.get())
+    }
 }
 
 @Suppress("ViewModelForwarding")
@@ -157,27 +165,31 @@ private fun IosMainScreen(uiViewModel: UIViewModel) {
     val backStack = multiBackstack.activeBackStack
     val settingsRadioConfigViewModelProvider = rememberSettingsRadioConfigViewModelProvider(backStack)
 
+    // The app ends where the keyboard begins, like Android's adjustResize. MainViewController turns off Compose's own
+    // keyboard handling, which panned the whole view instead; the Surface still paints the strip behind the keyboard.
     Surface(modifier = Modifier.fillMaxSize()) {
-        MeshtasticAppShell(multiBackstack = multiBackstack, uiViewModel = uiViewModel) {
-            MeshtasticNavigationSuite(
-                multiBackstack = multiBackstack,
-                uiViewModel = uiViewModel,
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                val provider =
-                    entryProvider<NavKey> {
-                        iosNavGraph(
-                            backStack = backStack,
-                            uiViewModel = uiViewModel,
-                            multiBackstack = multiBackstack,
-                            settingsRadioConfigViewModel = settingsRadioConfigViewModelProvider,
-                        )
-                    }
-                MeshtasticNavDisplay(
+        Box(Modifier.fillMaxSize().imePadding()) {
+            MeshtasticAppShell(multiBackstack = multiBackstack, uiViewModel = uiViewModel) {
+                MeshtasticNavigationSuite(
                     multiBackstack = multiBackstack,
-                    entryProvider = provider,
+                    uiViewModel = uiViewModel,
                     modifier = Modifier.fillMaxSize(),
-                )
+                ) {
+                    val provider =
+                        entryProvider<NavKey> {
+                            iosNavGraph(
+                                backStack = backStack,
+                                uiViewModel = uiViewModel,
+                                multiBackstack = multiBackstack,
+                                settingsRadioConfigViewModel = settingsRadioConfigViewModelProvider,
+                            )
+                        }
+                    MeshtasticNavDisplay(
+                        multiBackstack = multiBackstack,
+                        entryProvider = provider,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
         }
     }
