@@ -25,5 +25,13 @@ import androidx.compose.ui.Modifier
  * phone's bottom bar, or under the tabs in a tablet's navigation rail. The Boolean is true for the rail, whose layout
  * is vertical. Null keeps the stock navigation.
  */
-@Suppress("CompositionLocalAllowlist") // a slot the Android app fills; desktop and iOS leave it empty
+@Suppress("CompositionLocalAllowlist") // a slot the Android and iOS apps fill; desktop leaves it empty
 val LocalBottomBarExtra = staticCompositionLocalOf<(@Composable (Modifier, Boolean) -> Unit)?> { null }
+
+/**
+ * apk-plus137: true when [LocalBottomBarExtra] in the phone's bottom bar reaches down into the bottom system inset by
+ * itself, so the bar leaves that inset to it instead of padding the whole bar above it. iOS sets it: its card buttons
+ * fill the strip under the home indicator and follow the screen's rounded corners. False keeps the stock padding.
+ */
+@Suppress("CompositionLocalAllowlist")
+val LocalBottomBarExtraFillsBottomInset = staticCompositionLocalOf { false }

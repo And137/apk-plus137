@@ -29,15 +29,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -68,6 +72,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -103,6 +108,11 @@ fun MeshtasticNavigationSuite(
     multiBackstack: MultiBackstack,
     uiViewModel: UIViewModel,
     modifier: Modifier = Modifier,
+    /**
+     * apk-plus137: hide the bottom bar while the on-screen keyboard is open. iOS sets it: its app ends where the
+     * keyboard begins, so the bar would otherwise ride above the keyboard and take room from the conversation.
+     */
+    hideBottomBarWithKeyboard: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
@@ -110,7 +120,13 @@ fun MeshtasticNavigationSuite(
     val currentTabRoute = multiBackstack.currentTabRoute
     val topLevelDestination = TopLevelDestination.fromNavKey(currentTabRoute)
 
-    val layoutType = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(adaptiveInfo).coerceNavigationType()
+    val adaptiveLayoutType =
+        NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(adaptiveInfo).coerceNavigationType()
+    // isImeVisible is not in common Compose; a keyboard of any height counts as open.
+    val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val hideBar =
+        hideBottomBarWithKeyboard && adaptiveLayoutType == NavigationSuiteType.NavigationBar && keyboardOpen
+    val layoutType = if (hideBar) NavigationSuiteType.None else adaptiveLayoutType
     val showLabels = layoutType == NavigationSuiteType.NavigationRail
 
     val extra = LocalBottomBarExtra.current
@@ -121,12 +137,13 @@ fun MeshtasticNavigationSuite(
     val stableContent = remember(content) { movableContentOf(content) }
     val tabIcon = rememberTabIcon(uiViewModel)
     when {
-        extra != null && layoutType == NavigationSuiteType.NavigationBar ->
+        extra != null && adaptiveLayoutType == NavigationSuiteType.NavigationBar ->
             CompactNavigationBarShell(
                 selected = topLevelDestination,
                 onSelect = onSelect,
                 tabIcon = tabIcon,
                 extra = extra,
+                showBar = !hideBar,
                 modifier = modifier,
                 content = stableContent,
             )
@@ -231,13 +248,23 @@ private fun CompactNavigationBarShell(
     onSelect: (TopLevelDestination) -> Unit,
     tabIcon: @Composable (TopLevelDestination, Boolean) -> Unit,
     extra: @Composable (Modifier, Boolean) -> Unit,
+    showBar: Boolean,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     Column(modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) { Row { content() } }
+        if (!showBar) return@Column
+        val extraFillsBottomInset = LocalBottomBarExtraFillsBottomInset.current
         Surface(color = NavigationBarDefaults.containerColor, tonalElevation = NavigationBarDefaults.Elevation) {
-            Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
+            val barInsets =
+                if (extraFillsBottomInset) {
+                    // The extra reaches into the bottom inset itself (iOS: under the home indicator).
+                    Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
+                } else {
+                    Modifier.navigationBarsPadding()
+                }
+            Column(Modifier.fillMaxWidth().then(barInsets)) {
                 Row(Modifier.fillMaxWidth().height(CompactTabHeight), verticalAlignment = Alignment.CenterVertically) {
                     TopLevelDestination.entries.forEach { destination ->
                         val isSelected = destination == selected
@@ -260,7 +287,11 @@ private fun CompactNavigationBarShell(
                         }
                     }
                 }
-                extra(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 6.dp), false)
+                if (extraFillsBottomInset) {
+                    extra(Modifier.fillMaxWidth(), false)
+                } else {
+                    extra(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 6.dp), false)
+                }
             }
         }
     }
