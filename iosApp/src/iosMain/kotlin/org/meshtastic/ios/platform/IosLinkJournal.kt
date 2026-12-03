@@ -16,8 +16,11 @@
  */
 package org.meshtastic.ios.platform
 
+import co.touchlab.kermit.LogWriter
 import co.touchlab.kermit.Logger
+import co.touchlab.kermit.Severity
 import okio.FileSystem
+import okio.Path
 import okio.Path.Companion.toPath
 import okio.buffer
 import okio.use
@@ -52,16 +55,47 @@ object IosLinkJournal {
     fun log(message: String) {
         Logger.i { "IosLinkJournal: $message" }
         if (!enabled) return
-        // Writers are the main queue and the refresh coroutine; keep their lines whole.
+        append(path, MAX_BYTES, message)
+    }
+
+    private val linkLogPath by lazy { "${iosDataDir()}/$LINK_LOG_NAME".toPath() }
+
+    /**
+     * Also copies the app's connection log lines (transports, connection state, sockets) to Documents/link-log.txt,
+     * since a sideloaded app's console can only be read with Xcode attached. Every line names its radio's address, so
+     * the multi-node cards can be told apart. Debug builds only.
+     */
+    fun installLinkLog() {
+        if (!enabled) return
+        Logger.addLogWriter(
+            object : LogWriter() {
+                override fun log(severity: Severity, message: String, tag: String, throwable: Throwable?) {
+                    if (severity < Severity.Info || "IosLinkJournal" in message || !LINK_PATTERN.containsMatchIn(message)) {
+                        return
+                    }
+                    val error = throwable?.let { " ($it)" }.orEmpty()
+                    append(linkLogPath, LINK_LOG_MAX_BYTES, "${severity.name.first()} $message$error")
+                }
+            },
+        )
+    }
+
+    private fun append(file: Path, maxBytes: Long, line: String) {
+        // Writers are the main queue and background coroutines; keep their lines whole.
         lock.lock()
         try {
             val fs = FileSystem.SYSTEM
-            if ((fs.metadataOrNull(path)?.size ?: 0L) > MAX_BYTES) fs.delete(path)
-            fs.appendingSink(path).buffer().use { it.writeUtf8("${formatter.stringFromDate(NSDate())} $message\n") }
+            if ((fs.metadataOrNull(file)?.size ?: 0L) > maxBytes) fs.delete(file)
+            fs.appendingSink(file).buffer().use { it.writeUtf8("${formatter.stringFromDate(NSDate())} $line\n") }
         } catch (e: Exception) {
-            Logger.w(e) { "IosLinkJournal: could not write $FILE_NAME" }
+            Logger.w(e) { "IosLinkJournal: could not write ${file.name}" }
         } finally {
             lock.unlock()
         }
     }
+
+    private const val LINK_LOG_NAME = "link-log.txt"
+    private const val LINK_LOG_MAX_BYTES = 1024L * 1024L
+    private val LINK_PATTERN =
+        Regex("Tcp|TCP|onConnectionChanged|transport|Socket|socket|Disconnect|liveness|Liveness|EOF|Connecting to|BLE")
 }

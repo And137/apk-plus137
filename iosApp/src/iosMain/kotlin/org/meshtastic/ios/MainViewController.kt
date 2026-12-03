@@ -81,6 +81,7 @@ private fun startApp() {
     appStarted = true
     installCrashLog()
     Logger.i { "Mesh+ 137 iOS — Starting" }
+    IosLinkJournal.installLinkLog()
     IosLinkJournal.log("app process started")
     IosCardHost.startUp()
 }
