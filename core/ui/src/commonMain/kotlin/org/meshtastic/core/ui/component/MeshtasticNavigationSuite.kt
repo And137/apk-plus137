@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -193,7 +194,7 @@ private fun rememberTabIcon(uiViewModel: UIViewModel): @Composable (TopLevelDest
  * tabs.
  */
 @Composable
-private fun RailWithExtraShell(
+internal fun RailWithExtraShell(
     selected: TopLevelDestination?,
     onSelect: (TopLevelDestination) -> Unit,
     tabIcon: @Composable (TopLevelDestination, Boolean) -> Unit,
@@ -213,7 +214,8 @@ private fun RailWithExtraShell(
                 )
             }
             Spacer(Modifier.height(RailExtraGap))
-            extra(Modifier.padding(horizontal = 8.dp), true)
+            // A fixed width: the rail's column is unbounded, so a fill-width child would take the whole screen.
+            extra(Modifier.width(RailExtraWidth).padding(horizontal = 8.dp), true)
         }
         Box(Modifier.weight(1f)) { Row { content() } }
     }
@@ -267,6 +269,7 @@ private fun CompactNavigationBarShell(
 private val CompactTabHeight = 48.dp
 private val CompactIndicatorRadius = 16.dp
 private val RailExtraGap = 24.dp
+private val RailExtraWidth = 80.dp
 
 /**
  * Caps [NavigationSuiteType] so that expanded/extra-large widths still use a NavigationRail instead of promoting to a
