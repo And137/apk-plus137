@@ -25,7 +25,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -56,6 +58,8 @@ import org.meshtastic.core.service.MeshService
 private val ConnectedColor = Color(0xFF4CAF50)
 private val ConnectingColor = Color(0xFFFFB300)
 private val ButtonHeight = 30.dp
+private val RailButtonHeight = 44.dp
+private val LedSize = 9.dp
 private val CurrentBorderWidth = 1.5.dp
 
 /**
@@ -64,12 +68,13 @@ private val CurrentBorderWidth = 1.5.dp
  * card), amber = connecting, green = connected. A long press closes the current card 2 or 3.
  */
 @Composable
-fun SlotButtons(registry: SlotRegistry, modifier: Modifier = Modifier) {
+fun SlotButtons(registry: SlotRegistry, modifier: Modifier = Modifier, vertical: Boolean = false) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val slots by registry.slots.collectAsStateWithLifecycle(initialValue = emptyList())
 
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    // A row of equal buttons in the phone's bottom bar, a column in a tablet's navigation rail.
+    val buttons: @Composable (Modifier) -> Unit = { buttonModifier ->
         for (slot in 1..SlotContext.MAX_SLOTS) {
             val info = slots.firstOrNull { it.slot == slot }
             val current = slot == SlotContext.slot
@@ -88,8 +93,18 @@ fun SlotButtons(registry: SlotRegistry, modifier: Modifier = Modifier) {
                 } else {
                     null
                 },
-                modifier = Modifier.weight(1f),
+                vertical = vertical,
+                modifier = buttonModifier,
             )
+        }
+    }
+    if (vertical) {
+        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            buttons(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            buttons(Modifier.weight(1f))
         }
     }
 }
@@ -104,37 +119,53 @@ private fun SlotButton(
     onLongClickLabel: String?,
     onLongClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    vertical: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
+    val ledColor =
+        when (led) {
+            SlotState.Connected -> ConnectedColor
+            SlotState.Connecting -> ConnectingColor
+            SlotState.Disconnected -> colors.outline
+            null -> colors.outlineVariant
+        }
+    val labelText: @Composable () -> Unit = {
+        Text(
+            label,
+            style = if (vertical) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            color = if (led == null) colors.onSurfaceVariant else colors.onSurface,
+        )
+    }
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = if (current) colors.secondaryContainer else colors.surfaceContainerHighest,
         border = if (current) BorderStroke(CurrentBorderWidth, colors.primary) else null,
         modifier =
         modifier
-            .height(ButtonHeight)
+            .height(if (vertical) RailButtonHeight else ButtonHeight)
             .combinedClickable(onClick = onClick, onLongClickLabel = onLongClickLabel, onLongClick = onLongClick),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-        ) {
-            val ledColor =
-                when (led) {
-                    SlotState.Connected -> ConnectedColor
-                    SlotState.Connecting -> ConnectingColor
-                    SlotState.Disconnected -> colors.outline
-                    null -> colors.outlineVariant
-                }
-            Box(Modifier.size(9.dp).background(ledColor, CircleShape))
-            Text(
-                label,
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                color = if (led == null) colors.onSurfaceVariant else colors.onSurface,
-            )
+        if (vertical) {
+            // Rail: the LED above the name, like the rail's own icon-over-label items.
+            Column(
+                modifier = Modifier.padding(horizontal = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+            ) {
+                Box(Modifier.size(LedSize).background(ledColor, CircleShape))
+                labelText()
+            }
+        } else {
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            ) {
+                Box(Modifier.size(LedSize).background(ledColor, CircleShape))
+                labelText()
+            }
         }
     }
 }

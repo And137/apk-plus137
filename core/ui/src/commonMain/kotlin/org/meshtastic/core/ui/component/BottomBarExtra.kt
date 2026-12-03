@@ -21,8 +21,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 
 /**
- * apk-plus137: extra content for the bottom navigation bar, drawn above the tab icons in the same bar (the multi-node
- * card buttons on Android). Null keeps the stock bar. Only the phone-width bottom bar shows it.
+ * apk-plus137: extra content for the navigation (the multi-node card buttons on Android): under the tab icons in the
+ * phone's bottom bar, or under the tabs in a tablet's navigation rail. The Boolean is true for the rail, whose layout
+ * is vertical. Null keeps the stock navigation.
  */
 @Suppress("CompositionLocalAllowlist") // a slot the Android app fills; desktop and iOS leave it empty
-val LocalBottomBarExtra = staticCompositionLocalOf<(@Composable (Modifier) -> Unit)?> { null }
+val LocalBottomBarExtra = staticCompositionLocalOf<(@Composable (Modifier, Boolean) -> Unit)?> { null }

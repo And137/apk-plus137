@@ -27,6 +27,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -44,6 +45,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -101,12 +104,6 @@ fun MeshtasticNavigationSuite(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val connectionState by uiViewModel.connectionState.collectAsStateWithLifecycle()
-    val nodeRestartExpected by uiViewModel.nodeRestartExpected.collectAsStateWithLifecycle()
-    val watchdogReconnectInFlight by uiViewModel.watchdogReconnectInFlight.collectAsStateWithLifecycle()
-    val unreadMessageCount by uiViewModel.unreadMessageCount.collectAsStateWithLifecycle()
-    val selectedDevice by uiViewModel.currentDeviceAddressFlow.collectAsStateWithLifecycle()
-
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
 
     val currentTabRoute = multiBackstack.currentTabRoute
@@ -116,9 +113,68 @@ fun MeshtasticNavigationSuite(
     val showLabels = layoutType == NavigationSuiteType.NavigationRail
 
     val extra = LocalBottomBarExtra.current
+    val onSelect: (TopLevelDestination) -> Unit = {
+        handleNavigation(it, topLevelDestination, multiBackstack, uiViewModel)
+    }
     // One movable content for both layouts, so switching between them keeps the screen's state.
     val stableContent = remember(content) { movableContentOf(content) }
-    val tabIcon: @Composable (TopLevelDestination, Boolean) -> Unit = { destination, isSelected ->
+    val tabIcon = rememberTabIcon(uiViewModel)
+    when {
+        extra != null && layoutType == NavigationSuiteType.NavigationBar ->
+            CompactNavigationBarShell(
+                selected = topLevelDestination,
+                onSelect = onSelect,
+                tabIcon = tabIcon,
+                extra = extra,
+                modifier = modifier,
+                content = stableContent,
+            )
+
+        extra != null && layoutType == NavigationSuiteType.NavigationRail ->
+            RailWithExtraShell(
+                selected = topLevelDestination,
+                onSelect = onSelect,
+                tabIcon = tabIcon,
+                extra = extra,
+                modifier = modifier,
+                content = stableContent,
+            )
+
+        else ->
+            NavigationSuiteScaffold(
+                modifier = modifier,
+                layoutType = layoutType,
+                navigationSuiteItems = {
+                    TopLevelDestination.entries.forEach { destination ->
+                        val isSelected = destination == topLevelDestination
+                        item(
+                            selected = isSelected,
+                            onClick = { onSelect(destination) },
+                            icon = { tabIcon(destination, isSelected) },
+                            label =
+                            if (showLabels) {
+                                { Text(stringResource(destination.label)) }
+                            } else {
+                                null
+                            },
+                        )
+                    }
+                },
+            ) {
+                Row { stableContent() }
+            }
+    }
+}
+
+/** The icon of each tab, with the live connection state and unread badge it shows. */
+@Composable
+private fun rememberTabIcon(uiViewModel: UIViewModel): @Composable (TopLevelDestination, Boolean) -> Unit {
+    val connectionState by uiViewModel.connectionState.collectAsStateWithLifecycle()
+    val nodeRestartExpected by uiViewModel.nodeRestartExpected.collectAsStateWithLifecycle()
+    val watchdogReconnectInFlight by uiViewModel.watchdogReconnectInFlight.collectAsStateWithLifecycle()
+    val unreadMessageCount by uiViewModel.unreadMessageCount.collectAsStateWithLifecycle()
+    val selectedDevice by uiViewModel.currentDeviceAddressFlow.collectAsStateWithLifecycle()
+    return { destination, isSelected ->
         NavigationIconContent(
             destination = destination,
             isSelected = isSelected,
@@ -130,39 +186,36 @@ fun MeshtasticNavigationSuite(
             meshActivityFlow = uiViewModel.meshActivity,
         )
     }
-    if (extra != null && layoutType == NavigationSuiteType.NavigationBar) {
-        CompactNavigationBarShell(
-            selected = topLevelDestination,
-            onSelect = { handleNavigation(it, topLevelDestination, multiBackstack, uiViewModel) },
-            tabIcon = tabIcon,
-            extra = extra,
-            modifier = modifier,
-            content = stableContent,
-        )
-        return
-    }
+}
 
-    NavigationSuiteScaffold(
-        modifier = modifier,
-        layoutType = layoutType,
-        navigationSuiteItems = {
+/**
+ * apk-plus137: on a rail (tablets, wide windows) [extra] (the card buttons) sits in the rail's free space under the
+ * tabs.
+ */
+@Composable
+private fun RailWithExtraShell(
+    selected: TopLevelDestination?,
+    onSelect: (TopLevelDestination) -> Unit,
+    tabIcon: @Composable (TopLevelDestination, Boolean) -> Unit,
+    extra: @Composable (Modifier, Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Row(modifier.fillMaxSize()) {
+        NavigationRail {
             TopLevelDestination.entries.forEach { destination ->
-                val isSelected = destination == topLevelDestination
-                item(
+                val isSelected = destination == selected
+                NavigationRailItem(
                     selected = isSelected,
-                    onClick = { handleNavigation(destination, topLevelDestination, multiBackstack, uiViewModel) },
+                    onClick = { onSelect(destination) },
                     icon = { tabIcon(destination, isSelected) },
-                    label =
-                    if (showLabels) {
-                        { Text(stringResource(destination.label)) }
-                    } else {
-                        null
-                    },
+                    label = { Text(stringResource(destination.label)) },
                 )
             }
-        },
-    ) {
-        Row { stableContent() }
+            Spacer(Modifier.height(RailExtraGap))
+            extra(Modifier.padding(horizontal = 8.dp), true)
+        }
+        Box(Modifier.weight(1f)) { Row { content() } }
     }
 }
 
@@ -175,7 +228,7 @@ private fun CompactNavigationBarShell(
     selected: TopLevelDestination?,
     onSelect: (TopLevelDestination) -> Unit,
     tabIcon: @Composable (TopLevelDestination, Boolean) -> Unit,
-    extra: @Composable (Modifier) -> Unit,
+    extra: @Composable (Modifier, Boolean) -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -205,7 +258,7 @@ private fun CompactNavigationBarShell(
                         }
                     }
                 }
-                extra(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 6.dp))
+                extra(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 6.dp), false)
             }
         }
     }
@@ -213,6 +266,7 @@ private fun CompactNavigationBarShell(
 
 private val CompactTabHeight = 48.dp
 private val CompactIndicatorRadius = 16.dp
+private val RailExtraGap = 24.dp
 
 /**
  * Caps [NavigationSuiteType] so that expanded/extra-large widths still use a NavigationRail instead of promoting to a

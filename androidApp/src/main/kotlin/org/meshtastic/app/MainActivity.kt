@@ -177,7 +177,9 @@ open class MainActivity : AppCompatActivity() {
                     if (appIntroCompleted || launchOptions.skipOnboarding) {
                         // apk-plus137: the multi-node card bar sits under the app.
                         val registry = (application as MeshUtilApplication).slotRegistry
-                        CompositionLocalProvider(LocalBottomBarExtra provides { m -> SlotButtons(registry, m) }) {
+                        CompositionLocalProvider(
+                            LocalBottomBarExtra provides { m, vertical -> SlotButtons(registry, m, vertical) },
+                        ) {
                             AppSpatialShell { MainScreen() }
                         }
                     } else {
