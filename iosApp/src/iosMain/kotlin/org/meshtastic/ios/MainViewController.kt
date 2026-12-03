@@ -23,14 +23,15 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.uikit.OnFocusBehavior
 import androidx.compose.ui.window.ComposeUIViewController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import co.touchlab.kermit.Logger
@@ -44,19 +45,15 @@ import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.request.crossfade
 import coil3.svg.SvgDecoder
 import io.ktor.client.HttpClient
-import kotlinx.coroutines.withContext
 import okio.Path.Companion.toPath
+import org.koin.compose.KoinIsolatedContext
 import org.koin.compose.koinInject
-import org.koin.core.KoinApplication
-import org.koin.plugin.module.dsl.startKoin
-import org.meshtastic.core.common.util.ioDispatcher
 import org.meshtastic.core.model.DeviceAddress
 import org.meshtastic.core.navigation.TopLevelDestination
 import org.meshtastic.core.navigation.rememberMultiBackstack
-import org.meshtastic.core.repository.MeshNotificationManager
 import org.meshtastic.core.repository.UiPrefs
-import org.meshtastic.core.service.MeshLogCleanup
-import org.meshtastic.core.service.MeshServiceOrchestrator
+import org.meshtastic.core.ui.component.LocalBottomBarExtra
+import org.meshtastic.core.ui.component.LocalBottomBarExtraFillsBottomInset
 import org.meshtastic.core.ui.component.MeshtasticAppShell
 import org.meshtastic.core.ui.component.MeshtasticNavDisplay
 import org.meshtastic.core.ui.component.MeshtasticNavigationSuite
@@ -64,10 +61,10 @@ import org.meshtastic.core.ui.theme.AppTheme
 import org.meshtastic.core.ui.util.LocalEventBranding
 import org.meshtastic.core.ui.viewmodel.UIViewModel
 import org.meshtastic.feature.settings.navigation.rememberSettingsRadioConfigViewModelProvider
-import org.meshtastic.ios.di.IosKoinApp
+import org.meshtastic.ios.cards.IosCardButtons
+import org.meshtastic.ios.cards.IosCardHost
 import org.meshtastic.ios.map.ProvideIosMaps
 import org.meshtastic.ios.navigation.iosNavGraph
-import org.meshtastic.ios.platform.IosAppLifecycle
 import org.meshtastic.ios.platform.IosBackgroundRefresh
 import org.meshtastic.ios.platform.IosLinkJournal
 import platform.UIKit.UIViewController
@@ -75,54 +72,72 @@ import platform.UIKit.UIViewController
 private const val MEMORY_CACHE_MAX_BYTES = 64L * 1024L * 1024L // 64 MiB
 private const val DISK_CACHE_MAX_BYTES = 32L * 1024L * 1024L // 32 MiB
 
-/** Started once per process; UIKit may create the view controller more than once (e.g. scene reconnects). */
-private val koinApp: KoinApplication by lazy {
+/**
+ * Started once per process; UIKit may create the view controller more than once (e.g. scene reconnects). Opens the
+ * multi-node cards ([IosCardHost]): card 1 always, and the cards that were open last time. Main thread only.
+ */
+private fun startApp() {
+    if (appStarted) return
+    appStarted = true
     installCrashLog()
     Logger.i { "Mesh+ 137 iOS — Starting" }
     IosLinkJournal.log("app process started")
-    startKoin<IosKoinApp> {}.also { app ->
-        // Nothing in the shared code asks for notification permission on iOS; this also installs the delegate that
-        // shows banners while the app is in front.
-        app.koin.get<MeshNotificationManager>().initChannels()
-        appLifecycle = IosAppLifecycle(app.koin.get()).also { it.install() }
-    }
+    IosCardHost.startUp()
 }
 
-/** Held for the process lifetime, so its notification observers stay alive. */
-private var appLifecycle: IosAppLifecycle? = null
+private var appStarted = false
 
 /**
  * Called from the Swift shell's initializer, the only point at which iOS accepts a background task registration. A wake
- * may launch the process with no UI, so the handler starts Koin and the mesh service itself; both starts are no-ops
- * when the app is already running.
+ * may launch the process with no UI, so the handler starts the cards itself (on the main thread); that is a no-op when
+ * the app is already running.
  */
 fun registerBackgroundRefresh() {
     IosBackgroundRefresh.register {
-        koinApp.koin.get<MeshServiceOrchestrator>().start()
-        appLifecycle
+        startApp()
+        IosCardHost.openCards.value.values.map { it.lifecycle }
     }
 }
 
 /** Entry point for the Swift shell: `MainViewControllerKt.MainViewController()`. */
 @Suppress("FunctionName")
 fun MainViewController(): UIViewController {
-    val koin = koinApp.koin
+    startApp()
     // DoNothing: by default Compose pans the whole view to lift a focused field over the keyboard. That left a gap above
     // the keyboard, and the text edit menu (Paste, Select All) landed on the text instead of above it, because it is
     // placed from the unpanned position. IosMainScreen pads for the keyboard instead.
-    return ComposeUIViewController(configure = { onFocusBehavior = OnFocusBehavior.DoNothing }) {
-        MeshPlusApp(koin.get())
+    return ComposeUIViewController(configure = { onFocusBehavior = OnFocusBehavior.DoNothing }) { IosCardsRoot() }
+}
+
+/**
+ * The card on screen. Each card's UI runs inside its own Koin application, so every `koinInject` and view model below
+ * resolves from that card; the other cards keep running without UI. The card buttons go in the navigation bar or rail.
+ * A card's saveable UI state is kept while another card is shown.
+ */
+@Composable
+private fun IosCardsRoot() {
+    val activeSlot by IosCardHost.activeSlot.collectAsState()
+    val openCards by IosCardHost.openCards.collectAsState()
+    val card = openCards[activeSlot] ?: return
+    val stateHolder = rememberSaveableStateHolder()
+    key(activeSlot) {
+        stateHolder.SaveableStateProvider(activeSlot) {
+            KoinIsolatedContext(context = card.koinApp) {
+                CompositionLocalProvider(
+                    LocalViewModelStoreOwner provides card.viewModelStoreOwner,
+                    LocalBottomBarExtra provides { modifier, vertical -> IosCardButtons(modifier, vertical) },
+                    LocalBottomBarExtraFillsBottomInset provides true,
+                ) {
+                    MeshPlusApp(koinInject())
+                }
+            }
+        }
     }
 }
 
 @Suppress("ViewModelForwarding")
 @Composable
 private fun MeshPlusApp(uiViewModel: UIViewModel) {
-    MeshServiceLifecycle()
-    // No WorkManager on iOS, so the hourly mesh log cleanup runs as long as the composition.
-    val meshLogCleanup = koinInject<MeshLogCleanup>()
-    LaunchedEffect(Unit) { withContext(ioDispatcher) { meshLogCleanup.runHourly() } }
-
     val uiPrefs = koinInject<UiPrefs>()
     val themePref by uiPrefs.theme.collectAsState(initial = 0)
     val isDarkTheme =
@@ -139,15 +154,6 @@ private fun MeshPlusApp(uiViewModel: UIViewModel) {
     }
 }
 
-/** Starts [MeshServiceOrchestrator] on composition and stops it on disposal. */
-@Composable
-private fun MeshServiceLifecycle() {
-    val meshServiceController = koinInject<MeshServiceOrchestrator>()
-    DisposableEffect(Unit) {
-        meshServiceController.start()
-        onDispose { meshServiceController.stop() }
-    }
-}
 
 /** The shared app shell, navigation suite and nav display, as on desktop. */
 @Suppress("ViewModelForwarding")
@@ -174,6 +180,8 @@ private fun IosMainScreen(uiViewModel: UIViewModel) {
                     multiBackstack = multiBackstack,
                     uiViewModel = uiViewModel,
                     modifier = Modifier.fillMaxSize(),
+                    // The app shrinks above the keyboard (imePadding above), so the bar would ride on top of it.
+                    hideBottomBarWithKeyboard = true,
                 ) {
                     val provider =
                         entryProvider<NavKey> {

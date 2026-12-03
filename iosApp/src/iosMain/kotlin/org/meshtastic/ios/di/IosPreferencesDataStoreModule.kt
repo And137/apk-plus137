@@ -21,6 +21,7 @@ import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import kotlinx.coroutines.CoroutineScope
 import okio.FileSystem
 import okio.Path.Companion.toPath
 import org.koin.core.annotation.Module
@@ -101,8 +102,12 @@ class IosPreferencesDataStoreModule {
 }
 
 /** [name] is an on-disk identity — changing it orphans existing user data. */
-private fun prefsStore(name: String, scope: DataStoreScope): DataStore<Preferences> {
-    val dir = iosDataDir() + "/datastore"
+private fun prefsStore(name: String, scope: DataStoreScope): DataStore<Preferences> =
+    prefsStoreIn(iosDataDir(), name, scope)
+
+/** Preference store [name] under [root]`/datastore`; a multi-node card passes its own folder as [root]. */
+internal fun prefsStoreIn(root: String, name: String, scope: CoroutineScope): DataStore<Preferences> {
+    val dir = "$root/datastore"
     FileSystem.SYSTEM.createDirectories(dir.toPath())
     return PreferenceDataStoreFactory.createWithPath(
         corruptionHandler = ReplaceFileCorruptionHandler(produceNewData = { emptyPreferences() }),

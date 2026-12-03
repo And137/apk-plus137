@@ -57,7 +57,13 @@ import kotlin.concurrent.atomics.incrementAndFetch
  * notifications share its contact key as thread id, so they group together and clear together.
  */
 @Suppress("TooManyFunctions")
-class IosMeshNotificationManager : MeshNotificationManager {
+class IosMeshNotificationManager(
+    /** apk-plus137 multi-node cards: the card that posts; its ids and threads are kept apart from the other cards'. */
+    private val slot: Int = 1,
+) : MeshNotificationManager {
+
+    /** Prefix of this card's ids and thread ids: empty for card 1 (its ids stay as they were), `slotN:` otherwise. */
+    private val prefix = if (slot == 1) "" else "slot$slot:"
 
     private val center: UNUserNotificationCenter
         get() = UNUserNotificationCenter.currentNotificationCenter()
@@ -78,8 +84,15 @@ class IosMeshNotificationManager : MeshNotificationManager {
         }
     }
 
+    /** Clears this card's notifications only; the other cards keep theirs. */
     override fun clearNotifications() {
-        center.removeAllDeliveredNotifications()
+        center.getDeliveredNotificationsWithCompletionHandler { delivered ->
+            val ids =
+                delivered.orEmpty().filterIsInstance<UNNotification>()
+                    .map { it.request.identifier }
+                    .filter { cardOf(it) == slot }
+            if (ids.isNotEmpty()) center.removeDeliveredNotificationsWithIdentifiers(ids)
+        }
     }
 
     // iOS has no ongoing "service running" notification for an app.
@@ -168,7 +181,7 @@ class IosMeshNotificationManager : MeshNotificationManager {
         center.getDeliveredNotificationsWithCompletionHandler { delivered ->
             val ids =
                 delivered.orEmpty().filterIsInstance<UNNotification>()
-                    .filter { it.request.content.threadIdentifier == contactKey }
+                    .filter { it.request.content.threadIdentifier == prefix + contactKey }
                     .map { it.request.identifier }
             if (ids.isNotEmpty()) center.removeDeliveredNotificationsWithIdentifiers(ids)
         }
@@ -189,17 +202,18 @@ class IosMeshNotificationManager : MeshNotificationManager {
                 setTitle(title)
                 setBody(body)
                 subtitle?.let { setSubtitle(it) }
-                thread?.let { setThreadIdentifier(it) }
+                thread?.let { setThreadIdentifier(prefix + it) }
                 if (!silent) setSound(UNNotificationSound.defaultSound)
             }
-        center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier(id, content, trigger = null)) { error ->
+        val request = UNNotificationRequest.requestWithIdentifier(prefix + id, content, trigger = null)
+        center.addNotificationRequest(request) { error ->
             error?.let { Logger.w(tag = TAG) { "Notification not shown: ${it.localizedDescription}" } }
         }
     }
 
     private fun remove(id: String) {
-        center.removeDeliveredNotificationsWithIdentifiers(listOf(id))
-        center.removePendingNotificationRequestsWithIdentifiers(listOf(id))
+        center.removeDeliveredNotificationsWithIdentifiers(listOf(prefix + id))
+        center.removePendingNotificationRequestsWithIdentifiers(listOf(prefix + id))
     }
 
     private fun newNodeId(nodeNum: Int) = "new-node-$nodeNum"
@@ -235,7 +249,11 @@ class IosMeshNotificationManager : MeshNotificationManager {
         }
     }
 
-    private companion object {
-        const val TAG = "IosNotifications"
+    companion object {
+        private const val TAG = "IosNotifications"
+
+        /** The card that posted the notification with [identifier] (see [prefix]). */
+        fun cardOf(identifier: String): Int =
+            identifier.takeIf { it.startsWith("slot") }?.substringBefore(':')?.removePrefix("slot")?.toIntOrNull() ?: 1
     }
 }

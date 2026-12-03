@@ -22,6 +22,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import platform.BackgroundTasks.BGAppRefreshTaskRequest
@@ -50,12 +51,13 @@ object IosBackgroundRefresh {
 
     /**
      * Registers the refresh handler. iOS accepts this only before the app finishes launching, so the Swift shell calls
-     * it from its initializer. [lifecycle] starts the app's services if the wake launched the process cold.
+     * it from its initializer. [lifecycles] starts the app's services if the wake launched the process cold and returns
+     * one lifecycle per open multi-node card.
      */
-    fun register(lifecycle: () -> IosAppLifecycle?) {
+    fun register(lifecycles: () -> List<IosAppLifecycle>) {
         val registered =
             BGTaskScheduler.sharedScheduler.registerForTaskWithIdentifier(TASK_ID, usingQueue = null) { task ->
-                if (task != null) run(task, lifecycle)
+                if (task != null) run(task, lifecycles)
             }
         if (!registered) Logger.w { "IosBackgroundRefresh: registration refused, check Info.plist" }
     }
@@ -70,7 +72,7 @@ object IosBackgroundRefresh {
         }
     }
 
-    private fun run(task: BGTask, lifecycle: () -> IosAppLifecycle?) {
+    private fun run(task: BGTask, lifecycles: () -> List<IosAppLifecycle>) {
         IosLinkJournal.log("woken by iOS for a refresh")
         // The chain only continues if every wake asks for the next one.
         schedule()
@@ -80,9 +82,10 @@ object IosBackgroundRefresh {
                     // iOS calls this handler on a background queue. On a cold launch the UI may start Koin on the
                     // main thread at the same moment; starting it here as well left the main thread blocked on the
                     // lazy init while that init waited on the main thread, until iOS ran out of time for the refresh.
-                    val appLifecycle = withContext(Dispatchers.Main) { lifecycle() }
-                    if (appLifecycle == null) IosLinkJournal.log("refresh: the app did not start")
-                    appLifecycle?.refresh()
+                    val cards = withContext(Dispatchers.Main) { lifecycles() }
+                    if (cards.isEmpty()) IosLinkJournal.log("refresh: the app did not start")
+                    // The cards' radios are independent, so they refresh side by side within the one wake.
+                    coroutineScope { cards.forEach { launch { it.refresh() } } }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

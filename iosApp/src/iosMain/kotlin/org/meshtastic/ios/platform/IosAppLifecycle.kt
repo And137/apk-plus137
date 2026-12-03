@@ -22,6 +22,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -59,6 +60,9 @@ class IosAppLifecycle(private val radio: RadioInterfaceService) {
     private var backgroundTask: UIBackgroundTaskIdentifier = UIBackgroundTaskInvalid
     private var backgroundedAt = 0L
 
+    /** The notification observer tokens, kept so [uninstall] can remove them when a card closes. */
+    private val observers = mutableListOf<Any>()
+
     @OptIn(ExperimentalForeignApi::class)
     fun install() {
         // A write into a socket the peer closed while the app was suspended raises SIGPIPE, which kills the process
@@ -66,12 +70,24 @@ class IosAppLifecycle(private val radio: RadioInterfaceService) {
         signal(SIGPIPE, SIG_IGN)
 
         val center = NSNotificationCenter.defaultCenter
-        center.addObserverForName(UIApplicationDidEnterBackgroundNotification, null, NSOperationQueue.mainQueue) { _ ->
-            onBackground()
-        }
-        center.addObserverForName(UIApplicationWillEnterForegroundNotification, null, NSOperationQueue.mainQueue) { _ ->
-            onForeground()
-        }
+        observers +=
+            center.addObserverForName(UIApplicationDidEnterBackgroundNotification, null, NSOperationQueue.mainQueue) {
+                _ ->
+                onBackground()
+            }
+        observers +=
+            center.addObserverForName(UIApplicationWillEnterForegroundNotification, null, NSOperationQueue.mainQueue) {
+                _ ->
+                onForeground()
+            }
+    }
+
+    /** Stops following the app's state (a multi-node card is closing) and gives back any background time held. */
+    fun uninstall() {
+        observers.forEach { NSNotificationCenter.defaultCenter.removeObserver(it) }
+        observers.clear()
+        endBackgroundTask()
+        scope.cancel()
     }
 
     private fun onBackground() {

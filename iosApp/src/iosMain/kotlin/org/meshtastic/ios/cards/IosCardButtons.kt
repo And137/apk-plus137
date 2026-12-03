@@ -1,0 +1,220 @@
+/*
+ * Copyright (c) 2026 Meshtastic LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package org.meshtastic.ios.cards
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.flow.flowOf
+import platform.Foundation.NSNumber
+import platform.Foundation.NSSelectorFromString
+import platform.Foundation.valueForKey
+import platform.UIKit.UIScreen
+import org.jetbrains.compose.resources.stringResource
+import org.meshtastic.core.model.ConnectionState
+import org.meshtastic.core.resources.Res
+import org.meshtastic.core.resources.fwplus_slot_card
+import org.meshtastic.core.resources.fwplus_slot_close
+
+// The same look as Android's SlotBar.kt (androidApp), which cannot be shared from there.
+private val ConnectedColor = Color(0xFF4CAF50)
+private val ConnectingColor = Color(0xFFFFB300)
+private val RailButtonHeight = 44.dp
+private val LedSize = 9.dp
+private val CurrentBorderWidth = 1.5.dp
+private val ButtonCorner = 8.dp
+
+/** The margin around and between the strip's buttons. */
+private val StripGap = 4.dp
+
+/** Room for the LED and name above the home indicator, if the corner radius alone would leave less. */
+private val StripLabelHeight = 24.dp
+
+/**
+ * apk-plus137 multi-node cards on iOS: three equal buttons, one per card, as on Android. A card without a connection is
+ * "Node N"; a connected one shows its node's short name. The dot is the card's LED: grey = not open (a tap opens a new
+ * card), amber = connecting, green = connected. A long press closes the current card 2 or 3. [vertical] lays them out
+ * one under another for a tablet's navigation rail.
+ */
+@Composable
+fun IosCardButtons(modifier: Modifier = Modifier, vertical: Boolean = false) {
+    val openCards by IosCardHost.openCards.collectAsState()
+    val activeSlot by IosCardHost.activeSlot.collectAsState()
+
+    // Phone: the buttons fill the strip at the very bottom of the screen, under the home indicator (the bar leaves that
+    // inset to them, see LocalBottomBarExtraFillsBottomInset). The strip starts where the screen's rounded corners
+    // start, and the outer buttons round their outer bottom corner along the screen's.
+    val bottomInset = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
+    val cornerRadius = remember { screenCornerRadius() }
+    val stripHeight = maxOf(cornerRadius, bottomInset + StripLabelHeight)
+
+    val buttons: @Composable (Modifier) -> Unit = { buttonModifier ->
+        for (slot in 1..IosCardHost.MAX_CARDS) {
+            val card = openCards[slot]
+            val status by remember(card) { card?.status ?: flowOf(null) }.collectAsState(initial = null)
+            val current = slot == activeSlot
+            val closable = current && slot != 1
+            val state = status?.state
+            CardButton(
+                label =
+                status?.nodeName?.takeIf { state == ConnectionState.Connected }
+                    ?: stringResource(Res.string.fwplus_slot_card, slot),
+                led = if (card != null) state ?: ConnectionState.Disconnected else null,
+                current = current,
+                onClick = { if (!current) IosCardHost.show(slot) },
+                onLongClickLabel = if (closable) stringResource(Res.string.fwplus_slot_close) else null,
+                onLongClick = if (closable) ({ IosCardHost.close(slot) }) else null,
+                vertical = vertical,
+                shape = if (vertical) RoundedCornerShape(ButtonCorner) else stripShape(slot, cornerRadius),
+                modifier = buttonModifier.height(if (vertical) RailButtonHeight else stripHeight - StripGap),
+            )
+        }
+    }
+    if (vertical) {
+        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            buttons(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(
+            modifier = modifier.height(stripHeight).padding(start = StripGap, end = StripGap, bottom = StripGap),
+            horizontalArrangement = Arrangement.spacedBy(StripGap),
+        ) {
+            buttons(Modifier.weight(1f))
+        }
+    }
+}
+
+/**
+ * The shape of card [slot]'s button in the bottom strip: card 1 and the last card round their outer bottom corner
+ * along the screen's corner (less the strip's margin, so the two curves stay parallel); the rest are plain.
+ */
+private fun stripShape(slot: Int, screenCorner: Dp): RoundedCornerShape {
+    val outer = (screenCorner - StripGap).coerceAtLeast(ButtonCorner)
+    return when (slot) {
+        1 -> RoundedCornerShape(ButtonCorner, ButtonCorner, ButtonCorner, outer)
+        IosCardHost.MAX_CARDS -> RoundedCornerShape(ButtonCorner, ButtonCorner, outer, ButtonCorner)
+        else -> RoundedCornerShape(ButtonCorner)
+    }
+}
+
+/**
+ * The radius of the screen's rounded corners, in points (= dp in Compose on iOS); 0 on a screen with square corners.
+ * UIKit has no public API for it, so this reads the private `_displayCornerRadius` that UIScreen has had since iOS 13
+ * (fine for a sideloaded app; App Review rejects private keys), only after checking that it still exists.
+ */
+@OptIn(ExperimentalForeignApi::class)
+private fun screenCornerRadius(): Dp {
+    val screen = UIScreen.mainScreen
+    if (!screen.respondsToSelector(NSSelectorFromString(CORNER_RADIUS_KEY))) return 0.dp
+    return ((screen.valueForKey(CORNER_RADIUS_KEY) as? NSNumber)?.doubleValue ?: 0.0).dp
+}
+
+private const val CORNER_RADIUS_KEY = "_displayCornerRadius"
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun CardButton(
+    label: String,
+    led: ConnectionState?,
+    current: Boolean,
+    onClick: () -> Unit,
+    onLongClickLabel: String?,
+    onLongClick: (() -> Unit)?,
+    vertical: Boolean,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val ledColor =
+        when (led) {
+            ConnectionState.Connected -> ConnectedColor
+            ConnectionState.Connecting -> ConnectingColor
+            null -> colors.outlineVariant
+            else -> colors.outline
+        }
+    val labelText: @Composable () -> Unit = {
+        Text(
+            label,
+            // The bottom strip is taller than Android's buttons, so its names can be a step larger.
+            style = if (vertical) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            color = if (led == null) colors.onSurfaceVariant else colors.onSurface,
+        )
+    }
+    Surface(
+        shape = shape,
+        color = if (current) colors.secondaryContainer else colors.surfaceContainerHighest,
+        border = if (current) BorderStroke(CurrentBorderWidth, colors.primary) else null,
+        modifier =
+        modifier
+            .clip(shape)
+            .combinedClickable(onClick = onClick, onLongClickLabel = onLongClickLabel, onLongClick = onLongClick),
+    ) {
+        if (vertical) {
+            // Rail: the LED above the name, like the rail's own icon-over-label items.
+            Column(
+                modifier = Modifier.padding(horizontal = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+            ) {
+                Box(Modifier.size(LedSize).background(ledColor, CircleShape))
+                labelText()
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxHeight().padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            ) {
+                Box(Modifier.size(LedSize).background(ledColor, CircleShape))
+                labelText()
+            }
+        }
+    }
+}

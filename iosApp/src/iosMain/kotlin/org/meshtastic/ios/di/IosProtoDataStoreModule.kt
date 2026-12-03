@@ -21,6 +21,7 @@ import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.core.okio.OkioSerializer
 import androidx.datastore.core.okio.OkioStorage
+import kotlinx.coroutines.CoroutineScope
 import okio.FileSystem
 import okio.Path.Companion.toPath
 import org.koin.core.annotation.Module
@@ -66,8 +67,17 @@ private fun <T> protoStore(
     fileName: String,
     produceNewData: () -> T,
     scope: DataStoreScope,
+): DataStore<T> = protoStoreIn(iosDataDir(), serializer, fileName, produceNewData, scope)
+
+/** Proto store [fileName] under [root]`/datastore`; a multi-node card passes its own folder as [root]. */
+internal fun <T> protoStoreIn(
+    root: String,
+    serializer: OkioSerializer<T>,
+    fileName: String,
+    produceNewData: () -> T,
+    scope: CoroutineScope,
 ): DataStore<T> {
-    val dir = iosDataDir() + "/datastore"
+    val dir = "$root/datastore"
     FileSystem.SYSTEM.createDirectories(dir.toPath())
     return DataStoreFactory.create(
         storage =
