@@ -884,7 +884,7 @@
     <string name="free_memory_description">Available system memory in bytes</string>
     <string name="freq">Freq</string>
     <!-- FWPLUS -->
-    <string name="fwplus_about_description">Mesh+ 137 is a modified Meshtastic-Android app for the FW+ router firmware (firmware-plus137). It works with any Meshtastic® node and adds the FW+ features: node status, on demand statistics, FW+ module settings and the sniffer.</string>
+    <string name="fwplus_about_description">Mesh+ 137 is a modified Meshtastic-Android app for the FW+ firmware (firmware-plus137). It works with any Meshtastic® node and adds the FW+ features: node status, on demand statistics, FW+ module settings and the sniffer.</string>
     <string name="fwplus_about_firmware">FW+ firmware</string>
     <string name="fwplus_about_releases">Releases and updates</string>
     <string name="fwplus_about_source">Source code (Mesh+ 137)</string>
@@ -912,7 +912,7 @@
     <string name="fwplus_ba_max_extra_hops">Max extra hops</string>
     <string name="fwplus_ba_window_ms">Window (ms)</string>
     <string name="fwplus_ble_udp_bridge">UDP over Bluetooth gateway</string>
-    <string name="fwplus_ble_udp_bridge_summary">FW+ bleudp builds. A RecoveryGateway with the Bluetooth bridge connects to this node and carries its mesh packets to UDP multicast and back, like UDP on an ESP32 node. While the gateway is connected, the phone cannot connect over Bluetooth. Saving restarts the node.</string>
+    <string name="fwplus_ble_udp_bridge_summary">FW+ bleudp builds. A Bluetooth gateway (e.g. a RecoveryGateway with the BLE image) connects to this node and carries its mesh packets to UDP multicast and back, like UDP on an ESP32 node. From build 1379 a phone can stay connected next to the gateway. From build 13710 the gateway can also offer this node to the app over TCP; a phone connected over Bluetooth has priority. Saving restarts the node.</string>
     <string name="fwplus_broadcast_assist">FW+ Broadcast Assist</string>
     <string name="fwplus_bt_power">Bluetooth TX power</string>
     <string name="fwplus_bt_power_summary">-12 to 9 dBm. Default is +9 dBm.</string>
@@ -949,6 +949,7 @@
     <string name="fwplus_ni_received">Received (not requested by us)</string>
     <string name="fwplus_no">No</string>
     <string name="fwplus_node_status">FW+ Node text status</string>
+    <string name="fwplus_od_admin_key_needed">Needs an admin key on that node</string>
     <string name="fwplus_od_air_activity">Air activity/10min</string>
     <string name="fwplus_od_air_caption">Share of each 10-minute window, oldest on the left. The rest is idle.</string>
     <string name="fwplus_od_air_rx">RX</string>
@@ -983,6 +984,7 @@
     <string name="fwplus_od_noise_newest">Newest</string>
     <string name="fwplus_od_noise_no_data">No data yet. The node has collected fewer than 20 samples since boot (about 100 s), or has no radio.</string>
     <string name="fwplus_od_noise_now">now</string>
+    <string name="fwplus_od_not_authorized">The node gives its routing table only to nodes whose public key it has among its admin keys (FW+ build 13711 or newer).</string>
     <string name="fwplus_od_not_supported">Not supported by the firmware of this node. Noise floor history needs FW+ build 1372 or newer.</string>
     <string name="fwplus_od_ns_airutil">Air util TX</string>
     <string name="fwplus_od_ns_battery">Battery</string>
@@ -1120,6 +1122,12 @@
     <string name="fwplus_update_local">File</string>
     <string name="fwplus_update_stock_warning">This node runs FW+ firmware. A stock Meshtastic release replaces it, and the node loses the FW+ features (FW+ status, on demand statistics, FW+ settings). Choose FW+ to stay on FW+.</string>
     <string name="fwplus_update_up_to_date">Up to date (%1$s)</string>
+    <string name="fwplus_update_variant_bridge">With Bluetooth gateway</string>
+    <string name="fwplus_update_variant_standard">Standard</string>
+    <string name="fwplus_update_variant_title">Build for this board</string>
+    <string name="fwplus_update_variant_to_bridge">The update installs the build with the Bluetooth -&gt; UDP bridge for a RecoveryGateway. Afterwards, turn on Settings -&gt; Bluetooth -&gt; UDP over Bluetooth gateway and set a fixed PIN. Settings are kept.</string>
+    <string name="fwplus_update_variant_to_standard">The update installs the standard build: the Bluetooth -&gt; UDP bridge goes away, and a RecoveryGateway can no longer connect to this node. Settings are kept.</string>
+    <string name="fwplus_update_via_gateway">This nRF52 node is connected over the network (TCP), and nRF52 boards cannot take firmware updates over that connection.\n\nIf the connection goes through a Bluetooth gateway (Mesh Gateway 137), update the node on the gateway's admin page: Network -> Meshtastic node over Bluetooth -> Update node firmware. The gateway downloads the FW+137 release for this board, checks it and sends it to the node over Bluetooth. The node keeps its settings.\n\nYou can also connect the phone to the node directly over Bluetooth or USB and update it here.</string>
     <string name="fwplus_value_dbm">%1$d dBm</string>
     <string name="fwplus_value_minutes">%1$d min</string>
     <string name="fwplus_value_ms">%1$d ms</string>

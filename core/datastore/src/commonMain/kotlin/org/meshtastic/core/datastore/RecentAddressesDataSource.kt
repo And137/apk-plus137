@@ -112,4 +112,5 @@ open class RecentAddressesDataSource(private val dataStore: CorePreferencesDataS
     }
 }
 
-private const val CACHE_CAPACITY = 3
+/** How many network (TCP) nodes are remembered; the oldest is dropped beyond this (fw+ 137.12: was 3). */
+internal const val CACHE_CAPACITY = 20

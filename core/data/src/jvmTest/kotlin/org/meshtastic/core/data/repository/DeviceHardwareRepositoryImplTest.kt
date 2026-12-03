@@ -382,4 +382,19 @@ class DeviceHardwareRefreshGateTest {
 
         assertTrue(gate.shouldRefresh(nowMs = 101, forceRefresh = true, cacheNeedsRefresh = true))
     }
+
+    @Test
+    fun emptyCatalogIgnoresAnEarlierSuccessButIsThrottled() {
+        // Switching nodes opens a fresh per-device database: the success was for another one.
+        gate.recordAttempt(0)
+        gate.recordSuccess(10)
+
+        val empty = { now: Long ->
+            gate.shouldRefresh(now, forceRefresh = false, cacheNeedsRefresh = true, catalogEmpty = true)
+        }
+        assertTrue(empty(30_000))
+        gate.recordAttempt(30_000)
+        assertFalse(empty(59_999))
+        assertTrue(empty(60_000))
+    }
 }

@@ -215,4 +215,12 @@ class OnDemandProtocolTest {
         val shared = OnDemandQuery.entries.groupBy { it.response }.filterValues { it.size > 1 }.keys
         assertEquals(setOf(OnDemandType.RESPONSE_NODES_ONLINE), shared)
     }
+
+    @Test
+    fun onlyTheRoutingTableNeedsAnAdminKey() {
+        // The firmware (13711+) refuses only this one to nodes without an admin key; its refusal is one short packet.
+        assertEquals(listOf(OnDemandQuery.ROUTING_TABLE), OnDemandQuery.entries.filter { it.needsAdminKey })
+        val refusal = OnDemand(response = OnDemandResponse(response_type = OnDemandType.RESPONSE_NOT_AUTHORIZED))
+        assertEquals(OnDemandType.RESPONSE_NOT_AUTHORIZED, OnDemandAssembler().accept(refusal)?.response_type)
+    }
 }

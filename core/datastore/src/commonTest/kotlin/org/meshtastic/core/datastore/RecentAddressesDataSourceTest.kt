@@ -144,18 +144,22 @@ class RecentAddressesDataSourceTest {
     }
 
     @Test
-    fun `add enforces CACHE_CAPACITY of 3 evicting oldest entry`() = testScope.runTest {
-        dataSource.setRecentAddresses(
-            listOf(RecentAddress("1.1.1.1", "A"), RecentAddress("2.2.2.2", "B"), RecentAddress("3.3.3.3", "C")),
-        )
-        dataSource.add(RecentAddress("4.4.4.4", "D"))
+    fun `add enforces CACHE_CAPACITY evicting oldest entry`() = testScope.runTest {
+        dataSource.setRecentAddresses((1..CACHE_CAPACITY).map { RecentAddress("10.0.0.$it", "N$it") })
+        dataSource.add(RecentAddress("10.0.1.1", "New"))
 
         val result = dataSource.recentAddresses.first()
-        assertEquals(3, result.size)
-        assertEquals("4.4.4.4", result[0].address)
-        assertEquals("1.1.1.1", result[1].address)
-        assertEquals("2.2.2.2", result[2].address)
-        assertFalse(result.any { it.address == "3.3.3.3" })
+        assertEquals(CACHE_CAPACITY, result.size)
+        assertEquals("10.0.1.1", result[0].address)
+        assertEquals("10.0.0.1", result[1].address)
+        assertFalse(result.any { it.address == "10.0.0.$CACHE_CAPACITY" })
+    }
+
+    @Test
+    fun `add keeps more than three addresses`() = testScope.runTest {
+        (1..5).forEach { dataSource.add(RecentAddress("10.0.0.$it", "N$it")) }
+
+        assertEquals(5, dataSource.recentAddresses.first().size)
     }
 
     @Test

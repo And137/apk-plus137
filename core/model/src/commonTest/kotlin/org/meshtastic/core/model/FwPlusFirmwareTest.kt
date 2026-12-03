@@ -108,4 +108,24 @@ class FwPlusFirmwareTest {
                 ?.withFwPlusVariantTarget("rak_killer_v2_bleudp")
         assertEquals("rak_killer_v2_bleudp", killer?.platformioTarget)
     }
+
+    @Test
+    fun variantChoiceIsOfferedOnlyForBoardsWithBothBuilds() {
+        assertTrue(fwPlusHasBleUdpVariant("seeed_xiao_nrf52840_kit"))
+        assertTrue(fwPlusHasBleUdpVariant("seeed_xiao_nrf52840_kit_bleudp"))
+        assertTrue(fwPlusHasBleUdpVariant("nrf52_promicro_diy_tcxo"))
+        assertTrue(fwPlusHasBleUdpVariant("rak_killer_v2_bleudp"))
+        assertFalse(fwPlusHasBleUdpVariant("t-echo"))
+        assertFalse(fwPlusHasBleUdpVariant("heltec-v3"))
+        assertFalse(fwPlusHasBleUdpVariant(null))
+    }
+
+    @Test
+    fun variantEnvSwitchesBetweenTheTwoBuilds() {
+        assertEquals("rak4631_bleudp", fwPlusVariantEnv("rak4631", bridge = true))
+        assertEquals("rak4631_bleudp", fwPlusVariantEnv("rak4631_bleudp", bridge = true))
+        assertEquals("rak4631", fwPlusVariantEnv("rak4631_bleudp", bridge = false))
+        assertEquals("rak4631", fwPlusVariantEnv("rak4631", bridge = false))
+        assertNull(fwPlusVariantEnv(null, bridge = true))
+    }
 }

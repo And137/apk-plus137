@@ -59,6 +59,9 @@ sealed interface OnDemandResult {
     /** The node's firmware does not answer this query (too old a FW+ build, or it answered UNKNOWN_TYPE). */
     data object NotSupported : OnDemandResult
 
+    /** The node answers this query only to nodes whose key is among its admin keys (RESPONSE_NOT_AUTHORIZED). */
+    data object NotAuthorized : OnDemandResult
+
     data class Received(
         val response: OnDemandResponse,
         val ping: PingMeasurement? = null,
@@ -104,6 +107,10 @@ class OnDemandViewModel(
 
     private val _state = MutableStateFlow(OnDemandUiState())
     val state: StateFlow<OnDemandUiState> = _state.asStateFlow()
+
+    /** Our own node answers every query, admin key or not. */
+    val isOwnNode: Boolean
+        get() = destNum == nodeRepository.myNodeInfo.value?.myNodeNum
 
     /** Known nodes, for naming node numbers in lists and the routing table. */
     val nodes: StateFlow<Map<Int, Node>> = nodeRepository.nodeDBbyNum
@@ -243,10 +250,10 @@ class OnDemandViewModel(
         val (query, response) = completedResponse(packet) ?: return
         val sentAt = pendingSince.remove(query) ?: return
         timeouts.remove(query)?.cancel()
-        if (response.response_type == OnDemandType.UNKNOWN_TYPE) {
-            setResult(query, OnDemandResult.NotSupported)
-        } else {
-            onAnswered(packet, query, response, sentAt)
+        when (response.response_type) {
+            OnDemandType.UNKNOWN_TYPE -> setResult(query, OnDemandResult.NotSupported)
+            OnDemandType.RESPONSE_NOT_AUTHORIZED -> setResult(query, OnDemandResult.NotAuthorized)
+            else -> onAnswered(packet, query, response, sentAt)
         }
     }
 
@@ -278,21 +285,31 @@ class OnDemandViewModel(
         val response = payload?.let { OnDemand.ADAPTER.decodeOrNull(it, Logger) }?.let(assembler::accept)
         val query = response?.let { r ->
             OnDemandQuery.entries.firstOrNull { it.response == r.response_type && it in pendingSince }
-                ?: unknownTypeAnswer(r)
+                ?: unnamedAnswer(r)
         }
         return query?.let { it to checkNotNull(response) }
     }
 
     /**
-     * A firmware that does not know a request answers it with UNKNOWN_TYPE, which names no query. Only version-gated
-     * queries can meet that from a FW+ node, so it is matched to the one waiting.
+     * Answers that name no query, matched to the one waiting that can get them: a firmware that does not know a request
+     * answers UNKNOWN_TYPE, which from a FW+ node only version-gated queries meet; a refusal (RESPONSE_NOT_AUTHORIZED,
+     * build 13711+) only [OnDemandQuery.needsAdminKey] queries get.
      */
-    private fun unknownTypeAnswer(response: OnDemandResponse): OnDemandQuery? =
-        if (response.response_type == OnDemandType.UNKNOWN_TYPE) {
-            OnDemandQuery.entries.firstOrNull { it.minFwPlusVersion != null && it in pendingSince }
-        } else {
-            null
-        }
+    private fun unnamedAnswer(response: OnDemandResponse): OnDemandQuery? {
+        val canGet: (OnDemandQuery) -> Boolean =
+            when (response.response_type) {
+                OnDemandType.UNKNOWN_TYPE -> { q ->
+                    q.minFwPlusVersion != null
+                }
+
+                OnDemandType.RESPONSE_NOT_AUTHORIZED -> { q ->
+                    q.needsAdminKey
+                }
+
+                else -> return null
+            }
+        return OnDemandQuery.entries.firstOrNull { canGet(it) && it in pendingSince }
+    }
 
     // A request to our own node is answered over the phone link, where the reply may carry from = 0.
     private fun isFromTarget(packet: MeshPacket): Boolean {

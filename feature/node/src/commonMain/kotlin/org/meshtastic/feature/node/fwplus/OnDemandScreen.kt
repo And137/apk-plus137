@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -55,6 +56,7 @@ import org.meshtastic.core.model.Node
 import org.meshtastic.core.model.NodeAddress
 import org.meshtastic.core.model.effectiveLongName
 import org.meshtastic.core.resources.Res
+import org.meshtastic.core.resources.fwplus_od_admin_key_needed
 import org.meshtastic.core.resources.fwplus_od_air_activity
 import org.meshtastic.core.resources.fwplus_od_air_caption
 import org.meshtastic.core.resources.fwplus_od_air_rx
@@ -82,6 +84,7 @@ import org.meshtastic.core.resources.fwplus_od_noise_min_max
 import org.meshtastic.core.resources.fwplus_od_noise_newest
 import org.meshtastic.core.resources.fwplus_od_noise_no_data
 import org.meshtastic.core.resources.fwplus_od_noise_now
+import org.meshtastic.core.resources.fwplus_od_not_authorized
 import org.meshtastic.core.resources.fwplus_od_not_supported
 import org.meshtastic.core.resources.fwplus_od_on_ignore_list
 import org.meshtastic.core.resources.fwplus_od_packet_log
@@ -112,6 +115,8 @@ import org.meshtastic.core.resources.fwplus_od_signal
 import org.meshtastic.core.resources.fwplus_od_waiting
 import org.meshtastic.core.resources.fwplus_on_demand
 import org.meshtastic.core.ui.component.MainAppBar
+import org.meshtastic.core.ui.icon.Key
+import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.fwplus.proto.OnDemandResponse
 import org.meshtastic.fwplus.proto.RouteSource
 
@@ -163,7 +168,13 @@ fun OnDemandScreen(viewModel: OnDemandViewModel, onNavigateUp: () -> Unit, modif
                             .filter { it in state.expanded }
                             .forEach { open -> ResultCard(open, state.results[open], nodes, center) }
                     } else {
-                        QueryButton(query, state, viewModel::onQueryClicked, Modifier.fillMaxWidth())
+                        QueryButton(
+                            query,
+                            state,
+                            viewModel::onQueryClicked,
+                            Modifier.fillMaxWidth(),
+                            showKey = query.needsAdminKey && !viewModel.isOwnNode,
+                        )
                         if (query in state.expanded) ResultCard(query, state.results[query], nodes, center)
                     }
                 }
@@ -200,6 +211,7 @@ private fun QueryButton(
     state: OnDemandUiState,
     onClick: (OnDemandQuery) -> Unit,
     modifier: Modifier = Modifier,
+    showKey: Boolean = false,
 ) {
     val waiting = state.results[query] is OnDemandResult.Waiting
     val until = state.cooldownUntil[query] ?: 0L
@@ -218,6 +230,13 @@ private fun QueryButton(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        if (showKey) {
+            Icon(
+                MeshtasticIcons.Key,
+                contentDescription = stringResource(Res.string.fwplus_od_admin_key_needed),
+                modifier = Modifier.padding(start = 8.dp).size(18.dp),
+            )
+        }
         if (waiting) {
             CircularProgressIndicator(modifier = Modifier.padding(start = 8.dp).size(18.dp), strokeWidth = 2.dp)
         } else if (secondsLeft > 0) {
@@ -242,6 +261,8 @@ private fun ResultCard(query: OnDemandQuery, result: OnDemandResult?, nodes: Map
                 OnDemandResult.NoResponse -> Text(stringResource(Res.string.fwplus_od_no_response))
 
                 OnDemandResult.NotSupported -> Text(stringResource(Res.string.fwplus_od_not_supported))
+
+                OnDemandResult.NotAuthorized -> Text(stringResource(Res.string.fwplus_od_not_authorized))
 
                 is OnDemandResult.Received -> ResultContent(query, result, nodes, center)
             }

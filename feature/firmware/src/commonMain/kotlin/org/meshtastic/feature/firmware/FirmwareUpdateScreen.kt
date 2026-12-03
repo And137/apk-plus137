@@ -164,6 +164,12 @@ import org.meshtastic.core.resources.firmware_update_wipe_usb_detail
 import org.meshtastic.core.resources.fwplus_update_channel
 import org.meshtastic.core.resources.fwplus_update_local
 import org.meshtastic.core.resources.fwplus_update_stock_warning
+import org.meshtastic.core.resources.fwplus_update_variant_bridge
+import org.meshtastic.core.resources.fwplus_update_variant_standard
+import org.meshtastic.core.resources.fwplus_update_variant_title
+import org.meshtastic.core.resources.fwplus_update_variant_to_bridge
+import org.meshtastic.core.resources.fwplus_update_variant_to_standard
+import org.meshtastic.core.resources.fwplus_update_via_gateway
 import org.meshtastic.core.resources.i_know_what_i_m_doing
 import org.meshtastic.core.resources.img_chirpy
 import org.meshtastic.core.resources.img_hw_unknown
@@ -217,6 +223,7 @@ fun FirmwareUpdateScreen(onNavigateUp: () -> Unit, viewModel: FirmwareUpdateView
     val pendingLocalFirmwareFile by viewModel.pendingLocalFirmwareFile.collectAsStateWithLifecycle()
     val nightlyUnlocked by viewModel.nightlyUnlocked.collectAsStateWithLifecycle()
     val isFwPlusNode by viewModel.isFwPlusNode.collectAsStateWithLifecycle()
+    val fwPlusVariant by viewModel.fwPlusVariant.collectAsStateWithLifecycle()
 
     var showExitConfirmation by remember { mutableStateOf(false) }
     var showChirpyHop by rememberSaveable { mutableStateOf(false) }
@@ -316,6 +323,8 @@ fun FirmwareUpdateScreen(onNavigateUp: () -> Unit, viewModel: FirmwareUpdateView
         selectedReleaseType = selectedReleaseType,
         showNightly = nightlyUnlocked,
         isFwPlusNode = isFwPlusNode,
+        fwPlusVariant = fwPlusVariant,
+        onFwPlusVariantSelect = viewModel::setFwPlusBridgeVariant,
         actions = actions,
         deviceHardware = deviceHardware,
         currentVersion = currentVersion,
@@ -381,6 +390,8 @@ private fun FirmwareUpdateScaffold(
     bootloaderFault: BootloaderFault?,
     modifier: Modifier = Modifier,
     isFwPlusNode: Boolean = false,
+    fwPlusVariant: FwPlusVariantChoice? = null,
+    onFwPlusVariantSelect: (Boolean) -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
@@ -418,6 +429,7 @@ private fun FirmwareUpdateScaffold(
                     Column {
                         ReleaseTypeSelector(selectedReleaseType, showNightly, actions.onReleaseTypeSelect)
                         StockOnFwPlusWarning(isFwPlusNode, selectedReleaseType)
+                        fwPlusVariant?.let { FwPlusVariantSelector(it, onFwPlusVariantSelect) }
                         Spacer(Modifier.height(16.dp))
                     }
                 }
@@ -573,7 +585,8 @@ private fun ReadyState(
     // Unknown == no update path for this transport+device combo (e.g. ESP32 over Serial, nRF52 over TCP). Say so
     // up front instead of offering a button whose handler would only throw on press.
     if (state.updateMethod is FirmwareUpdateMethod.Unknown) {
-        UnsupportedTransportState()
+        // nRF52 lands here only over TCP, which for FW+ usually means a Bluetooth gateway's app port.
+        UnsupportedTransportState(showGatewayHint = state.deviceHardware.isNrf52Arc)
         return
     }
 
@@ -655,7 +668,7 @@ private fun ReadyState(
 }
 
 @Composable
-private fun UnsupportedTransportState() {
+private fun UnsupportedTransportState(showGatewayHint: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(16.dp))
         Icon(
@@ -665,8 +678,15 @@ private fun UnsupportedTransportState() {
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(16.dp))
+        // nRF52 gets one fuller FW+ text (translated) instead of the upstream sentence, which has no Polish yet.
         Text(
-            stringResource(Res.string.firmware_update_unsupported_transport),
+            stringResource(
+                if (showGatewayHint) {
+                    Res.string.fwplus_update_via_gateway
+                } else {
+                    Res.string.firmware_update_unsupported_transport
+                },
+            ),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -1212,6 +1232,46 @@ private fun StockOnFwPlusWarning(isFwPlusNode: Boolean, selectedReleaseType: Fir
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.error,
         )
+    }
+}
+
+/** FW+ boards released twice: standard build or the one with the Bluetooth -> UDP bridge for a RecoveryGateway. */
+@Composable
+private fun FwPlusVariantSelector(choice: FwPlusVariantChoice, onSelect: (Boolean) -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        Text(
+            text = stringResource(Res.string.fwplus_update_variant_title),
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+        val options =
+            listOf(false to Res.string.fwplus_update_variant_standard, true to Res.string.fwplus_update_variant_bridge)
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            options.forEachIndexed { index, (bridge, label) ->
+                SegmentedButton(
+                    selected = choice.bridge == bridge,
+                    onClick = { onSelect(bridge) },
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                ) {
+                    Text(stringResource(label))
+                }
+            }
+        }
+        if (choice.bridge != choice.nodeHasBridge) {
+            Text(
+                text =
+                stringResource(
+                    if (choice.bridge) {
+                        Res.string.fwplus_update_variant_to_bridge
+                    } else {
+                        Res.string.fwplus_update_variant_to_standard
+                    },
+                ),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.tertiary,
+            )
+        }
     }
 }
 

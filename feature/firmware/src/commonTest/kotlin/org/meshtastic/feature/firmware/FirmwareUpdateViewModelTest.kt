@@ -922,6 +922,43 @@ class FirmwareUpdateViewModelTest {
     }
 
     @Test
+    fun `no build choice for a board released once`() = runTest {
+        advanceUntilIdle()
+        assertNull(viewModel.fwPlusVariant.value)
+    }
+
+    @Test
+    fun `a FW+ board released twice keeps its build and can switch to the other one`() = runTest {
+        val xiao = DeviceHardware(hwModel = 1, architecture = "nrf52840", platformioTarget = "seeed_xiao_nrf52840_kit")
+        everySuspend { deviceHardwareRepository.getDeviceHardwareByModel(any(), any()) } returns Result.success(xiao)
+        nodeRepository.setMyNodeInfo(
+            TestDataFactory.createMyNodeInfo(
+                myNodeNum = 123,
+                firmwareVersion = "2.8.3.13710BXn",
+                pioEnv = "seeed_xiao_nrf52840_kit_bleudp",
+            ),
+        )
+        viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertEquals(FwPlusVariantChoice(bridge = true, nodeHasBridge = true), viewModel.fwPlusVariant.value)
+        assertEquals("seeed_xiao_nrf52840_kit_bleudp", viewModel.deviceHardware.value?.platformioTarget)
+
+        viewModel.setFwPlusBridgeVariant(false)
+        advanceUntilIdle()
+        assertEquals(FwPlusVariantChoice(bridge = false, nodeHasBridge = true), viewModel.fwPlusVariant.value)
+        assertEquals("seeed_xiao_nrf52840_kit", viewModel.deviceHardware.value?.platformioTarget)
+        val ready = viewModel.state.value
+        assertIs<FirmwareUpdateState.Ready>(ready)
+        assertEquals("seeed_xiao_nrf52840_kit", ready.deviceHardware.platformioTarget)
+
+        // Stock releases have no bridge build: no choice there.
+        viewModel.setReleaseType(FirmwareReleaseType.STABLE)
+        advanceUntilIdle()
+        assertNull(viewModel.fwPlusVariant.value)
+    }
+
+    @Test
     fun `update method is Usb for serial-prefixed nrf52 address`() = runTest {
         val hardware = DeviceHardware(hwModel = 1, architecture = "nrf52", platformioTarget = "tbeam")
         everySuspend { deviceHardwareRepository.getDeviceHardwareByModel(any(), any()) } returns

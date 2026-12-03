@@ -53,8 +53,18 @@ internal class DeviceHardwareRefreshGate(private val retryIntervalMs: Long, priv
     private val lastAttemptMs = atomic(NO_TIMESTAMP)
     private val lastSuccessMs = atomic(NO_TIMESTAMP)
 
-    fun shouldRefresh(nowMs: Long, forceRefresh: Boolean, cacheNeedsRefresh: Boolean): Boolean = when {
+    /**
+     * [catalogEmpty]: the local catalog has no entry at all (Desktop has no bundled JSON, and switching nodes opens a
+     * fresh per-device database), so an earlier success says nothing about it; retried after [EMPTY_RETRY_MS].
+     */
+    fun shouldRefresh(
+        nowMs: Long,
+        forceRefresh: Boolean,
+        cacheNeedsRefresh: Boolean,
+        catalogEmpty: Boolean = false,
+    ): Boolean = when {
         forceRefresh -> true
+        catalogEmpty -> !isWithin(nowMs, lastAttemptMs.value, EMPTY_RETRY_MS)
         !cacheNeedsRefresh -> false
         isWithin(nowMs, lastSuccessMs.value, successTtlMs) -> false
         else -> !isWithin(nowMs, lastAttemptMs.value, retryIntervalMs)
@@ -73,6 +83,7 @@ internal class DeviceHardwareRefreshGate(private val retryIntervalMs: Long, priv
 
     private companion object {
         private const val NO_TIMESTAMP = -1L
+        private const val EMPTY_RETRY_MS = 30_000L
     }
 }
 
@@ -137,11 +148,11 @@ class DeviceHardwareRepositoryImpl(
             Logger.d { "DeviceHardwareRepository: forceRefresh=true, bypassing refresh gate" }
         }
 
-        ensureSeeded()
+        val catalogEmpty = !ensureSeeded()
 
         var entities = lookupEntities(hwModel, target)
         val cacheNeedsRefresh = entities.isEmpty() || entities.any { it.isStale() }
-        if (refreshGate.shouldRefresh(nowMillis, forceRefresh, cacheNeedsRefresh)) {
+        if (refreshGate.shouldRefresh(nowMillis, forceRefresh, cacheNeedsRefresh, catalogEmpty)) {
             refresher.refresh(maxWaitMs = NETWORK_REFRESH_TIMEOUT_MS)
             entities = lookupEntities(hwModel, target)
         }
@@ -160,7 +171,12 @@ class DeviceHardwareRepositoryImpl(
         },
         shouldFetch = { cached ->
             val cacheNeedsRefresh = cached == null || lookupEntities(hwModel, target).any { it.isStale() }
-            refreshGate.shouldRefresh(nowMillis, forceRefresh = false, cacheNeedsRefresh)
+            refreshGate.shouldRefresh(
+                nowMillis,
+                forceRefresh = false,
+                cacheNeedsRefresh,
+                catalogEmpty = !localDataSource.hasAnyEntries(),
+            )
         },
         fetch = { refresher.refresh() },
         context = dispatchers.io,
@@ -175,16 +191,15 @@ class DeviceHardwareRepositoryImpl(
         }
 
     /** Seeds the local DB from bundled JSON if completely empty. */
-    private suspend fun ensureSeeded() {
-        if (!localDataSource.hasAnyEntries()) {
-            safeCatching {
-                Logger.d { "DeviceHardwareRepository: seeding cache from bundled JSON" }
-                val jsonHardware =
-                    assetReader.decode<List<NetworkDeviceHardware>>("device_hardware.json", json).orEmpty()
-                localDataSource.insertAllDeviceHardware(jsonHardware)
-            }
-                .onFailure { e -> Logger.w(e) { "DeviceHardwareRepository: failed to seed cache from bundled JSON" } }
+    private suspend fun ensureSeeded(): Boolean {
+        if (localDataSource.hasAnyEntries()) return true
+        safeCatching {
+            Logger.d { "DeviceHardwareRepository: seeding cache from bundled JSON" }
+            val jsonHardware = assetReader.decode<List<NetworkDeviceHardware>>("device_hardware.json", json).orEmpty()
+            localDataSource.insertAllDeviceHardware(jsonHardware)
         }
+            .onFailure { e -> Logger.w(e) { "DeviceHardwareRepository: failed to seed cache from bundled JSON" } }
+        return localDataSource.hasAnyEntries()
     }
 
     /** Resolves entities into a [DeviceHardware] domain model with quirk application. */

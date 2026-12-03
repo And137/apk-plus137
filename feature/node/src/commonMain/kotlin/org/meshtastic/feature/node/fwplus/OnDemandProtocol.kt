@@ -37,6 +37,11 @@ enum class OnDemandQuery(
     val minFwPlusVersion: Int? = null,
     /** The answer is a series of packets (long lists), so it waits longer before it may be asked again. */
     val multiPacket: Boolean = false,
+    /**
+     * From build 13711 another node answers only when our node's key is among its admin keys; otherwise it sends
+     * RESPONSE_NOT_AUTHORIZED. Our own node always answers.
+     */
+    val needsAdminKey: Boolean = false,
 ) {
     RX_HISTORY(OnDemandType.REQUEST_PACKET_RX_HISTORY, OnDemandType.RESPONSE_PACKET_RX_HISTORY),
     RX_AVG_TIME(OnDemandType.REQUEST_RX_AVG_TIME, OnDemandType.RESPONSE_RX_AVG_TIME),
@@ -78,7 +83,12 @@ enum class OnDemandQuery(
     FW_VERSION(OnDemandType.REQUEST_FW_PLUS_VERSION, OnDemandType.RESPONSE_FW_PLUS_VERSION),
     PING(OnDemandType.REQUEST_PING, OnDemandType.RESPONSE_PING),
     PING_ACK(OnDemandType.REQUEST_PING_ACK, OnDemandType.RESPONSE_PING_ACK),
-    ROUTING_TABLE(OnDemandType.REQUEST_ROUTING_TABLE, OnDemandType.RESPONSE_ROUTING_TABLE, multiPacket = true),
+    ROUTING_TABLE(
+        OnDemandType.REQUEST_ROUTING_TABLE,
+        OnDemandType.RESPONSE_ROUTING_TABLE,
+        multiPacket = true,
+        needsAdminKey = true,
+    ),
     ;
 
     /** The payload to send on [FwPlusPortNum.ON_DEMAND_APP]. */

@@ -25,7 +25,7 @@
     <string name="fwplus_device_label_title">Nazwa urządzenia</string>
     <string name="fwplus_device_label_hint">Wyświetlana zamiast nazwy z rozgłoszenia, tylko w tym telefonie. Zostaw puste, aby wrócić do nazwy z rozgłoszenia.</string>
     <string name="fwplus_about_title">Czym jest Mesh+ 137?</string>
-    <string name="fwplus_about_description">Mesh+ 137 to zmodyfikowana aplikacja Meshtastic-Android dla routerowego firmware FW+ (firmware-plus137). Działa z każdym nodem Meshtastic® i dodaje funkcje FW+: status noda, statystyki na żądanie, ustawienia modułów FW+ i sniffer.</string>
+    <string name="fwplus_about_description">Mesh+ 137 to zmodyfikowana aplikacja Meshtastic-Android dla firmware FW+ (firmware-plus137). Działa z każdym nodem Meshtastic® i dodaje funkcje FW+: status noda, statystyki na żądanie, ustawienia modułów FW+ i sniffer.</string>
     <string name="fwplus_about_source">Kod źródłowy (Mesh+ 137)</string>
     <string name="fwplus_about_releases">Wydania i aktualizacje</string>
     <string name="fwplus_about_firmware">Firmware FW+</string>
@@ -40,6 +40,12 @@
     <string name="fwplus_update_idle">Zainstalowana: %1$s</string>
     <string name="fwplus_update_checking">Sprawdzanie…</string>
     <string name="fwplus_update_up_to_date">Masz aktualną wersję (%1$s)</string>
+    <string name="fwplus_update_variant_title">Wersja dla tej płytki</string>
+    <string name="fwplus_update_variant_standard">Standardowa</string>
+    <string name="fwplus_update_variant_bridge">Z bramką Bluetooth</string>
+    <string name="fwplus_update_variant_to_bridge">Aktualizacja wgra wersję z mostem Bluetooth -> UDP dla bramki RecoveryGateway. Potem włącz Ustawienia -> Bluetooth -> UDP przez bramkę Bluetooth i ustaw stały PIN. Ustawienia zostają.</string>
+    <string name="fwplus_update_variant_to_standard">Aktualizacja wgra wersję standardową: most Bluetooth -> UDP zniknie i bramka RecoveryGateway nie połączy się już z tym węzłem. Ustawienia zostają.</string>
+    <string name="fwplus_update_via_gateway">Ten węzeł nRF52 jest połączony przez sieć (TCP), a płytek nRF52 nie da się aktualizować przez takie połączenie.\n\nJeśli połączenie idzie przez bramkę Bluetooth (Mesh Gateway 137), zaktualizuj węzeł na stronie administracyjnej bramki: Network -> Meshtastic node over Bluetooth -> Update node firmware. Bramka pobierze wydanie FW+137 dla tej płytki, sprawdzi je i wyśle do węzła przez Bluetooth. Węzeł zachowa ustawienia.\n\nMożesz też połączyć telefon z węzłem bezpośrednio przez Bluetooth lub USB i zaktualizować go tutaj.</string>
     <string name="fwplus_update_available">Dostępna aktualizacja: %1$s. Dotknij, aby pobrać i zainstalować</string>
     <string name="fwplus_update_available_page">Dostępna aktualizacja: %1$s. Dotknij, aby otworzyć stronę pobierania</string>
     <string name="fwplus_update_downloading">Pobieranie %1$s… %2$s</string>
@@ -63,7 +69,7 @@
     <string name="fwplus_reset_routing_table">Resetuj tablicę routingu (FW+)</string>
     <string name="fwplus_reset_routing_table_summary">FW+ 1377 i nowsze. Węzeł zapomina wszystkie poznane następne skoki i uczy się tras od nowa z ruchu; do tego czasu jego wiadomości prywatne idą floodem. Węzeł nie restartuje się.</string>
     <string name="fwplus_ble_udp_bridge">UDP przez bramkę Bluetooth</string>
-    <string name="fwplus_ble_udp_bridge_summary">Wersje FW+ bleudp. Bramka RecoveryGateway z mostem Bluetooth łączy się z tym węzłem i przenosi jego pakiety mesh na multicast UDP i z powrotem, jak UDP w węźle ESP32. Gdy bramka jest połączona, telefon nie połączy się przez Bluetooth. Zapis restartuje węzeł.</string>
+    <string name="fwplus_ble_udp_bridge_summary">Wersje FW+ bleudp. Bramka Bluetooth (np. RecoveryGateway z obrazem BLE) łączy się z tym węzłem i przenosi jego pakiety mesh na multicast UDP i z powrotem, jak UDP w węźle ESP32. Od wersji 1379 telefon może być połączony razem z bramką. Od 13710 bramka może też udostępnić węzeł aplikacji przez TCP; telefon połączony przez Bluetooth ma wtedy pierwszeństwo. Zapis restartuje węzeł.</string>
     <string name="fwplus_flood_guard">Ochrona przed floodem</string>
     <string name="fwplus_flood_guard_summary">FW+ 1377 i nowsze. Węzeł, który w oknie czasowym wyśle więcej własnych pakietów niż limit, jest ignorowany przez czas kary: ten węzeł nie przekazuje ani nie pokazuje jego pakietów. Każde powtórzenie w ciągu 6 godzin podwaja karę, maksymalnie do 60 minut. Ulubione nigdy nie są ograniczane.</string>
     <string name="fwplus_flood_guard_enabled">Włącz ochronę przed floodem</string>

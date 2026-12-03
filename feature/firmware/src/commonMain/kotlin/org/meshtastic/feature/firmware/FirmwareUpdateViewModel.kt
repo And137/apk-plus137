@@ -62,7 +62,10 @@ import org.meshtastic.core.model.MyNodeInfo
 import org.meshtastic.core.model.firmwareVersionMatches
 import org.meshtastic.core.model.fwPlusBaseEnv
 import org.meshtastic.core.model.fwPlusFallbackHardware
+import org.meshtastic.core.model.fwPlusHasBleUdpVariant
+import org.meshtastic.core.model.fwPlusVariantEnv
 import org.meshtastic.core.model.fwPlusVersionOf
+import org.meshtastic.core.model.isFwPlusBleUdpBridgeBuild
 import org.meshtastic.core.model.util.anonymize
 import org.meshtastic.core.model.withFwPlusVariantTarget
 import org.meshtastic.core.repository.DeviceHardwareRepository
@@ -302,6 +305,21 @@ class FirmwareUpdateViewModel(
     /** Set once the user picks a release type; until then a FW+ node starts on the FW+ releases. */
     private var releaseTypeChosen = false
 
+    /**
+     * FW+ releases for a board built twice (standard and with the Bluetooth -> UDP bridge): which build the update
+     * installs, null when there is no choice (another board or release type).
+     */
+    private val _fwPlusVariant = MutableStateFlow<FwPlusVariantChoice?>(null)
+    val fwPlusVariant: StateFlow<FwPlusVariantChoice?> = _fwPlusVariant.asStateFlow()
+
+    /** The build the user picked; until then the update keeps the node's own build. */
+    private var chosenBridgeVariant: Boolean? = null
+
+    fun setFwPlusBridgeVariant(bridge: Boolean) {
+        chosenBridgeVariant = bridge
+        checkForUpdates()
+    }
+
     fun setReleaseType(type: FirmwareReleaseType) {
         releaseTypeChosen = true
         _selectedReleaseType.value = type
@@ -358,11 +376,12 @@ class FirmwareUpdateViewModel(
                     enterRecoveryModeOrError()
                     return@launch
                 }
-                val deviceHardware = getDeviceHardware(ourNode) ?: return@launch
-                _deviceHardware.value = deviceHardware
-                _currentFirmwareVersion.value = ourNode.firmwareVersion
                 _isFwPlusNode.value = fwPlusVersionOf(ourNode.firmwareVersion) != null
                 if (!releaseTypeChosen && _isFwPlusNode.value) _selectedReleaseType.value = FirmwareReleaseType.FWPLUS
+                val deviceHardware =
+                    getDeviceHardware(ourNode)?.let { withChosenFwPlusVariant(it, ourNode.pioEnv) } ?: return@launch
+                _deviceHardware.value = deviceHardware
+                _currentFirmwareVersion.value = ourNode.firmwareVersion
                 // Best-effort, once per check — not per release-flow emission below. A failed fetch, or one
                 // carrying no images at all, leaves the cache/seed untouched, so this never regresses the
                 // maintenance gate.
@@ -1553,12 +1572,34 @@ class FirmwareUpdateViewModel(
         }
     }
 
+    /**
+     * FW+ releases ship some nRF52 boards in two builds; points [hardware] at the one to install (the user's pick, else
+     * the node's own build) and publishes the choice for the screen.
+     */
+    private fun withChosenFwPlusVariant(hardware: DeviceHardware, pioEnv: String?): DeviceHardware {
+        if (_selectedReleaseType.value != FirmwareReleaseType.FWPLUS || !fwPlusHasBleUdpVariant(pioEnv)) {
+            _fwPlusVariant.value = null
+            return hardware
+        }
+        val nodeHasBridge = isFwPlusBleUdpBridgeBuild(pioEnv)
+        val bridge = chosenBridgeVariant ?: nodeHasBridge
+        _fwPlusVariant.value = FwPlusVariantChoice(bridge = bridge, nodeHasBridge = nodeHasBridge)
+        return hardware.copy(platformioTarget = fwPlusVariantEnv(pioEnv, bridge) ?: hardware.platformioTarget)
+    }
+
     private fun clearDeviceMetadata() {
+        _fwPlusVariant.value = null
         _selectedRelease.value = null
         _deviceHardware.value = null
         _currentFirmwareVersion.value = null
     }
 }
+
+/**
+ * The FW+ build an update installs on a board released twice: [bridge] = the "_bleudp" build with the Bluetooth -> UDP
+ * bridge for a RecoveryGateway; [nodeHasBridge] = the build the node runs now.
+ */
+data class FwPlusVariantChoice(val bridge: Boolean, val nodeHasBridge: Boolean)
 
 private sealed interface LocalFirmwareResolution {
     data class Resolved(val uri: CommonUri, val fileName: String, val temporaryArtifact: FirmwareArtifact? = null) :

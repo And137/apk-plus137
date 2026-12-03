@@ -51,6 +51,20 @@ fun fwPlusBaseEnv(pioEnv: String?): String? = pioEnv?.removeSuffix(BLE_UDP_SUFFI
 fun DeviceHardware.withFwPlusVariantTarget(pioEnv: String?): DeviceHardware =
     if (pioEnv != null && isFwPlusBleUdpBridgeBuild(pioEnv)) copy(platformioTarget = pioEnv) else this
 
+/** Boards (PlatformIO envs) that FW+ releases ship in two builds: standard and with the Bluetooth -> UDP bridge. */
+private val FW_PLUS_BLE_UDP_BOARDS =
+    setOf("nrf52_promicro_diy_tcxo", "rak4631", "seeed_xiao_nrf52840_kit", "rak_killer_v2")
+
+/** True when FW+ releases have both a standard and a "_bleudp" build for the board of [pioEnv] (either variant). */
+fun fwPlusHasBleUdpVariant(pioEnv: String?): Boolean = fwPlusBaseEnv(pioEnv) in FW_PLUS_BLE_UDP_BOARDS
+
+/**
+ * The PlatformIO env of the FW+ build to install on the board of [pioEnv]: its "_bleudp" build when [bridge] is true,
+ * the standard build otherwise ("rak4631_bleudp", false -> "rak4631"); null without an env.
+ */
+fun fwPlusVariantEnv(pioEnv: String?, bridge: Boolean): String? =
+    fwPlusBaseEnv(pioEnv)?.let { if (bridge) it + BLE_UDP_SUFFIX else it }
+
 /** The FW+ version ("1371") inside a firmware-plus137 firmware version string, or null for any other firmware. */
 fun fwPlusVersionOf(firmwareVersion: String?): Int? =
     firmwareVersion?.let { FW_PLUS_FIRMWARE_VERSION.matchEntire(it) }?.groupValues?.get(1)?.toIntOrNull()
