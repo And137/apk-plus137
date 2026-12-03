@@ -72,8 +72,12 @@ private val ButtonCorner = 8.dp
 /** The margin around and between the strip's buttons. */
 private val StripGap = 4.dp
 
-/** Room for the LED and name above the home indicator, if the corner radius alone would leave less. */
-private val StripLabelHeight = 24.dp
+/**
+ * Room for the LED and name above the home indicator, if the corner radius alone would leave less. On a screen with
+ * square corners and no home indicator (iPad with a Home button) this alone sets the strip: Android's 30dp button plus
+ * the strip's margin.
+ */
+private val StripLabelHeight = 34.dp
 
 /**
  * apk-plus137 multi-node cards on iOS: three equal buttons, one per card, as on Android. A card without a connection is
