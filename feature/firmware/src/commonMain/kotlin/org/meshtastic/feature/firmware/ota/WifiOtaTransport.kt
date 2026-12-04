@@ -25,6 +25,7 @@ import io.ktor.network.sockets.openReadChannel
 import io.ktor.network.sockets.openWriteChannel
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.ByteWriteChannel
+import io.ktor.utils.io.readAvailable
 import io.ktor.utils.io.readLine
 import io.ktor.utils.io.writeFully
 import io.ktor.utils.io.writeStringUtf8
@@ -154,16 +155,49 @@ class WifiOtaTransport(private val deviceIpAddress: String, private val port: In
 
             Logger.i { "WiFi OTA: Firmware streaming complete ($sentBytes bytes)" }
 
-            // Wait for final verification response (loop until OK or Error)
-            var finalHandshakeComplete = false
-            while (!finalHandshakeComplete) {
-                val finalResponse = readResponse(VERIFICATION_TIMEOUT_MS)
-                when (val parsed = OtaResponse.parse(finalResponse)) {
-                    is OtaResponse.Ok -> finalHandshakeComplete = true
+            awaitFinalResponse()
+        }
+    }
 
-                    is OtaResponse.Ack -> {}
+    /**
+     * Waits for the device's verdict on the streamed image (OK or an error), skipping the late ACKs queued ahead of it.
+     *
+     * apk-plus137: the device ACKs every chunk and nothing reads those during the stream, so a 2 MB image leaves some
+     * 2,700 ACK lines in front of the verdict. Read one line at a time that took over 90 s on iOS (about 35 ms per line)
+     * while the screen sat on "Updating"; read in blocks it takes a moment, here and on Android.
+     */
+    private suspend fun awaitFinalResponse() {
+        val rc = readChannel ?: throw OtaProtocolException.ConnectionFailed("Not connected")
+        val buffer = ByteArray(DRAIN_BUFFER_SIZE)
+        val pending = StringBuilder()
+        var lateAcks = 0
+        while (true) {
+            // The timeout is per read: the verdict only has to come within it after the last data seen.
+            val read =
+                try {
+                    withTimeout(VERIFICATION_TIMEOUT_MS) { rc.readAvailable(buffer, 0, buffer.size) }
+                } catch (e: TimeoutCancellationException) {
+                    throw OtaProtocolException.ConnectionFailed(
+                        "Timed out waiting for OTA response after ${VERIFICATION_TIMEOUT_MS}ms",
+                        e,
+                    )
+                }
+            if (read < 0) throw OtaProtocolException.ConnectionFailed("Connection closed")
+            pending.append(buffer.decodeToString(0, read))
+            while (true) {
+                val end = pending.indexOf("\n")
+                if (end < 0) break
+                val line = pending.substring(0, end).trim()
+                pending.deleteRange(0, end + 1)
+                if (line.isEmpty()) continue
+                when (val parsed = OtaResponse.parse(line)) {
+                    is OtaResponse.Ok -> {
+                        Logger.i { "WiFi OTA: Device verified the image ($lateAcks late ACKs skipped)" }
+                        return
+                    }
 
-                    // Ignore late ACKs
+                    is OtaResponse.Ack -> lateAcks++
+
                     is OtaResponse.Error -> {
                         if (parsed.message.contains("Hash Mismatch", ignoreCase = true)) {
                             throw OtaProtocolException.VerificationFailed("Firmware hash mismatch after transfer")
@@ -171,8 +205,7 @@ class WifiOtaTransport(private val deviceIpAddress: String, private val port: In
                         throw OtaProtocolException.TransferFailed("Verification failed: ${parsed.message}")
                     }
 
-                    else ->
-                        throw OtaProtocolException.TransferFailed("Expected OK after transfer, got: $finalResponse")
+                    else -> throw OtaProtocolException.TransferFailed("Expected OK after transfer, got: $line")
                 }
             }
         }
@@ -221,5 +254,6 @@ class WifiOtaTransport(private val deviceIpAddress: String, private val port: In
         private const val ERASING_TIMEOUT_MS = 60_000L
         private const val VERIFICATION_TIMEOUT_MS = 10_000L
         private const val WRITE_DELAY_MS = 10L // Shorter than BLE
+        private const val DRAIN_BUFFER_SIZE = 8192
     }
 }

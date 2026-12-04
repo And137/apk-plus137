@@ -65,12 +65,13 @@ internal suspend fun scanForBleDevice(
 ): BleDevice? {
     repeat(retryCount) { attempt ->
         Logger.d { "$tag: Scan attempt ${attempt + 1}/$retryCount" }
-        val foundDevices = mutableSetOf<String>()
+        val foundDevices = mutableMapOf<String, BleDevice>()
         val device =
             scanner
                 .scan(timeout = scanTimeout, serviceUuid = serviceUuid)
                 .onEach { d ->
-                    if (foundDevices.add(d.address)) {
+                    if (d.address !in foundDevices) {
+                        foundDevices[d.address] = d
                         Logger.d { "$tag: Scan found candidate device (name=${d.name})" }
                     }
                 }
@@ -79,11 +80,29 @@ internal suspend fun scanForBleDevice(
             Logger.i { "$tag: Found target device" }
             return device
         }
+        soleCandidateWithoutMac(foundDevices.values)?.let { sole ->
+            Logger.i { "$tag: Using the only device in update mode (name=${sole.name}); this platform hides MACs" }
+            return sole
+        }
         Logger.w { "$tag: Target not in ${foundDevices.size} devices found" }
         if (attempt < retryCount - 1) delay(retryDelay)
     }
     return null
 }
+
+/**
+ * apk-plus137: the device to update when its address cannot be matched, or null.
+ *
+ * The predicates find a device in update mode by its MAC (the node's own, or MAC + 1 after the reboot). iOS shows apps
+ * no MACs, only a CoreBluetooth identifier per peripheral, and the node in update mode is a new peripheral with a new
+ * identifier, so the match can never succeed there. When the addresses are not MACs and exactly one device advertises
+ * the update service, that is the node the app just sent into update mode. With two or more, none is taken: the wrong
+ * one could be someone else's node. Android's addresses are MACs, so it never gets here.
+ */
+private fun soleCandidateWithoutMac(found: Collection<BleDevice>): BleDevice? =
+    found.singleOrNull()?.takeIf { !MAC_ADDRESS.matches(it.address) }
+
+private val MAC_ADDRESS = Regex("^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$")
 
 /**
  * Receives a single element from this channel within [timeout], translating a [withTimeout] timeout into the
