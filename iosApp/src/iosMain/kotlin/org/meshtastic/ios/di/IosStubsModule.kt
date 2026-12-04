@@ -16,6 +16,7 @@
  */
 package org.meshtastic.ios.di
 
+import io.ktor.client.HttpClient
 import org.koin.core.annotation.Module
 import org.koin.core.annotation.Single
 import org.meshtastic.core.ble.BluetoothRepository
@@ -35,27 +36,27 @@ import org.meshtastic.core.repository.ReverseGeocoder
 import org.meshtastic.core.repository.SecurityKeyBackupStore
 import org.meshtastic.core.repository.TakCertificateStore
 import org.meshtastic.core.service.DeviceAddressChangeHook
+import org.meshtastic.core.service.IosMeshLocationManager
 import org.meshtastic.core.service.LocalNetworkAccess
 import org.meshtastic.feature.discovery.export.DiscoveryExporter
 import org.meshtastic.feature.firmware.FirmwareFileHandler
 import org.meshtastic.feature.firmware.FirmwareUsbManager
+import org.meshtastic.feature.firmware.IosFirmwareFileHandler
 import org.meshtastic.feature.map.hud.CameraPoseProvider
 import org.meshtastic.feature.map.hud.PhonePressureProvider
 import org.meshtastic.feature.node.compass.CompassHeadingProvider
-import org.meshtastic.core.service.IosMeshLocationManager
 import org.meshtastic.ios.platform.IosFileService
 import org.meshtastic.ios.platform.IosLocationRepository
 import org.meshtastic.ios.platform.IosLocationService
-import org.meshtastic.ios.platform.IosPhoneLocationProvider
-import org.meshtastic.ios.platform.IosReverseGeocoder
 import org.meshtastic.ios.platform.IosLockdownPassphraseStore
 import org.meshtastic.ios.platform.IosNetworkMonitor
+import org.meshtastic.ios.platform.IosPhoneLocationProvider
+import org.meshtastic.ios.platform.IosReverseGeocoder
 import org.meshtastic.ios.platform.IosSecurityKeyBackupStore
 import org.meshtastic.ios.platform.IosServiceDiscovery
 import org.meshtastic.ios.stub.IosBluetoothRepository
 import org.meshtastic.ios.stub.IosDeviceAddressChangeHook
 import org.meshtastic.ios.stub.IosDiscoveryExporter
-import org.meshtastic.ios.stub.IosFirmwareFileHandler
 import org.meshtastic.ios.stub.IosFirmwareUsbManager
 import org.meshtastic.ios.stub.IosLocalNetworkAccess
 import org.meshtastic.ios.stub.IosTakCertificateStore
@@ -122,5 +123,5 @@ class IosStubsModule {
 
     @Single fun firmwareUsbManager(): FirmwareUsbManager = IosFirmwareUsbManager()
 
-    @Single fun firmwareFileHandler(): FirmwareFileHandler = IosFirmwareFileHandler()
+    @Single fun firmwareFileHandler(client: HttpClient): FirmwareFileHandler = IosFirmwareFileHandler(client)
 }

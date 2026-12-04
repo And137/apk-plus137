@@ -55,6 +55,9 @@ kotlin {
             implementation(libs.usb.serial.android)
         }
 
+        // apk-plus137: IosFirmwareFileHandler keeps its files and reads zips with okio (no java.io / java.util.zip).
+        iosMain.dependencies { implementation(libs.okio) }
+
         // performUsbUpdate resolves compose-resources strings, whose desktop implementation needs
         // the skiko-awt runtime to read the system theme.
         jvmTest.dependencies {

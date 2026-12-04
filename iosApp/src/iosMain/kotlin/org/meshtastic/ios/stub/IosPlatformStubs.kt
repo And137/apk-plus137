@@ -18,7 +18,6 @@
 
 package org.meshtastic.ios.stub
 
-import co.touchlab.kermit.Logger
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,8 +26,6 @@ import kotlinx.coroutines.flow.flowOf
 import org.meshtastic.core.ble.BleDevice
 import org.meshtastic.core.ble.BluetoothRepository
 import org.meshtastic.core.ble.BluetoothState
-import org.meshtastic.core.common.util.CommonUri
-import org.meshtastic.core.model.DeviceHardware
 import org.meshtastic.core.repository.GeocodedPlace
 import org.meshtastic.core.repository.Location
 import org.meshtastic.core.repository.LocationService
@@ -40,8 +37,6 @@ import org.meshtastic.core.service.LocalNetworkAccess
 import org.meshtastic.feature.discovery.export.DiscoveryExportData
 import org.meshtastic.feature.discovery.export.DiscoveryExporter
 import org.meshtastic.feature.discovery.export.ExportResult
-import org.meshtastic.feature.firmware.FirmwareArtifact
-import org.meshtastic.feature.firmware.FirmwareFileHandler
 import org.meshtastic.feature.firmware.FirmwareUsbManager
 
 /*
@@ -49,10 +44,6 @@ import org.meshtastic.feature.firmware.FirmwareUsbManager
  * kept in the iOS shell so the upstream modules stay untouched while the port is experimental; each moves to the
  * owning module's iosMain once it has a real implementation.
  */
-
-private const val TAG = "IosStub"
-
-private fun notOnIosYet(what: String) = Logger.w(tag = TAG) { "$what is not implemented on iOS yet" }
 
 // region Bluetooth / network
 
@@ -119,57 +110,6 @@ class IosFirmwareUsbManager : FirmwareUsbManager {
     override suspend fun unblockCdcPort(excluding: Set<String>, waitMillis: Long, holdMillis: Long): Boolean = false
 
     override suspend fun ensureSerialPermission(waitMillis: Long): Boolean = false
-}
-
-/** Firmware download and flashing over BLE/Wi-Fi come later; until then every operation reports nothing done. */
-class IosFirmwareFileHandler : FirmwareFileHandler {
-    override fun cleanupAllTemporaryFiles() = Unit
-
-    override suspend fun deleteFile(file: FirmwareArtifact) = Unit
-
-    override suspend fun checkUrlExists(url: String): Boolean = false
-
-    override suspend fun fetchText(url: String): String? = null
-
-    override suspend fun downloadFile(url: String, fileName: String, onProgress: (Float) -> Unit): FirmwareArtifact? {
-        notOnIosYet("Firmware download")
-        return null
-    }
-
-    override suspend fun getFileSize(file: FirmwareArtifact): Long = 0L
-
-    override suspend fun readBytes(artifact: FirmwareArtifact): ByteArray = ByteArray(0)
-
-    override suspend fun importFromUri(uri: CommonUri): FirmwareArtifact? = null
-
-    override suspend fun getDisplayName(uri: CommonUri): String? = null
-
-    override suspend fun copyToUri(source: FirmwareArtifact, destinationUri: CommonUri): Long = 0L
-
-    override suspend fun isRemovableDestination(destinationUri: CommonUri): Boolean = false
-
-    override suspend fun readSiblingText(treeUri: CommonUri, fileName: String): String? = null
-
-    override suspend fun createDocumentInTree(treeUri: CommonUri, fileName: String, mimeType: String): CommonUri? =
-        null
-
-    override suspend fun isDestinationReadable(destinationUri: CommonUri): Boolean = false
-
-    override suspend fun extractFirmware(
-        uri: CommonUri,
-        hardware: DeviceHardware,
-        fileExtension: String,
-        preferredFilename: String?,
-    ): FirmwareArtifact? = null
-
-    override suspend fun extractFirmwareFromZip(
-        zipFile: FirmwareArtifact,
-        hardware: DeviceHardware,
-        fileExtension: String,
-        preferredFilename: String?,
-    ): FirmwareArtifact? = null
-
-    override suspend fun extractZipEntries(artifact: FirmwareArtifact): Map<String, ByteArray> = emptyMap()
 }
 
 // endregion
