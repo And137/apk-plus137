@@ -194,6 +194,8 @@ class FakeCommandSender :
         failCommandIfConfigured()
     }
 
+    override fun broadcastNodeInfo(): Boolean = true
+
     override suspend fun requestTraceroute(requestId: Int, destNum: Int) {
         failCommandIfConfigured()
     }

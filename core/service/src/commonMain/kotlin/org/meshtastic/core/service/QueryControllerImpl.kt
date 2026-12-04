@@ -64,6 +64,8 @@ internal class QueryControllerImpl(
         }
     }
 
+    override fun broadcastNodeInfo(): Boolean = commandSender.broadcastNodeInfo()
+
     override suspend fun requestTraceroute(requestId: Int, destNum: Int) {
         commandSender.requestTraceroute(requestId, destNum)
     }

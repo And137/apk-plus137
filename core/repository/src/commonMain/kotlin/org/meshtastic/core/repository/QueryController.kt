@@ -37,6 +37,9 @@ interface QueryController {
     /** Requests detailed user info from a remote node. A [requestId] of 0 lets the sender assign one. */
     suspend fun requestUserInfo(destNum: Int, requestId: Int = 0)
 
+    /** apk-plus137: asks the connected node to broadcast its NodeInfo now; false when the radio queue rejects it. */
+    fun broadcastNodeInfo(): Boolean
+
     /** Initiates a traceroute request to a remote node. */
     suspend fun requestTraceroute(requestId: Int, destNum: Int)
 

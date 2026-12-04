@@ -44,6 +44,8 @@ internal fun handleNodeAction(
 
         is NodeDetailAction.RefreshMetadata -> viewModel.refreshMetadata(action.nodeNum, action.longName)
 
+        is NodeDetailAction.BroadcastNodeInfo -> viewModel.broadcastNodeInfo()
+
         is NodeDetailAction.HandleNodeMenuAction -> {
             when (val menuAction = action.action) {
                 is NodeMenuAction.DirectMessage -> {

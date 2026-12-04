@@ -226,6 +226,30 @@ class NodeDetailViewModelTest {
     }
 
     @Test
+    fun `broadcastNodeInfo sends once per firmware cooldown`() = runTest(testDispatcher) {
+        every { queryController.broadcastNodeInfo() } returns true
+
+        viewModel.broadcastNodeInfo()
+        viewModel.broadcastNodeInfo()
+
+        verify(exactly(1)) { queryController.broadcastNodeInfo() }
+        assertEquals(emptyList(), snackbarManager.messages)
+    }
+
+    @Test
+    fun `broadcastNodeInfo reports a rejected request and allows a retry`() = runTest(testDispatcher) {
+        every { queryController.broadcastNodeInfo() } returns false
+
+        viewModel.broadcastNodeInfo()
+        runCurrent()
+        viewModel.broadcastNodeInfo()
+        runCurrent()
+
+        verify(exactly(2)) { queryController.broadcastNodeInfo() }
+        assertEquals(2, snackbarManager.messages.size)
+    }
+
+    @Test
     fun `openRemoteAdmin surfaces queue rejection and releases the in-flight guard`() = runTest(testDispatcher) {
         everySuspend { ensureRemoteAdminSession(1234) } throws PacketQueueRejectedException("Metadata request")
 

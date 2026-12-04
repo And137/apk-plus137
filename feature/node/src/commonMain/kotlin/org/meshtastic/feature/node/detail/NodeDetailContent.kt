@@ -141,6 +141,7 @@ fun NodeDetailList(
                 hasConversation = uiState.hasConversation,
                 airQualityHistory = uiState.metricsState.airQualityMetrics,
                 trackedInLiveUpdate = trackedInLiveUpdate,
+                nodeInfoBroadcastAt = uiState.nodeInfoBroadcastAt,
             )
         }
         val fwPlusStats = uiState.metricsState.localStatsExtended.firstOrNull()

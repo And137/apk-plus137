@@ -55,6 +55,7 @@ import org.meshtastic.proto.Constants
 import org.meshtastic.proto.Data
 import org.meshtastic.proto.DeviceMetrics
 import org.meshtastic.proto.EnvironmentMetrics
+import org.meshtastic.proto.Heartbeat
 import org.meshtastic.proto.HostMetrics
 import org.meshtastic.proto.LocalConfig
 import org.meshtastic.proto.LocalStats
@@ -360,6 +361,15 @@ class CommandSenderImpl(
         )
     }
 
+    // Heartbeat nonce 1 is the firmware's NodeInfo-ping trigger; keepalives start at 2 and never send it.
+    override fun broadcastNodeInfo(): Boolean = packetHandler.trySendToRadio(
+        ToRadio.Builder()
+            .also { wb ->
+                wb.heartbeat = Heartbeat.Builder().also { hb -> hb.nonce = NODE_INFO_PING_NONCE }.build()
+            }
+            .build(),
+    )
+
     override suspend fun requestTraceroute(requestId: Int, destNum: Int) {
         val effectiveRequestId = requestId.nonZeroRequestId()
         enqueueOrThrow(
@@ -653,6 +663,7 @@ class CommandSenderImpl(
             .also { adminRequestRegistry.register(it.id) }
 
     companion object {
+        private const val NODE_INFO_PING_NONCE = 1
         private const val PACKET_ID_MASK = 0xffffffffL
         private const val PACKET_ID_SHIFT_BITS = 32
 

@@ -45,6 +45,9 @@ internal const val COOL_DOWN_TIME_MS = 30000L
 internal const val TRACEROUTE_COOL_DOWN_TIME_MS = 10000L
 internal const val REQUEST_NEIGHBORS_COOL_DOWN_TIME_MS = 180000L // 3 minutes
 
+// apk-plus137: the firmware sends at most one NodeInfo broadcast on request per minute.
+internal const val NODE_INFO_BROADCAST_COOL_DOWN_TIME_MS = 60000L
+
 @Composable
 @NonRestartableComposable
 fun CooldownIconButton(

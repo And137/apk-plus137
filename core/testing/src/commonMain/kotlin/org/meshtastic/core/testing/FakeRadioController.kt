@@ -454,6 +454,15 @@ class FakeRadioController :
 
     override suspend fun requestTelemetry(requestId: Int, destNum: Int, typeValue: Int) {}
 
+    /** Number of [broadcastNodeInfo] calls. */
+    var nodeInfoBroadcasts: Int = 0
+        private set
+
+    override fun broadcastNodeInfo(): Boolean {
+        nodeInfoBroadcasts++
+        return true
+    }
+
     override suspend fun requestNeighborInfo(requestId: Int, destNum: Int) {
         neighborInfoRequests += requestId to destNum
         requestNeighborInfoFailure?.let { throw it }

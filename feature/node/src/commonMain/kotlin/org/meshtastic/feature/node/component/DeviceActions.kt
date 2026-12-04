@@ -32,10 +32,16 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedIconToggleButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.common.util.MeasurementSystem
 import org.meshtastic.core.model.Node
@@ -43,6 +49,8 @@ import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.actions
 import org.meshtastic.core.resources.direct_message
 import org.meshtastic.core.resources.favorite
+import org.meshtastic.core.resources.fwplus_broadcast_node_info
+import org.meshtastic.core.resources.fwplus_broadcast_node_info_sent
 import org.meshtastic.core.resources.ignore
 import org.meshtastic.core.resources.live_update_track_in
 import org.meshtastic.core.resources.mute_notifications
@@ -50,6 +58,7 @@ import org.meshtastic.core.resources.remove
 import org.meshtastic.core.resources.share_contact
 import org.meshtastic.core.ui.component.ListItem
 import org.meshtastic.core.ui.component.SwitchListItem
+import org.meshtastic.core.ui.icon.CellTower
 import org.meshtastic.core.ui.icon.Delete
 import org.meshtastic.core.ui.icon.Favorite
 import org.meshtastic.core.ui.icon.MeshtasticIcons
@@ -64,6 +73,7 @@ import org.meshtastic.feature.node.model.LogsType
 import org.meshtastic.feature.node.model.NodeDetailAction
 import org.meshtastic.feature.node.model.showsDirectMessageAction
 import org.meshtastic.proto.Telemetry
+import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun DeviceActions(
@@ -80,10 +90,18 @@ fun DeviceActions(
     hasConversation: Boolean = false,
     airQualityHistory: List<Telemetry> = emptyList(),
     trackedInLiveUpdate: Boolean? = null,
+    nodeInfoBroadcastAt: Long? = null,
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SectionCard(title = Res.string.actions) {
             PrimaryActionsRow(node = node, isLocal = isLocal, hasConversation = hasConversation, onAction = onAction)
+
+            if (isLocal) {
+                BroadcastNodeInfoButton(
+                    broadcastAt = nodeInfoBroadcastAt,
+                    onClick = { onAction(NodeDetailAction.BroadcastNodeInfo) },
+                )
+            }
 
             if (!isLocal) {
                 SectionDivider(Modifier.padding(vertical = 8.dp))
@@ -167,6 +185,38 @@ private fun PrimaryActionsRow(
                 )
             }
         }
+    }
+}
+
+/**
+ * apk-plus137: asks the own node to broadcast its NodeInfo now. While the firmware's one-per-minute limit runs the
+ * button is off and counts down.
+ */
+@Composable
+private fun BroadcastNodeInfoButton(broadcastAt: Long?, onClick: () -> Unit) {
+    var secondsLeft by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(broadcastAt) {
+        val endTime = (broadcastAt ?: 0L) + NODE_INFO_BROADCAST_COOL_DOWN_TIME_MS
+        do {
+            secondsLeft = cooldownSecondsLeft(endTime)
+            if (secondsLeft > 0) delay(1.seconds)
+        } while (secondsLeft > 0)
+    }
+    OutlinedButton(
+        onClick = onClick,
+        enabled = secondsLeft == 0L,
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp).fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+    ) {
+        Icon(MeshtasticIcons.CellTower, contentDescription = null)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            if (secondsLeft > 0) {
+                stringResource(Res.string.fwplus_broadcast_node_info_sent, secondsLeft.toInt())
+            } else {
+                stringResource(Res.string.fwplus_broadcast_node_info)
+            },
+        )
     }
 }
 

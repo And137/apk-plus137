@@ -37,6 +37,9 @@ sealed interface NodeDetailAction {
 
     data object ShareContact : NodeDetailAction
 
+    /** apk-plus137: ask the connected (own) node to broadcast its NodeInfo to the mesh now. */
+    data object BroadcastNodeInfo : NodeDetailAction
+
     /** Open the real-size 3D model of the node's hardware. */
     data class OpenDeviceModel(val deviceHardware: DeviceHardware) : NodeDetailAction
 

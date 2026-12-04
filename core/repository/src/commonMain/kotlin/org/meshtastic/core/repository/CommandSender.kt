@@ -145,6 +145,12 @@ interface CommandSender {
     /** Requests user info from a specific node, or throws if the outbound queue rejects it. */
     suspend fun requestUserInfo(destNum: Int, requestId: Int = 0)
 
+    /**
+     * apk-plus137: asks the connected node to broadcast its NodeInfo to the mesh now (firmware 2.7.23 and newer; the
+     * firmware sends at most one such broadcast per 60 s). Returns false when the radio queue rejects the request.
+     */
+    fun broadcastNodeInfo(): Boolean
+
     /** Requests a traceroute to a specific node, or throws if the outbound queue rejects it. */
     suspend fun requestTraceroute(requestId: Int, destNum: Int)
 

@@ -914,6 +914,9 @@
     <string name="fwplus_ble_udp_bridge">UDP over Bluetooth gateway</string>
     <string name="fwplus_ble_udp_bridge_summary">FW+ bleudp builds. A Bluetooth gateway (e.g. a RecoveryGateway with the BLE image) connects to this node and carries its mesh packets to UDP multicast and back, like UDP on an ESP32 node. From build 1379 a phone can stay connected next to the gateway. From build 13710 the gateway can also offer this node to the app over TCP; a phone connected over Bluetooth has priority. Saving restarts the node.</string>
     <string name="fwplus_broadcast_assist">FW+ Broadcast Assist</string>
+    <string name="fwplus_broadcast_node_info">Broadcast node info</string>
+    <string name="fwplus_broadcast_node_info_failed">The broadcast request could not be sent to the node.</string>
+    <string name="fwplus_broadcast_node_info_sent">Node info sent · again in %1$d s</string>
     <string name="fwplus_bt_power">Bluetooth TX power</string>
     <string name="fwplus_bt_power_summary">-12 to 9 dBm. Default is +9 dBm.</string>
     <string name="fwplus_chutil_limit">Non-polite ChUtil limit</string>

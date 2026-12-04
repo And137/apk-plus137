@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import org.jetbrains.compose.resources.StringResource
 import org.koin.core.annotation.KoinViewModel
+import org.meshtastic.core.common.util.nowMillis
 import org.meshtastic.core.domain.usecase.session.EnsureRemoteAdminSessionUseCase
 import org.meshtastic.core.domain.usecase.session.EnsureSessionResult
 import org.meshtastic.core.domain.usecase.session.ObserveRemoteAdminSessionStatusUseCase
@@ -53,11 +54,13 @@ import org.meshtastic.core.repository.QueryController
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.UiText
 import org.meshtastic.core.resources.connect_radio_for_remote_admin
+import org.meshtastic.core.resources.fwplus_broadcast_node_info_failed
 import org.meshtastic.core.resources.remote_admin_unreachable
 import org.meshtastic.core.resources.request_metadata
 import org.meshtastic.core.ui.util.SnackbarManager
 import org.meshtastic.core.ui.viewmodel.safeLaunch
 import org.meshtastic.core.ui.viewmodel.stateInWhileSubscribed
+import org.meshtastic.feature.node.component.NODE_INFO_BROADCAST_COOL_DOWN_TIME_MS
 import org.meshtastic.feature.node.component.NodeMenuAction
 import org.meshtastic.feature.node.domain.usecase.GetNodeDetailsUseCase
 import org.meshtastic.feature.node.metrics.EnvironmentMetricsState
@@ -99,6 +102,8 @@ data class NodeDetailUiState(
      * conversation instead of the thread the message action was kept visible for.
      */
     val existingContactKey: String? = null,
+    /** apk-plus137: when the own node was last asked to broadcast its NodeInfo, or null. */
+    val nodeInfoBroadcastAt: Long? = null,
 ) {
     /** True when a direct-message thread with this node already exists, keyed either legacy or PKI. */
     val hasConversation: Boolean
@@ -133,6 +138,8 @@ class NodeDetailViewModel(
             .distinctUntilChanged()
 
     private val isEnsuringSession = MutableStateFlow(false)
+
+    private val nodeInfoBroadcastAt = MutableStateFlow<Long?>(null)
 
     private val sessionStatusFlow = activeNodeId.flatMapLatest { nodeId ->
         if (nodeId == null) flowOf(SessionStatus.NoSession) else observeRemoteAdminSessionStatus(nodeId)
@@ -169,11 +176,13 @@ class NodeDetailViewModel(
                         sessionStatusFlow,
                         isEnsuringSession,
                         existingContactKeyFlow(nodeId),
-                    ) { base, sessionStatus, ensuring, existingContactKey ->
+                        nodeInfoBroadcastAt,
+                    ) { base, sessionStatus, ensuring, existingContactKey, broadcastAt ->
                         base.copy(
                             sessionStatus = sessionStatus,
                             isEnsuringSession = ensuring,
                             existingContactKey = existingContactKey,
+                            nodeInfoBroadcastAt = broadcastAt,
                         )
                     }
                 }
@@ -224,6 +233,24 @@ class NodeDetailViewModel(
                 }
 
             else -> {}
+        }
+    }
+
+    /**
+     * apk-plus137: asks the own node to broadcast its NodeInfo now. The firmware sends at most one per
+     * [NODE_INFO_BROADCAST_COOL_DOWN_TIME_MS], so a request inside that window is not sent.
+     */
+    fun broadcastNodeInfo() {
+        val last = nodeInfoBroadcastAt.value
+        if (last != null && nowMillis - last < NODE_INFO_BROADCAST_COOL_DOWN_TIME_MS) return
+        if (queryController.broadcastNodeInfo()) {
+            nodeInfoBroadcastAt.value = nowMillis
+        } else {
+            safeLaunch(tag = "broadcastNodeInfo") {
+                snackbarManager.showSnackbar(
+                    resolveUiText(UiText.Resource(Res.string.fwplus_broadcast_node_info_failed)),
+                )
+            }
         }
     }
 
