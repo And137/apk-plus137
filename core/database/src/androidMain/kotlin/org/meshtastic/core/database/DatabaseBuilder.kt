@@ -25,6 +25,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import co.touchlab.kermit.Logger
 import okio.FileSystem
 import okio.Path
 import okio.Path.Companion.toPath
@@ -37,8 +38,9 @@ import org.meshtastic.core.database.MeshtasticDatabase.Companion.configureCommon
  * for every platform in [MeshtasticDatabase.configureCommon].
  */
 actual fun getDatabaseBuilder(dbName: String): RoomDatabase.Builder<MeshtasticDatabase> {
-    // apk-plus137: a multi-node card (slot 2+) keeps its node databases in its own folder.
-    val dbFile = SlotContext.databaseFile(ContextServices.app, dbName)
+    // apk-plus137: node databases are shared by all multi-node cards; only the "no device" one is per card.
+    val dbFile = CardDatabases.fileFor(dbName)
+    CardDatabases.opened(dbName)
     return Room.databaseBuilder<MeshtasticDatabase>(
         name = dbFile.absolutePath,
         factory = { MeshtasticDatabaseConstructor.initialize() },
@@ -53,24 +55,19 @@ actual fun getInMemoryDatabaseBuilder(): RoomDatabase.Builder<MeshtasticDatabase
         .configureCommon()
         .setDriver(BusyTimeoutSQLiteDriver(BundledSQLiteDriver()))
 
-/** Returns the Android directory where database files are stored. */
-actual fun getDatabaseDirectory(): Path {
-    val app = ContextServices.app
-    return SlotContext.databaseFile(app, "dummy.db").parentFile!!.absolutePath.toPath()
-}
+/** Returns the Android directory where node database files are stored (shared by the multi-node cards). */
+actual fun getDatabaseDirectory(): Path = CardDatabases.sharedDir().absolutePath.toPath()
 
 /** Returns the Android path of the main database file for [dbName]. */
-actual fun getDatabaseFile(dbName: String): Path =
-    SlotContext.databaseFile(ContextServices.app, dbName).absolutePath.toPath()
+actual fun getDatabaseFile(dbName: String): Path = CardDatabases.fileFor(dbName).absolutePath.toPath()
 
-/** Deletes the Android database using the platform-specific deleteDatabase helper. */
+/** Deletes the Android database and its sidecars by path; never a node database another card has open. */
 actual fun deleteDatabase(dbName: String) {
-    if (SlotContext.isMainSlot) {
-        ContextServices.app.deleteDatabase(dbName)
-    } else {
-        // deleteDatabase() only knows the app's databases folder; a card's files are removed by path.
-        SQLiteDatabase.deleteDatabase(SlotContext.databaseFile(ContextServices.app, dbName))
+    if (CardDatabases.isOpenInAnotherCard(dbName)) {
+        Logger.w { "Card ${SlotContext.slot}: not deleting a node database another card has open" }
+        return
     }
+    SQLiteDatabase.deleteDatabase(CardDatabases.fileFor(dbName))
 }
 
 /** Returns the system FileSystem for Android. */

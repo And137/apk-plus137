@@ -31,10 +31,11 @@ object DatabaseConstants {
     // eviction in DatabaseManager.enforceCacheLimit() silently deletes a device's local chat history once
     // it falls out of the cache. 5 gives more headroom while still bounding on-disk growth; MAX_CACHE_LIMIT
     // remains the escape hatch for users who need more (github.com/meshtastic/Meshtastic-Android/issues/6186).
-    // apk-plus137: 10 by default and up to 20, per multi-node card: FW+ users rotate between many nodes.
+    // apk-plus137: 10 by default and up to 30: FW+ users rotate between many nodes, and on iOS the node cards share
+    // one database folder, so one cache holds every card's nodes.
     const val DEFAULT_CACHE_LIMIT: Int = 10
     const val MIN_CACHE_LIMIT: Int = 1
-    const val MAX_CACHE_LIMIT: Int = 20
+    const val MAX_CACHE_LIMIT: Int = 30
 
     const val LEGACY_DB_CLEANED_KEY: String = "legacy_db_cleaned"
 

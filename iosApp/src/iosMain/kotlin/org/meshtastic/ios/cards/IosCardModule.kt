@@ -92,7 +92,8 @@ internal fun cardModule(slot: Int): Module = module {
     single<DatabaseDataStore> {
         createDatabaseDataStoreIn(dir, "db-manager-prefs", get<DataStoreScope>()).asDatabaseDataStore()
     }
-    single { IosCardDatabaseManager(dir, get(), get()) } binds
+    // Node databases in the folder all cards share (card 1's), so a node keeps its history in any card.
+    single { IosCardDatabaseManager(slot, cardDir = dir, sharedDir = cardDataDirectory(1), get(), get()) } binds
         arrayOf(DatabaseManager::class, DatabaseProvider::class, SharedDatabaseManager::class)
 
     single<MeshDataStore> { prefsStoreIn(root, "mesh", get<DataStoreScope>()).asMeshDataStore() }
