@@ -16,4 +16,6 @@
  */
 package org.meshtastic.core.common
 
-actual val isMainAppInstance: Boolean = true
+/** iOS cards share one process: the card on screen (where the shared code asking this runs) decides. */
+actual val isMainAppInstance: Boolean
+    get() = IosCardRegistry.activeSlot() == 1

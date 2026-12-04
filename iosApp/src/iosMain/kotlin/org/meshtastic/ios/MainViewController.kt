@@ -54,6 +54,7 @@ import org.meshtastic.core.navigation.rememberMultiBackstack
 import org.meshtastic.core.repository.UiPrefs
 import org.meshtastic.core.ui.component.LocalBottomBarExtra
 import org.meshtastic.core.ui.component.LocalBottomBarExtraFillsBottomInset
+import org.meshtastic.core.ui.component.LocalCompactTopBar
 import org.meshtastic.core.ui.component.MeshtasticAppShell
 import org.meshtastic.core.ui.component.MeshtasticNavDisplay
 import org.meshtastic.core.ui.component.MeshtasticNavigationSuite
@@ -67,6 +68,7 @@ import org.meshtastic.ios.map.ProvideIosMaps
 import org.meshtastic.ios.navigation.iosNavGraph
 import org.meshtastic.ios.platform.IosBackgroundRefresh
 import org.meshtastic.ios.platform.IosLinkJournal
+import org.meshtastic.ios.platform.ProvideRaisedTextToolbar
 import platform.UIKit.UIViewController
 
 private const val MEMORY_CACHE_MAX_BYTES = 64L * 1024L * 1024L // 64 MiB
@@ -128,8 +130,9 @@ private fun IosCardsRoot() {
                     LocalViewModelStoreOwner provides card.viewModelStoreOwner,
                     LocalBottomBarExtra provides { modifier, vertical -> IosCardButtons(modifier, vertical) },
                     LocalBottomBarExtraFillsBottomInset provides true,
+                    LocalCompactTopBar provides true,
                 ) {
-                    MeshPlusApp(koinInject())
+                    ProvideRaisedTextToolbar { MeshPlusApp(koinInject()) }
                 }
             }
         }

@@ -16,7 +16,11 @@
  */
 package org.meshtastic.core.common
 
+// iOS cards share one process, so the card host publishes each card's device with its slot
+// (IosCardRegistry.publishDevice) instead of this slot-less call.
 @Suppress("UNUSED_PARAMETER")
 actual fun publishCardDevice(address: String?) = Unit
 
-actual fun cardHoldingDevice(address: String): Int? = null
+/** Asked by the Connections screen, which runs in the card on screen. */
+actual fun cardHoldingDevice(address: String): Int? =
+    IosCardRegistry.cardHolding(address, exceptSlot = IosCardRegistry.activeSlot())

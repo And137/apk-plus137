@@ -70,9 +70,15 @@ object IosLinkJournal {
         Logger.addLogWriter(
             object : LogWriter() {
                 override fun log(severity: Severity, message: String, tag: String, throwable: Throwable?) {
-                    if (severity < Severity.Info || "IosLinkJournal" in message || !LINK_PATTERN.containsMatchIn(message)) {
-                        return
-                    }
+                    if ("IosLinkJournal" in message || message.endsWith("Received response: ACK")) return
+                    // Firmware updates log each protocol step at debug; everything else from Info up.
+                    val wanted =
+                        if (FIRMWARE_PATTERN.containsMatchIn(message)) {
+                            severity >= Severity.Debug
+                        } else {
+                            severity >= Severity.Info && LINK_PATTERN.containsMatchIn(message)
+                        }
+                    if (!wanted) return
                     val error = throwable?.let { " ($it)" }.orEmpty()
                     append(linkLogPath, LINK_LOG_MAX_BYTES, "${severity.name.first()} $message$error")
                 }
@@ -96,6 +102,7 @@ object IosLinkJournal {
 
     private const val LINK_LOG_NAME = "link-log.txt"
     private const val LINK_LOG_MAX_BYTES = 1024L * 1024L
+    private val FIRMWARE_PATTERN = Regex("OTA|DFU|Dfu|[Ff]irmware")
     private val LINK_PATTERN =
         Regex("Tcp|TCP|onConnectionChanged|transport|Socket|socket|Disconnect|liveness|Liveness|EOF|Connecting to|BLE")
 }

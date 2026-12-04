@@ -24,11 +24,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -43,23 +41,34 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.flow.flowOf
-import platform.Foundation.NSNumber
-import platform.Foundation.NSSelectorFromString
-import platform.Foundation.valueForKey
-import platform.UIKit.UIScreen
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.fwplus_slot_card
 import org.meshtastic.core.resources.fwplus_slot_close
+import kotlin.math.PI
+import kotlin.math.atan2
+import kotlin.math.sqrt
+import platform.Foundation.NSNumber
+import platform.Foundation.NSSelectorFromString
+import platform.Foundation.valueForKey
+import platform.UIKit.UIScreen
 
 // The same look as Android's SlotBar.kt (androidApp), which cannot be shared from there.
 private val ConnectedColor = Color(0xFF4CAF50)
@@ -73,11 +82,10 @@ private val ButtonCorner = 8.dp
 private val StripGap = 4.dp
 
 /**
- * Room for the LED and name above the home indicator, if the corner radius alone would leave less. On a screen with
- * square corners and no home indicator (iPad with a Home button) this alone sets the strip: Android's 30dp button plus
- * the strip's margin.
+ * The strip's height: the same as the tab icon row above it (48dp), so the two read as one bar. On an iPhone the tab
+ * row then reaches a little into the screen's rounded corners, which it may.
  */
-private val StripLabelHeight = 34.dp
+private val StripHeight = 48.dp
 
 /**
  * apk-plus137 multi-node cards on iOS: three equal buttons, one per card, as on Android. A card without a connection is
@@ -88,21 +96,22 @@ private val StripLabelHeight = 34.dp
 @Composable
 fun IosCardButtons(modifier: Modifier = Modifier, vertical: Boolean = false) {
     val openCards by IosCardHost.openCards.collectAsState()
+    val haptics = LocalHapticFeedback.current
     val activeSlot by IosCardHost.activeSlot.collectAsState()
 
     // Phone: the buttons fill the strip at the very bottom of the screen, under the home indicator (the bar leaves that
-    // inset to them, see LocalBottomBarExtraFillsBottomInset). The strip starts where the screen's rounded corners
-    // start, and the outer buttons round their outer bottom corner along the screen's.
-    val bottomInset = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
+    // inset to them, see LocalBottomBarExtraFillsBottomInset), and the outer buttons round their outer bottom corner
+    // along the screen's.
     val cornerRadius = remember { screenCornerRadius() }
-    val stripHeight = maxOf(cornerRadius, bottomInset + StripLabelHeight)
+    val stripHeight = StripHeight
 
     val buttons: @Composable (Modifier) -> Unit = { buttonModifier ->
         for (slot in 1..IosCardHost.MAX_CARDS) {
             val card = openCards[slot]
             val status by remember(card) { card?.status ?: flowOf(null) }.collectAsState(initial = null)
             val current = slot == activeSlot
-            val closable = current && slot != 1
+            // Any card can be closed; the last one open only disconnects its node (see IosCardHost.close).
+            val closable = current
             val state = status?.state
             CardButton(
                 label =
@@ -112,7 +121,16 @@ fun IosCardButtons(modifier: Modifier = Modifier, vertical: Boolean = false) {
                 current = current,
                 onClick = { if (!current) IosCardHost.show(slot) },
                 onLongClickLabel = if (closable) stringResource(Res.string.fwplus_slot_close) else null,
-                onLongClick = if (closable) ({ IosCardHost.close(slot) }) else null,
+                onLongClick =
+                if (closable) {
+                    {
+                        // Felt the moment the press counts, so a press iOS's home gesture swallowed is told apart.
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        IosCardHost.close(slot)
+                    }
+                } else {
+                    null
+                },
                 vertical = vertical,
                 shape = if (vertical) RoundedCornerShape(ButtonCorner) else stripShape(slot, cornerRadius),
                 modifier = buttonModifier.height(if (vertical) RailButtonHeight else stripHeight - StripGap),
@@ -134,17 +152,64 @@ fun IosCardButtons(modifier: Modifier = Modifier, vertical: Boolean = false) {
 }
 
 /**
- * The shape of card [slot]'s button in the bottom strip: card 1 and the last card round their outer bottom corner
- * along the screen's corner (less the strip's margin, so the two curves stay parallel); the rest are plain.
+ * The shape of card [slot]'s button in the bottom strip: card 1 and the last card follow the screen's rounded corner
+ * with their outer side ([ScreenCornerShape]); the rest are plain.
  */
-private fun stripShape(slot: Int, screenCorner: Dp): RoundedCornerShape {
-    val outer = (screenCorner - StripGap).coerceAtLeast(ButtonCorner)
-    return when (slot) {
-        1 -> RoundedCornerShape(ButtonCorner, ButtonCorner, ButtonCorner, outer)
-        IosCardHost.MAX_CARDS -> RoundedCornerShape(ButtonCorner, ButtonCorner, outer, ButtonCorner)
+private fun stripShape(slot: Int, screenCorner: Dp): Shape {
+    val outer = screenCorner - StripGap
+    return when {
+        outer <= ButtonCorner -> RoundedCornerShape(ButtonCorner)
+        slot == 1 -> ScreenCornerShape(outer, mirrored = false)
+        slot == IosCardHost.MAX_CARDS -> ScreenCornerShape(outer, mirrored = true)
         else -> RoundedCornerShape(ButtonCorner)
     }
 }
+
+/**
+ * A button whose outer bottom corner is an arc of [radius]: the screen's corner radius less the strip's margin, so the
+ * arc runs parallel to the screen's edge. The screen's corner is taller than the strip, so the arc can reach above the
+ * button: its left side is then all curve, cut where it meets the top. A [RoundedCornerShape] cannot do that (it
+ * shrinks corners that do not fit), and a smaller radius left the corner sticking out past the screen's curve. The other
+ * corners get the usual small rounding. [mirrored] puts the arc on the right (the last card).
+ */
+private class ScreenCornerShape(private val radius: Dp, private val mirrored: Boolean) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val w = size.width
+        val h = size.height
+        val r = with(density) { radius.toPx() }.coerceAtLeast(h / 2)
+        val c = with(density) { ButtonCorner.toPx() }.coerceAtMost(h / 2)
+        // The arc's circle, centred r in from the outer side and r up from the bottom (above the button if r > h).
+        val cx = r
+        val cy = h - r
+        // Where the circle crosses the line y = c (just under the top corner).
+        val dy = c - cy
+        val xAtTop = cx - sqrt(maxOf(r * r - dy * dy, 0f))
+        val topAngle = atan2(dy, xAtTop - cx) * RADIANS_TO_DEGREES
+        // Built for the arc on the left; mirrored, every x is flipped and the arc's angles with it.
+        fun x(value: Float) = if (mirrored) w - value else value
+        fun angle(value: Float) = if (mirrored) 180f - value else value
+        val path =
+            Path().apply {
+                moveTo(x(xAtTop), c)
+                quadraticTo(x(xAtTop), 0f, x(xAtTop + c), 0f)
+                lineTo(x(w - c), 0f)
+                quadraticTo(x(w), 0f, x(w), c)
+                lineTo(x(w), h - c)
+                quadraticTo(x(w), h, x(w - c), h)
+                lineTo(x(cx), h)
+                arcTo(
+                    rect = Rect(center = Offset(x(cx), cy), radius = r),
+                    startAngleDegrees = angle(90f),
+                    sweepAngleDegrees = if (mirrored) -(topAngle - 90f) else topAngle - 90f,
+                    forceMoveTo = false,
+                )
+                close()
+            }
+        return Outline.Generic(path)
+    }
+}
+
+private const val RADIANS_TO_DEGREES = 180f / PI.toFloat()
 
 /**
  * The radius of the screen's rounded corners, in points (= dp in Compose on iOS); 0 on a screen with square corners.

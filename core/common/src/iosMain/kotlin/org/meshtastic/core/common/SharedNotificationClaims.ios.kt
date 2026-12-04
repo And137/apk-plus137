@@ -16,4 +16,4 @@
  */
 package org.meshtastic.core.common
 
-actual suspend fun claimSharedNotification(key: String): Boolean = true
+actual suspend fun claimSharedNotification(key: String): Boolean = IosCardRegistry.claim(key)

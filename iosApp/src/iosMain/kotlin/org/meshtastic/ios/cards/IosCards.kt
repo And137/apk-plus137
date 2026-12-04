@@ -35,15 +35,21 @@ import kotlinx.coroutines.launch
 import org.koin.core.Koin
 import org.koin.core.KoinApplication
 import org.koin.plugin.module.dsl.koinApplication
+import org.meshtastic.core.common.IosCardRegistry
 import org.meshtastic.core.common.util.ioDispatcher
 import org.meshtastic.core.database.DatabaseManager
+import org.meshtastic.core.database.IosOpenCardDatabases
 import org.meshtastic.core.datastore.di.DataStoreScope
 import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.repository.MeshNotificationManager
+import org.meshtastic.core.repository.MeshPrefs
 import org.meshtastic.core.repository.NodeRepository
+import org.meshtastic.core.repository.RadioController
+import org.meshtastic.core.repository.RadioPrefs
 import org.meshtastic.core.repository.ServiceRepository
 import org.meshtastic.core.service.MeshLogCleanup
 import org.meshtastic.core.service.MeshServiceOrchestrator
+import org.meshtastic.feature.connections.NO_DEVICE_SELECTED
 import org.meshtastic.ios.di.IosKoinApp
 import org.meshtastic.ios.platform.IosAppLifecycle
 import org.meshtastic.ios.platform.IosLinkJournal
@@ -94,6 +100,15 @@ class IosCard internal constructor(val slot: Int) {
         koin.get<MeshServiceOrchestrator>().start()
         // No WorkManager on iOS, so the hourly mesh log cleanup runs as long as the card.
         scope.launch(ioDispatcher) { koin.get<MeshLogCleanup>().runHourly() }
+        // Which node this card holds, so another card is not opened on it (they would fight over its one connection).
+        scope.launch { koin.get<MeshPrefs>().deviceAddress.collect { IosCardRegistry.publishDevice(slot, it) } }
+    }
+
+    /** Disconnects the card's node and forgets it, as "Disconnect" on the Connections screen does. */
+    internal suspend fun disconnect() {
+        IosLinkJournal.log("card $slot: disconnecting its node")
+        koin.get<RadioPrefs>().setDevName(null)
+        koin.get<RadioController>().setDeviceAddress(NO_DEVICE_SELECTED)
     }
 
     /** Disconnects the node, clears the card's notifications and releases its files, so the card can open again. */
@@ -104,11 +119,13 @@ class IosCard internal constructor(val slot: Int) {
         koin.get<MeshServiceOrchestrator>().stop()
         lifecycle.uninstall()
         scope.cancel()
+        IosCardRegistry.publishDevice(slot, null)
         koin.get<MeshNotificationManager>().clearNotifications()
         // The orchestrator says goodbye to the node on a detached coroutine (~150 ms); let it finish first.
         delay(CLOSE_DRAIN_MS)
         runCatching { koin.get<DatabaseManager>().close() }
             .onFailure { Logger.w(it) { "Card $slot: closing its databases failed" } }
+        IosOpenCardDatabases.clear(slot)
         // Cancelling the stores' scope releases their files: a store opened again on the same file would throw while
         // the old one is still active.
         koin.get<DataStoreScope>().cancel()
@@ -128,7 +145,11 @@ class IosCard internal constructor(val slot: Int) {
 object IosCardHost {
     const val MAX_CARDS = 3
 
-    private const val OPEN_CARDS_KEY = "apkplus137.openCards"
+    /** Cards 2 and 3 open last time (from before card 1 could close; card 1 was then always open). */
+    private const val OLD_OPEN_CARDS_KEY = "apkplus137.openCards"
+
+    /** Every card open last time, card 1 included. */
+    private const val OPEN_CARDS_KEY = "apkplus137.openCardsAll"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val cards = mutableMapOf<Int, IosCard>()
@@ -148,12 +169,15 @@ object IosCardHost {
 
     private var started = false
 
-    /** Opens card 1 and the cards that were open last time. Safe to call more than once. */
+    /** Opens the cards that were open last time (card 1 if none). Safe to call more than once. */
     fun startUp() {
         if (started) return
         started = true
-        openCard(1)
-        restoredSlots().forEach(::openCard)
+        // The shared code's card questions (isMainAppInstance, cardHoldingDevice) are about the card on screen.
+        IosCardRegistry.activeSlot = { _activeSlot.value }
+        val slots = restoredSlots().ifEmpty { listOf(1) }
+        slots.forEach(::openCard)
+        _activeSlot.value = slots.first()
     }
 
     fun card(slot: Int): IosCard? = cards[slot]
@@ -174,12 +198,20 @@ object IosCardHost {
         _activeSlot.value = slot
     }
 
-    /** Closes card [slot] (2 or 3) and shows card 1. */
+    /**
+     * Closes card [slot] and shows another open card. The app needs one card, so the last open card is not closed:
+     * its node is disconnected instead (as "Disconnect" on the Connections screen does), leaving an empty card.
+     */
     fun close(slot: Int) {
-        if (slot == 1) return
+        IosLinkJournal.log("close of card $slot requested (open: ${slot in cards}, closing: ${slot in closing})")
+        val open = cards[slot] ?: return
+        if (cards.size == 1) {
+            scope.launch { open.disconnect() }
+            return
+        }
         val card = cards.remove(slot) ?: return
         publish()
-        if (_activeSlot.value == slot) _activeSlot.value = 1
+        if (_activeSlot.value == slot) _activeSlot.value = cards.keys.min()
         val job = scope.launch { card.close() }
         closing[slot] = job
         job.invokeOnCompletion { scope.launch { closing.remove(slot) } }
@@ -195,14 +227,13 @@ object IosCardHost {
 
     private fun publish() {
         _openCards.value = cards.toMap()
-        val extra = cards.keys.filter { it != 1 }.sorted().joinToString(",")
-        NSUserDefaults.standardUserDefaults.setObject(extra, forKey = OPEN_CARDS_KEY)
+        NSUserDefaults.standardUserDefaults.setObject(cards.keys.sorted().joinToString(","), forKey = OPEN_CARDS_KEY)
     }
 
-    private fun restoredSlots(): List<Int> =
-        NSUserDefaults.standardUserDefaults.stringForKey(OPEN_CARDS_KEY)
-            ?.split(',')
-            ?.mapNotNull { it.trim().toIntOrNull() }
-            ?.filter { it in 2..MAX_CARDS }
+    private fun restoredSlots(): List<Int> {
+        val defaults = NSUserDefaults.standardUserDefaults
+        val saved = defaults.stringForKey(OPEN_CARDS_KEY) ?: defaults.stringForKey(OLD_OPEN_CARDS_KEY)?.let { "1,$it" }
+        return saved?.split(',')?.mapNotNull { it.trim().toIntOrNull() }?.filter { it in 1..MAX_CARDS }?.distinct()?.sorted()
             .orEmpty()
+    }
 }
