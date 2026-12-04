@@ -21,10 +21,14 @@ import android.app.ActivityOptions
 import android.content.Context
 import android.content.Intent
 
-/** apk-plus137: [MainActivity] of multi-node card 2, declared in the manifest in process `:slot2` with its own task. */
+/**
+ * apk-plus137: [MainActivity] of multi-node card 2, declared in the manifest in process `:slot2`, in the app's task.
+ */
 class MainActivitySlot2 : MainActivity()
 
-/** apk-plus137: [MainActivity] of multi-node card 3, declared in the manifest in process `:slot3` with its own task. */
+/**
+ * apk-plus137: [MainActivity] of multi-node card 3, declared in the manifest in process `:slot3`, in the app's task.
+ */
 class MainActivitySlot3 : MainActivity()
 
 /** The activity class of card [slot]. */
@@ -35,16 +39,17 @@ fun activityClassForSlot(slot: Int): Class<out Activity> = when (slot) {
     else -> MainActivity::class.java
 }
 
-/** Brings card [slot] to the front, starting its process if it is not running yet, without a transition animation. */
+/**
+ * Brings card [slot] to the front of the app's single task, starting its process if it is not running yet. All cards
+ * share one task (one window), so this reorders activities inside it, with no transition.
+ */
 fun Context.openSlot(slot: Int) {
+    val flags =
+        Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
+            Intent.FLAG_ACTIVITY_NO_ANIMATION or
+            if (this is Activity) 0 else Intent.FLAG_ACTIVITY_NEW_TASK
     startActivity(
-        Intent(this, activityClassForSlot(slot))
-            .addFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK or
-                    Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
-                    Intent.FLAG_ACTIVITY_NO_ANIMATION,
-            ),
-        // Cards are separate tasks; empty enter/exit animations make the system skip the task-switch slide too.
+        Intent(this, activityClassForSlot(slot)).addFlags(flags),
         ActivityOptions.makeCustomAnimation(this, 0, 0).toBundle(),
     )
 }

@@ -17,7 +17,6 @@
 package org.meshtastic.app.slots
 
 import android.app.Activity
-import android.os.Build
 import android.os.Process
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -171,21 +170,15 @@ private fun SlotButton(
 }
 
 /**
- * Ends this card (2+): stops its service, which disconnects its node, removes it from the bar and from recents, and
+ * Ends this card (2+): stops its service, which disconnects its node, removes it from the bar and from the window, and
  * ends the process so no second copy of the app stays in memory.
  */
 private suspend fun closeThisCard(activity: Activity?, registry: SlotRegistry) {
     if (activity == null || SlotContext.isMainSlot) return
     activity.stopService(MeshService.createIntent(activity))
     registry.clear()
-    // Card 1 comes to the front first, without animation, so closing this task shows no slide either.
+    // Card 1 comes to the front of the shared task first, then only this card's screen ends (not the whole task).
     activity.openSlot(1)
-    activity.finishAndRemoveTask()
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-        activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, 0, 0)
-    } else {
-        @Suppress("DEPRECATION")
-        activity.overridePendingTransition(0, 0)
-    }
+    activity.finish()
     Process.killProcess(Process.myPid())
 }

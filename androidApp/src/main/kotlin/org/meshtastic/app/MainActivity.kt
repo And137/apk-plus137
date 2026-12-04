@@ -25,6 +25,7 @@ import android.net.Uri
 import android.nfc.NdefMessage
 import android.nfc.NfcAdapter
 import android.os.Bundle
+import androidx.activity.addCallback
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
@@ -144,6 +145,11 @@ open class MainActivity : AppCompatActivity() {
         }
         launchOptions.skipDeepLinkConfirmation =
             automationLaunch && intent.getBooleanExtra(EXTRA_SKIP_CONNECT_CONFIRM, false)
+
+        // apk-plus137 multi-node cards share one task in any order: back on a card's top screen hides the app, as on a
+        // task root, instead of finishing this card and uncovering another. Added before the content, so in-app
+        // navigation handlers registered later still take back first.
+        onBackPressedDispatcher.addCallback(this) { moveTaskToBack(true) }
 
         // Transparent bars, cutout mode ALWAYS and no contrast scrim, which Play's edge-to-edge checks expect.
         WindowCompat.enableEdgeToEdge(window)
