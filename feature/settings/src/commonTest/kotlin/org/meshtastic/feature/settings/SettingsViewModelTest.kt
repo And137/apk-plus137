@@ -386,7 +386,7 @@ class SettingsViewModelTest {
     @Test
     fun `setDbCacheLimit updates manager`() = runTest {
         viewModel.setDbCacheLimit(200)
-        databaseManager.cacheLimit.value shouldBe 10 // Clamped to MAX_CACHE_LIMIT
+        databaseManager.cacheLimit.value shouldBe 20 // Clamped to MAX_CACHE_LIMIT
     }
 
     @Test

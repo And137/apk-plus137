@@ -61,6 +61,7 @@ import org.meshtastic.app.slots.SlotState
 import org.meshtastic.core.common.ContextServices
 import org.meshtastic.core.common.SlotContext
 import org.meshtastic.core.common.log.RoomPoolTimeoutLog
+import org.meshtastic.core.common.publishCardDevice
 import org.meshtastic.core.database.DatabaseManager
 import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.repository.MeshPrefs
@@ -282,7 +283,10 @@ open class MeshUtilApplication :
                 )
             }
                 .distinctUntilChanged()
-                .collect { (name, address, state) -> slotRegistry.publish(name, address, state) }
+                .collect { (name, address, state) ->
+                    slotRegistry.publish(name, address, state)
+                    publishCardDevice(address)
+                }
         }
     }
 

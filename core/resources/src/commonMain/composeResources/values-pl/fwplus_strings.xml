@@ -84,4 +84,5 @@
     <string name="fwplus_clean_unheard_not_supported">Podłączony firmware nie podaje, które węzły słyszał na bieżących ustawieniach LoRa.</string>
     <string name="fwplus_slot_card">Node %1$d</string>
     <string name="fwplus_slot_close">Zamknij tę kartę</string>
+    <string name="fwplus_slot_node_in_other_card">Ten węzeł jest już otwarty w karcie %1$d. Przełącz się na tę kartę albo najpierw ją zamknij.</string>
 </resources>

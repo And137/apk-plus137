@@ -1085,6 +1085,7 @@
     <string name="fwplus_show_remembered_devices_count">Show out of range (%1$d)</string>
     <string name="fwplus_slot_card">Node %1$d</string>
     <string name="fwplus_slot_close">Close this card</string>
+    <string name="fwplus_slot_node_in_other_card">This node is already open in card %1$d. Switch to that card, or close it first.</string>
     <string name="fwplus_sniffer">FW+ Sniffer</string>
     <string name="fwplus_sniffer_by_port">By packet type</string>
     <string name="fwplus_sniffer_by_sender">By sender</string>

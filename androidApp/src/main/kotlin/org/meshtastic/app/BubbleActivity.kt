@@ -51,7 +51,7 @@ import org.meshtastic.feature.messaging.MessageViewModel
  * vanished when you asked for node details would look like a crash. Only back — which for a bubble means "collapse me"
  * — finishes on its own.
  */
-class BubbleActivity : AppCompatActivity() {
+open class BubbleActivity : AppCompatActivity() {
 
     private val model: UIViewModel by viewModel()
     private val messageViewModel: MessageViewModel by viewModel()
@@ -111,3 +111,9 @@ class BubbleActivity : AppCompatActivity() {
         finish()
     }
 }
+
+/** apk-plus137: [BubbleActivity] of multi-node card 2, in process `:slot2`, showing card 2's conversation. */
+class BubbleActivitySlot2 : BubbleActivity()
+
+/** apk-plus137: [BubbleActivity] of multi-node card 3, in process `:slot3`. */
+class BubbleActivitySlot3 : BubbleActivity()

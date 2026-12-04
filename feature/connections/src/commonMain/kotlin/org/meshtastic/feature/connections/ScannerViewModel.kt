@@ -46,6 +46,7 @@ import org.meshtastic.core.ble.BleScanner
 import org.meshtastic.core.ble.MeshtasticBleConstants
 import org.meshtastic.core.ble.MeshtasticBleDevice
 import org.meshtastic.core.ble.NordicDfu
+import org.meshtastic.core.common.cardHoldingDevice
 import org.meshtastic.core.common.isMainAppInstance
 import org.meshtastic.core.common.util.safeCatchingAll
 import org.meshtastic.core.datastore.FirmwareRecoveryDataSource
@@ -66,6 +67,7 @@ import org.meshtastic.core.repository.UiPrefs
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.bluetooth_scan_start_failed
 import org.meshtastic.core.resources.bluetooth_scan_too_frequent
+import org.meshtastic.core.resources.fwplus_slot_node_in_other_card
 import org.meshtastic.core.resources.getPluralStringSuspend
 import org.meshtastic.core.resources.getStringSuspend
 import org.meshtastic.core.ui.viewmodel.safeLaunch
@@ -799,6 +801,16 @@ open class ScannerViewModel(
      * @return `true` if the connection has been initiated; `false` if bonding/permission is pending.
      */
     fun onSelected(entry: DeviceListEntry): Boolean {
+        // apk-plus137 multi-node cards: a node already open in another card is not connected twice.
+        cardHoldingDevice(entry.fullAddress)?.let { card ->
+            safeLaunch(tag = "nodeInOtherCard") {
+                serviceRepository.setErrorMessage(
+                    text = getStringSuspend(Res.string.fwplus_slot_node_in_other_card, card),
+                    severity = Severity.Warn,
+                )
+            }
+            return false
+        }
         // Stop discovery the moment the user picks a device, before any connection setup runs. The connect
         // attempt (BLE GATT or TCP) contends with an active BLE scan for the same radio resources during the
         // handshake; cancelling here keeps the lifecycle ordered: scan → stop → connect.

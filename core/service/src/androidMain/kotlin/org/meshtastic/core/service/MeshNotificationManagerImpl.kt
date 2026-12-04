@@ -191,7 +191,8 @@ class MeshNotificationManagerImpl(
         /**
          * Fully-qualified name of the bubble host, as a string to avoid a module dependency back onto `:androidApp`.
          */
-        private const val BUBBLE_ACTIVITY_CLASS = "org.meshtastic.app.BubbleActivity"
+        private val BUBBLE_ACTIVITY_CLASS =
+            "org.meshtastic.app.BubbleActivity" + if (SlotContext.isMainSlot) "" else "Slot${SlotContext.slot}"
 
         /** Roughly a phone's lower half — enough conversation to reply in without covering what is underneath. */
         private const val BUBBLE_DESIRED_HEIGHT_DP = 600
@@ -526,8 +527,14 @@ class MeshNotificationManagerImpl(
         val title =
             snapshot.activeOperations.notificationTitleResource()?.let { getStringSuspend(it) }
                 ?: when (snapshot.state) {
+                    // apk-plus137: the connected node's name, so each card's notification says which node it is.
                     is ConnectionState.Connected ->
-                        getStringSuspend(Res.string.meshtastic_app_name) + ": " + getStringSuspend(Res.string.connected)
+                        (
+                            nodeRepository.value.ourNodeInfo.value?.user?.long_name?.takeIf { it.isNotBlank() }
+                                ?: getStringSuspend(Res.string.meshtastic_app_name)
+                            ) +
+                            ": " +
+                            getStringSuspend(Res.string.connected)
 
                     is ConnectionState.Disconnected -> getStringSuspend(Res.string.disconnected)
 
@@ -1035,8 +1042,7 @@ class MeshNotificationManagerImpl(
                 .setStyle(NotificationCompat.BigTextStyle().bigText(lines.joinToString("\n")))
                 .setShowWhen(false)
                 .setRequestPromotedOngoing(true)
-                // apk-plus137: notification actions are handled in card 1's process; cards 2+ show none for now.
-                .apply { if (SlotContext.isMainSlot) addAction(createStopLiveUpdateAction()) }
+                .addAction(createStopLiveUpdateAction())
         subText?.let { builder.setSubText(it) }
         chip?.let { builder.setShortCriticalText(it) }
         return builder.build()
@@ -1045,7 +1051,7 @@ class MeshNotificationManagerImpl(
     /** Named in full: the system's own Stop on this foreground-service notification disconnects the radio. */
     private suspend fun createStopLiveUpdateAction(): NotificationCompat.Action {
         val label = getStringSuspend(Res.string.live_update_stop_action)
-        val intent = Intent(LiveUpdateStopReceiver.ACTION_STOP, null, context, LiveUpdateStopReceiver::class.java)
+        val intent = Intent(LiveUpdateStopReceiver.ACTION_STOP, null, context, liveUpdateStopReceiverClass())
         val pendingIntent =
             PendingIntent.getBroadcast(
                 context,
@@ -1198,7 +1204,7 @@ class MeshNotificationManagerImpl(
                     .setIcon(bubbleIcon)
                     .build(),
             )
-            .apply { if (SlotContext.isMainSlot) setBubbleMetadata(createBubbleMetadata(contactKey, bubbleIcon)) }
+            .setBubbleMetadata(createBubbleMetadata(contactKey, bubbleIcon))
             .apply {
                 // Android Auto shows the large icon as the conversation image; a channel keeps the car's default.
                 if (!isBroadcast) {
@@ -1218,14 +1224,10 @@ class MeshNotificationManagerImpl(
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setWhen(lastMessage.receivedTime)
             .setShowWhen(true)
-            .apply {
-                // Reply, read and react run in card 1's process and would go out through card 1's node.
-                if (SlotContext.isMainSlot) {
-                    addAction(createReplyAction(contactKey))
-                    addAction(createMarkAsReadAction(contactKey))
-                    addAction(createReactionAction(contactKey = contactKey, packetId = lastMessage.packetId))
-                }
-            }
+            // apk-plus137: each card's actions go to its own copy of the action service, so they use its node.
+            .addAction(createReplyAction(contactKey))
+            .addAction(createMarkAsReadAction(contactKey))
+            .addAction(createReactionAction(contactKey = contactKey, packetId = lastMessage.packetId))
 
         return builder.build()
     }
@@ -1372,7 +1374,7 @@ class MeshNotificationManagerImpl(
             "$DEEP_LINK_BASE_URI/messages/$contactKey".toUri().buildUpon().apply {
                 packetId?.let { appendQueryParameter("packet", it.toString()) }
             }
-        return Intent(action, data.build(), context, ConversationActionService::class.java)
+        return Intent(action, data.build(), context, conversationActionServiceClass())
             .putExtra(ConversationActionService.EXTRA_CONTACT_KEY, contactKey)
     }
 

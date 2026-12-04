@@ -28,6 +28,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import org.meshtastic.core.common.SlotContext
 import org.meshtastic.core.common.util.nowMillis
 import org.meshtastic.core.common.util.safeCatching
 import org.meshtastic.core.di.CoroutineDispatchers
@@ -45,7 +46,7 @@ import org.meshtastic.core.repository.usecase.SendMessageUseCase
  * cancels the conversation, which is the only feedback the phone, a watch or a car gets. A failed reply cancels it so
  * the reply field never hangs; a failed thumbs-up has nothing pending and leaves the conversation in the tray.
  */
-class ConversationActionService :
+open class ConversationActionService :
     Service(),
     KoinComponent {
 
@@ -162,3 +163,18 @@ class ConversationActionService :
         const val KEY_TEXT_REPLY = "key_text_reply"
     }
 }
+
+/** apk-plus137: [ConversationActionService] of multi-node card 2, in process `:slot2`, so actions use card 2's node. */
+class ConversationActionServiceSlot2 : ConversationActionService()
+
+/** apk-plus137: [ConversationActionService] of multi-node card 3, in process `:slot3`. */
+class ConversationActionServiceSlot3 : ConversationActionService()
+
+/** The conversation action service of this process's card (apk-plus137). */
+@Suppress("MagicNumber") // card numbers
+internal fun conversationActionServiceClass(): Class<out ConversationActionService> =
+    when (SlotContext.slot) {
+        2 -> ConversationActionServiceSlot2::class.java
+        3 -> ConversationActionServiceSlot3::class.java
+        else -> ConversationActionService::class.java
+    }

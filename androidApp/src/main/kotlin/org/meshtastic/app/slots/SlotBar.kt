@@ -49,6 +49,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.app.openSlot
 import org.meshtastic.core.common.SlotContext
+import org.meshtastic.core.common.publishCardDevice
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.fwplus_slot_card
 import org.meshtastic.core.resources.fwplus_slot_close
@@ -78,10 +79,10 @@ fun SlotButtons(registry: SlotRegistry, modifier: Modifier = Modifier, vertical:
             val info = slots.firstOrNull { it.slot == slot }
             val current = slot == SlotContext.slot
             val closable = current && !SlotContext.isMainSlot
+            // Only a running, connected card shows its node; a closed card keeps its last state in the registry.
+            val nodeLabel = info?.nodeName?.takeIf { info.alive && info.state == SlotState.Connected }
             SlotButton(
-                label =
-                info?.nodeName?.takeIf { info.state == SlotState.Connected }
-                    ?: stringResource(Res.string.fwplus_slot_card, slot),
+                label = nodeLabel ?: stringResource(Res.string.fwplus_slot_card, slot),
                 led = if (info?.alive == true) info.state else null,
                 current = current,
                 onClick = { if (!current) context.openSlot(slot) },
@@ -177,6 +178,7 @@ private suspend fun closeThisCard(activity: Activity?, registry: SlotRegistry) {
     if (activity == null || SlotContext.isMainSlot) return
     activity.stopService(MeshService.createIntent(activity))
     registry.clear()
+    publishCardDevice(null)
     // Card 1 comes to the front of the shared task first, then only this card's screen ends (not the whole task).
     activity.openSlot(1)
     activity.finish()

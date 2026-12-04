@@ -22,6 +22,7 @@ import android.content.Intent
 import co.touchlab.kermit.Logger
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import org.meshtastic.core.common.SlotContext
 import org.meshtastic.core.repository.LiveUpdateMode
 import org.meshtastic.core.repository.LiveUpdatePrefs
 
@@ -29,7 +30,7 @@ import org.meshtastic.core.repository.LiveUpdatePrefs
  * The Stop action on a Live Update notification. Turning the mode off is all it takes: the service notification
  * re-renders as the plain connection state, and the radio stays connected.
  */
-class LiveUpdateStopReceiver :
+open class LiveUpdateStopReceiver :
     BroadcastReceiver(),
     KoinComponent {
 
@@ -47,3 +48,20 @@ class LiveUpdateStopReceiver :
         const val ACTION_STOP = "org.meshtastic.app.STOP_LIVE_UPDATE"
     }
 }
+
+/**
+ * apk-plus137: [LiveUpdateStopReceiver] of multi-node card 2, in process `:slot2`, so Stop disconnects card 2's node.
+ */
+class LiveUpdateStopReceiverSlot2 : LiveUpdateStopReceiver()
+
+/** apk-plus137: [LiveUpdateStopReceiver] of multi-node card 3, in process `:slot3`. */
+class LiveUpdateStopReceiverSlot3 : LiveUpdateStopReceiver()
+
+/** The Live Update Stop receiver of this process's card (apk-plus137). */
+@Suppress("MagicNumber") // card numbers
+internal fun liveUpdateStopReceiverClass(): Class<out LiveUpdateStopReceiver> =
+    when (SlotContext.slot) {
+        2 -> LiveUpdateStopReceiverSlot2::class.java
+        3 -> LiveUpdateStopReceiverSlot3::class.java
+        else -> LiveUpdateStopReceiver::class.java
+    }

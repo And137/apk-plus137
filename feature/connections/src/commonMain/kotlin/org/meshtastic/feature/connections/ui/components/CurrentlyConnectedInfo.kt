@@ -49,6 +49,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withTimeout
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.ble.BleConnectionState
+import org.meshtastic.core.common.util.MetricFormatter
 import org.meshtastic.core.model.Node
 import org.meshtastic.core.model.effectiveLongName
 import org.meshtastic.core.resources.Res
@@ -56,8 +57,9 @@ import org.meshtastic.core.resources.disconnect
 import org.meshtastic.core.resources.rssi
 import org.meshtastic.core.resources.unknown
 import org.meshtastic.core.ui.component.MaterialBatteryInfo
+import org.meshtastic.core.ui.component.MaterialSignalInfo
 import org.meshtastic.core.ui.component.NodeChip
-import org.meshtastic.core.ui.component.Rssi
+import org.meshtastic.core.ui.icon.Bluetooth
 import org.meshtastic.core.ui.icon.ChevronRight
 import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.theme.AppTheme
@@ -121,11 +123,14 @@ fun CurrentlyConnectedInfo(
         if (bleDevice == null) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             bleDevice.device.state.collectLatest { state ->
-                if (state != BleConnectionState.Connected) {
-                    if (rssi != null) rssi = null
-                    return@collectLatest
-                }
                 while (true) {
+                    // apk-plus137: the list's device object is not the one the transport connected, so its own state
+                    // can stay Disconnected for the whole link; isConnected also checks the active connection.
+                    if (state != BleConnectionState.Connected && !bleDevice.device.isConnected) {
+                        if (rssi != null) rssi = null
+                        delay(RSSI_DELAY.seconds)
+                        continue
+                    }
                     try {
                         val latestRssi = withTimeout(RSSI_TIMEOUT.seconds) { bleDevice.device.readRssi() }
                         if (latestRssi != rssi) rssi = latestRssi
@@ -148,9 +153,8 @@ fun CurrentlyConnectedInfo(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MaterialBatteryInfo(level = node.batteryLevel, voltage = node.voltage, unknownLabel = text.unknownLabel)
-            if (bleDevice != null) {
-                Rssi(rssi = rssi, label = text.rssiLabel)
-            }
+            // apk-plus137: the phone's Bluetooth signal to the node, as bars and dBm.
+            rssi?.let { BluetoothSignal(rssi = it) }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NodeChip(node = node, onClick = { onNavigateToNodeDetails(it.num) })
@@ -183,6 +187,28 @@ fun CurrentlyConnectedInfo(
 
         DisconnectButton(onClick = onClickDisconnect, label = text.disconnectLabel)
     }
+}
+
+/**
+ * apk-plus137: Bluetooth bars plus dBm, without resource lookups inside this animated subtree (see
+ * [CurrentlyConnectedText]); the bar thresholds match MaterialBluetoothSignalInfo.
+ */
+@Suppress("MagicNumber")
+@Composable
+private fun BluetoothSignal(rssi: Int) {
+    val bars =
+        when {
+            rssi > -60 -> 4
+            rssi > -70 -> 3
+            rssi > -80 -> 2
+            rssi > -90 -> 1
+            else -> 0
+        }
+    MaterialSignalInfo(
+        signalBars = bars,
+        signalStrengthValue = MetricFormatter.rssi(rssi),
+        typeIcon = MeshtasticIcons.Bluetooth,
+    )
 }
 
 @Composable
