@@ -20,8 +20,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -31,9 +33,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -50,6 +55,33 @@ private const val EVENT_ACCENT_ALPHA = 0.12f
 
 /** Height of the event brand rule under the app bar. A hairline: brand presence without stealing vertical space. */
 private val EVENT_BRAND_RULE_HEIGHT = 3.dp
+
+/**
+ * apk-plus137: true asks [MainAppBar] for a slimmer bar: [COMPACT_BAR_HEIGHT] (the iOS navigation bar's 44pt) instead
+ * of 64dp, starting [COMPACT_STATUS_TRIM] above the bottom of the status bar inset. iOS sets it: an iPhone's top inset
+ * (59pt with a Dynamic Island) includes a margin under the island, so the bar's content can start right under it. False
+ * keeps the stock bar.
+ */
+@Suppress("CompositionLocalAllowlist")
+val LocalCompactTopBar = staticCompositionLocalOf { false }
+
+/** apk-plus137: the height for a screen's own [TopAppBar], slimmer when [LocalCompactTopBar] asks for it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun compactTopBarHeight(): Dp =
+    if (LocalCompactTopBar.current) COMPACT_BAR_HEIGHT else TopAppBarDefaults.TopAppBarExpandedHeight
+
+/** apk-plus137: the window insets for a screen's own [TopAppBar], starting higher when [LocalCompactTopBar] asks. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun compactTopBarInsets(): WindowInsets {
+    if (!LocalCompactTopBar.current) return TopAppBarDefaults.windowInsets
+    val statusTop = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
+    return WindowInsets(top = (statusTop - COMPACT_STATUS_TRIM).coerceAtLeast(0.dp))
+}
+
+private val COMPACT_BAR_HEIGHT = 44.dp
+private val COMPACT_STATUS_TRIM = 15.dp
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -80,6 +112,9 @@ fun MainAppBar(
         }
     Column(modifier = modifier) {
         TopAppBar(
+            // apk-plus137: iOS asks for a slimmer bar that starts right under the Dynamic Island (LocalCompactTopBar).
+            expandedHeight = compactTopBarHeight(),
+            windowInsets = compactTopBarInsets(),
             colors = colors,
             title = {
                 Text(

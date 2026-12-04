@@ -112,6 +112,8 @@ import org.meshtastic.core.ui.component.MeshtasticDialog
 import org.meshtastic.core.ui.component.MeshtasticTextDialog
 import org.meshtastic.core.ui.component.NodeKeyStatusIcon
 import org.meshtastic.core.ui.component.SecurityIcon
+import org.meshtastic.core.ui.component.compactTopBarHeight
+import org.meshtastic.core.ui.component.compactTopBarInsets
 import org.meshtastic.core.ui.icon.ArrowBack
 import org.meshtastic.core.ui.icon.ArrowDownward
 import org.meshtastic.core.ui.icon.ChatBubbleOutline
@@ -345,6 +347,8 @@ sealed class MessageMenuAction {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActionModeTopBar(selectedCount: Int, onAction: (MessageMenuAction) -> Unit) = TopAppBar(
+    expandedHeight = compactTopBarHeight(),
+    windowInsets = compactTopBarInsets(),
     title = { Text(text = selectedCount.toString()) },
     navigationIcon = {
         IconButton(onClick = { onAction(MessageMenuAction.Dismiss) }) {
@@ -405,6 +409,8 @@ fun MessageTopBar(
     onNavigateToFilterSettings: () -> Unit = {},
     onSearchClick: () -> Unit = {},
 ) = TopAppBar(
+    expandedHeight = compactTopBarHeight(),
+    windowInsets = compactTopBarInsets(),
     title = {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -796,6 +802,8 @@ fun MessageSearchBar(
 ) {
     TopAppBar(
         modifier = modifier,
+        expandedHeight = compactTopBarHeight(),
+        windowInsets = compactTopBarInsets(),
         navigationIcon = {
             IconButton(onClick = onClose) {
                 Icon(
