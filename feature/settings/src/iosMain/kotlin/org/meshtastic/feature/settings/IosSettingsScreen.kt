@@ -32,9 +32,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.time.Instant.Companion.fromEpochMilliseconds
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.format
+import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.meshtastic.core.common.util.UnitsOverride
+import org.meshtastic.core.common.util.nowMillis
 import org.meshtastic.core.navigation.DiscoveryRoute
 import org.meshtastic.core.navigation.FirmwareRoute
 import org.meshtastic.core.navigation.Route
@@ -42,12 +48,15 @@ import org.meshtastic.core.navigation.SettingsRoute
 import org.meshtastic.core.navigation.WifiProvisionRoute
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.about
+import org.meshtastic.core.resources.app_notifications
 import org.meshtastic.core.resources.app_settings
 import org.meshtastic.core.resources.bottom_nav_settings
 import org.meshtastic.core.resources.device_links
 import org.meshtastic.core.resources.discovery_local_mesh
+import org.meshtastic.core.resources.export_configuration
 import org.meshtastic.core.resources.fr_HT
 import org.meshtastic.core.resources.help_and_documentation
+import org.meshtastic.core.resources.import_configuration
 import org.meshtastic.core.resources.info
 import org.meshtastic.core.resources.node_layout_section_title
 import org.meshtastic.core.resources.preferences_language
@@ -70,14 +79,16 @@ import org.meshtastic.core.ui.icon.Info
 import org.meshtastic.core.ui.icon.Language
 import org.meshtastic.core.ui.icon.List
 import org.meshtastic.core.ui.icon.MeshtasticIcons
+import org.meshtastic.core.ui.icon.Notifications
 import org.meshtastic.core.ui.icon.PermScanWifi
 import org.meshtastic.core.ui.icon.Wifi
+import org.meshtastic.core.ui.util.rememberOpenFileLauncher
+import org.meshtastic.core.ui.util.rememberSaveFileLauncher
 import org.meshtastic.feature.settings.component.AppVersionRows
 import org.meshtastic.feature.settings.component.CacheLimitPreference
 import org.meshtastic.feature.settings.component.ExpressiveSection
 import org.meshtastic.feature.settings.component.FullMessageTimestampsSetting
 import org.meshtastic.feature.settings.component.HomoglyphSetting
-import org.meshtastic.feature.settings.component.NotificationSection
 import org.meshtastic.feature.settings.component.RadioAdminAppBar
 import org.meshtastic.feature.settings.component.ThemePickerDialog
 import org.meshtastic.feature.settings.component.UnitsOption
@@ -86,24 +97,17 @@ import org.meshtastic.feature.settings.navigation.ConfigRoute
 import org.meshtastic.feature.settings.navigation.ModuleRoute
 import org.meshtastic.feature.settings.radio.RadioConfigItemList
 import org.meshtastic.feature.settings.radio.RadioConfigViewModel
+import org.meshtastic.feature.settings.radio.component.EditDeviceProfileDialog
 import org.meshtastic.feature.settings.radio.rememberDatabaseBackupActions
 import org.meshtastic.feature.settings.search.SettingsSearchBar
 import org.meshtastic.feature.settings.search.SettingsSearchViewModel
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.format
-import kotlinx.datetime.toLocalDateTime
-import org.meshtastic.core.common.util.nowMillis
-import org.meshtastic.core.resources.export_configuration
-import org.meshtastic.core.resources.import_configuration
-import org.meshtastic.core.ui.util.rememberOpenFileLauncher
-import org.meshtastic.core.ui.util.rememberSaveFileLauncher
-import org.meshtastic.feature.settings.radio.component.EditDeviceProfileDialog
 import org.meshtastic.feature.settings.util.deviceProfileExportFileName
 import org.meshtastic.proto.DeviceProfile
 import platform.Foundation.NSLocale
 import platform.Foundation.NSLocaleIdentifier
-import kotlin.time.Instant.Companion.fromEpochMilliseconds
+import platform.Foundation.NSURL
+import platform.UIKit.UIApplication
+import platform.UIKit.UIApplicationOpenNotificationSettingsURLString
 
 /**
  * iOS top-level settings screen, based on `DesktopSettingsScreen` (the Android `SettingsScreen` uses Activity and
@@ -334,18 +338,17 @@ fun IosSettingsScreen(
                     }
                 }
 
-                NotificationSection(
-                    messagesEnabled = settingsViewModel.messagesEnabled.collectAsStateWithLifecycle().value,
-                    onToggleMessages = { settingsViewModel.setMessagesEnabled(it) },
-                    nodeEventsEnabled = settingsViewModel.nodeEventsEnabled.collectAsStateWithLifecycle().value,
-                    onToggleNodeEvents = { settingsViewModel.setNodeEventsEnabled(it) },
-                    lowBatteryEnabled = settingsViewModel.lowBatteryEnabled.collectAsStateWithLifecycle().value,
-                    onToggleLowBattery = { settingsViewModel.setLowBatteryEnabled(it) },
-                    reactionsEnabled = settingsViewModel.reactionsEnabled.collectAsStateWithLifecycle().value,
-                    onToggleReactions = { settingsViewModel.setReactionsEnabled(it) },
-                    newWaypointsEnabled = settingsViewModel.newWaypointsEnabled.collectAsStateWithLifecycle().value,
-                    onToggleNewWaypoints = { settingsViewModel.setNewWaypointsEnabled(it) },
-                )
+                // apk-plus137: as on Android, the system decides about notifications. The in-app switches (copied
+                // from desktop) did nothing on iOS; this opens Mesh+ 137's page in the iOS Settings app instead.
+                ExpressiveSection(title = stringResource(Res.string.app_notifications)) {
+                    ListItem(
+                        text = stringResource(Res.string.app_notifications),
+                        leadingIcon = MeshtasticIcons.Notifications,
+                        trailingIcon = null,
+                    ) {
+                        openIosNotificationSettings()
+                    }
+                }
 
                 ExpressiveSection(title = stringResource(Res.string.help_and_documentation)) {
                     ListItem(
@@ -432,4 +435,10 @@ private fun LanguagePickerDialog(onSelectLanguage: (String) -> Unit, onDismiss: 
             }
         },
     )
+}
+
+/** Opens this app's notification page in the iOS Settings app (iOS 16+). */
+private fun openIosNotificationSettings() {
+    val url = NSURL.URLWithString(UIApplicationOpenNotificationSettingsURLString) ?: return
+    UIApplication.sharedApplication.openURL(url, options = emptyMap<Any?, Any>(), completionHandler = null)
 }
