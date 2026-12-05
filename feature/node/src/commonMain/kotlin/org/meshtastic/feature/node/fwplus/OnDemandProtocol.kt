@@ -38,8 +38,8 @@ enum class OnDemandQuery(
     /** The answer is a series of packets (long lists), so it waits longer before it may be asked again. */
     val multiPacket: Boolean = false,
     /**
-     * From build 13711 another node answers only when our node's key is among its admin keys; otherwise it sends
-     * RESPONSE_NOT_AUTHORIZED. Our own node always answers.
+     * Another node answers only when our node's key is among its admin keys (routing table from build 13711, the others
+     * marked so from 13713); otherwise it sends RESPONSE_NOT_AUTHORIZED. Our own node always answers.
      */
     val needsAdminKey: Boolean = false,
 ) {
@@ -68,6 +68,7 @@ enum class OnDemandQuery(
         OnDemandType.REQUEST_PACKET_EXCHANGE_HISTORY,
         OnDemandType.RESPONSE_PACKET_EXCHANGE_HISTORY,
         multiPacket = true,
+        needsAdminKey = true,
     ),
     AIR_ACTIVITY(OnDemandType.REQUEST_AIR_ACTIVITY_HISTORY, OnDemandType.RESPONSE_AIR_ACTIVITY_HISTORY),
 
@@ -78,8 +79,12 @@ enum class OnDemandQuery(
         minFwPlusVersion = NOISE_FLOOR_MIN_FW_PLUS_VERSION,
     ),
     NODE_STATS(OnDemandType.REQUEST_NODE_STATS, OnDemandType.RESPONSE_NODE_STATS),
-    BROADCAST_ASSIST(OnDemandType.REQUEST_BROADCAST_ASSIST_STATS, OnDemandType.RESPONSE_BROADCAST_ASSIST_STATS),
-    ROUTING_ERRORS(OnDemandType.REQUEST_ROUTING_ERRORS, OnDemandType.RESPONSE_ROUTING_ERRORS),
+    BROADCAST_ASSIST(
+        OnDemandType.REQUEST_BROADCAST_ASSIST_STATS,
+        OnDemandType.RESPONSE_BROADCAST_ASSIST_STATS,
+        needsAdminKey = true,
+    ),
+    ROUTING_ERRORS(OnDemandType.REQUEST_ROUTING_ERRORS, OnDemandType.RESPONSE_ROUTING_ERRORS, needsAdminKey = true),
     FW_VERSION(OnDemandType.REQUEST_FW_PLUS_VERSION, OnDemandType.RESPONSE_FW_PLUS_VERSION),
     PING(OnDemandType.REQUEST_PING, OnDemandType.RESPONSE_PING),
     PING_ACK(OnDemandType.REQUEST_PING_ACK, OnDemandType.RESPONSE_PING_ACK),
@@ -104,6 +109,7 @@ enum class OnDemandQuery(
  */
 class OnDemandAssembler {
     private val parts = mutableMapOf<OnDemandType, MutableMap<Int, ByteString>>()
+    private val totals = mutableMapOf<OnDemandType, Int>()
 
     /** Returns the complete response once every part of it has arrived, otherwise null. */
     fun accept(onDemand: OnDemand): OnDemandResponse? {
@@ -119,8 +125,27 @@ class OnDemandAssembler {
     private fun collect(response: OnDemandResponse, index: Int?, total: Int): OnDemandResponse? {
         val received = parts.getOrPut(response.response_type) { mutableMapOf() }
         received[index ?: (received.size + 1)] = response.encodeByteString()
+        totals[response.response_type] = total
         if (received.size < total) return null
-        parts.remove(response.response_type)
+        reset(response.response_type)
+        return merge(received)
+    }
+
+    /**
+     * What arrived so far of a response of [type] that is still missing parts, or null when none of it did. Used when
+     * the wait runs out: a list with gaps is more useful than "no response".
+     */
+    fun partial(type: OnDemandType): PartialOnDemandResponse? {
+        val received = parts[type]?.takeIf { it.isNotEmpty() }
+        val total = totals[type]
+        return if (received != null && total != null) {
+            PartialOnDemandResponse(merge(received), received.size, total)
+        } else {
+            null
+        }
+    }
+
+    private fun merge(received: Map<Int, ByteString>): OnDemandResponse {
         val merged = Buffer()
         received.entries.sortedBy { it.key }.forEach { merged.write(it.value) }
         return OnDemandResponse.ADAPTER.decode(merged.readByteString())
@@ -129,8 +154,12 @@ class OnDemandAssembler {
     /** Drops any half-received response of [type], so a repeated request starts clean. */
     fun reset(type: OnDemandType) {
         parts.remove(type)
+        totals.remove(type)
     }
 }
+
+/** The parts of a multi-packet response that arrived before the wait ran out, merged. */
+data class PartialOnDemandResponse(val response: OnDemandResponse, val receivedPackets: Int, val totalPackets: Int)
 
 /**
  * A readable name for a port number, safe for any value. Ports the firmware counts may be absent from the upstream enum
@@ -207,11 +236,22 @@ const val ON_DEMAND_COOLDOWN_MS = 30_000L
 const val ON_DEMAND_MULTI_PACKET_COOLDOWN_MS = 60_000L
 
 /**
- * How long [this] query must wait after it was sent before it is sent again. A request to our own node goes over the
- * phone link, not over LoRa, so it needs no wait.
+ * From build 13713 a node answers a node that does not hold one of its admin keys only after three times the wait, so
+ * the app waits as long before it repeats such a request.
  */
-fun OnDemandQuery.cooldownMillis(toOwnNode: Boolean): Long = when {
-    toOwnNode -> 0L
-    multiPacket -> ON_DEMAND_MULTI_PACKET_COOLDOWN_MS
-    else -> ON_DEMAND_COOLDOWN_MS
+const val ON_DEMAND_NON_ADMIN_FACTOR = 3
+
+/**
+ * How long [this] query must wait after it was sent before it is sent again. A request to our own node goes over the
+ * phone link, not over LoRa, so it needs no wait. [nonAdmin]: the node may not hold our key among its admin keys and
+ * limits us to [ON_DEMAND_NON_ADMIN_FACTOR] times the wait.
+ */
+fun OnDemandQuery.cooldownMillis(toOwnNode: Boolean, nonAdmin: Boolean = false): Long {
+    val base =
+        when {
+            toOwnNode -> return 0L
+            multiPacket -> ON_DEMAND_MULTI_PACKET_COOLDOWN_MS
+            else -> ON_DEMAND_COOLDOWN_MS
+        }
+    return if (nonAdmin) base * ON_DEMAND_NON_ADMIN_FACTOR else base
 }

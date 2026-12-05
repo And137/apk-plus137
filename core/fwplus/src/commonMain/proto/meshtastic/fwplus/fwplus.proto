@@ -297,7 +297,8 @@ enum OnDemandType {
   RESPONSE_NODES_IGNORED = 31;
   REQUEST_NODES_FAVORITE = 32;
   RESPONSE_NODES_FAVORITE = 33;
-  // FW+ 13711: the request needs the requester's key among the node's admin keys (routing table); not answered
+  // FW+ 13711: the request needs the requester's key among the node's admin keys (routing table; from 13713 also
+  // routing errors, packet log, Broadcast Assist); not answered
   RESPONSE_NOT_AUTHORIZED = 34;
 }
 
@@ -322,6 +323,8 @@ message OnDemandResponse {
     NoiseFloorHistory noise_floor_history = 13;
     BroadcastAssistStats broadcast_assist_stats = 14;
   }
+  // FW+ 13713: with RESPONSE_NOT_AUTHORIZED, the request type that was refused
+  OnDemandType refused_request = 15;
 }
 
 message OnDemand {

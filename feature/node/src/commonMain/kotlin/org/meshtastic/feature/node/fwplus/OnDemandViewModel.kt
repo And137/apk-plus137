@@ -36,6 +36,7 @@ import org.meshtastic.core.common.util.safeCatching
 import org.meshtastic.core.fwplus.FwPlusPortNum
 import org.meshtastic.core.fwplus.portNumValue
 import org.meshtastic.core.model.DataPacket
+import org.meshtastic.core.model.FW_PLUS_ADMIN_ONDEMAND_MIN_VERSION
 import org.meshtastic.core.model.Node
 import org.meshtastic.core.model.NodeAddress
 import org.meshtastic.core.model.effectiveLongName
@@ -67,7 +68,11 @@ sealed interface OnDemandResult {
         val ping: PingMeasurement? = null,
         /** When the response arrived (epoch millis); ages in the response count back from here. */
         val receivedAtMillis: Long = 0L,
+        /** Set when the wait ran out before every packet of a multi-packet answer arrived: what did arrive. */
+        val partial: PartialPackets? = null,
     ) : OnDemandResult
+
+    data class PartialPackets(val received: Int, val total: Int)
 }
 
 /** Round trip of a ping and how we heard the reply. */
@@ -87,6 +92,7 @@ data class OnDemandUiState(
     val cooldownUntil: Map<OnDemandQuery, Long> = emptyMap(),
 )
 
+@Suppress("TooManyFunctions") // one screen's request, cooldown, reassembly and admin-key bookkeeping
 @KoinViewModel
 class OnDemandViewModel(
     @InjectedParam val destNum: Int,
@@ -97,6 +103,9 @@ class OnDemandViewModel(
 
     private val assembler = OnDemandAssembler()
     private val pendingSince = mutableMapOf<OnDemandQuery, Long>()
+
+    /** When each query was last sent, to shorten running cooldowns once the node shows it holds our admin key. */
+    private val lastSentAt = mutableMapOf<OnDemandQuery, Long>()
     private val timeouts = mutableMapOf<OnDemandQuery, Job>()
 
     /** The FW+ version the node reported in this session (OnDemand REQUEST_FW_PLUS_VERSION). */
@@ -147,11 +156,26 @@ class OnDemandViewModel(
         }
     }
 
+    /** This session's FW+ version answer, else the version stored from an earlier answer, else the firmware string. */
+    private fun knownFwPlusVersion(): Int? {
+        val node = nodeRepository.nodeDBbyNum.value[destNum]
+        return reportedFwPlusVersion ?: node?.fwPlusVersion ?: fwPlusVersionOf(node?.metadata?.firmware_version)
+    }
+
+    /**
+     * Build 13713+ answers a node without one of its admin keys only after three times the wait. Until the node has
+     * answered an admin-only query (which proves it holds our key), assume the longer wait; an unknown version is
+     * treated as a new one.
+     */
+    private fun waitsAsNonAdmin(): Boolean {
+        if (destNum in adminConfirmedNodes) return false
+        val version = knownFwPlusVersion()
+        return version == null || version >= FW_PLUS_ADMIN_ONDEMAND_MIN_VERSION
+    }
+
     private fun send(query: OnDemandQuery) {
         val minVersion = query.minFwPlusVersion
-        val node = nodeRepository.nodeDBbyNum.value[destNum]
-        // This session's answer, else the version stored from an earlier answer, else the firmware string.
-        val version = reportedFwPlusVersion ?: node?.fwPlusVersion ?: fwPlusVersionOf(node?.metadata?.firmware_version)
+        val version = knownFwPlusVersion()
         when {
             minVersion == null || (version != null && version >= minVersion) -> sendRequest(query)
 
@@ -206,12 +230,13 @@ class OnDemandViewModel(
         assembler.reset(query.response)
         val sentAt = nowMillis
         pendingSince[query] = sentAt
-        val toOwnNode = destNum == nodeRepository.myNodeInfo.value?.myNodeNum
+        lastSentAt[query] = sentAt
         _state.update {
             it.copy(
                 expanded = if (expand) it.expanded + query else it.expanded,
                 results = it.results + (query to OnDemandResult.Waiting),
-                cooldownUntil = it.cooldownUntil + (query to sentAt + query.cooldownMillis(toOwnNode)),
+                cooldownUntil =
+                it.cooldownUntil + (query to sentAt + query.cooldownMillis(isOwnNode, waitsAsNonAdmin())),
             )
         }
 
@@ -231,8 +256,18 @@ class OnDemandViewModel(
         timeouts[query] = viewModelScope.launch {
             delay(RESPONSE_TIMEOUT)
             if (pendingSince.remove(query) != null) {
+                // Some parts of a multi-packet answer may have come: show them rather than "no response".
+                val partial = assembler.partial(query.response)
                 assembler.reset(query.response)
-                _state.update { it.copy(results = it.results + (query to OnDemandResult.NoResponse)) }
+                val result =
+                    partial?.let {
+                        OnDemandResult.Received(
+                            response = it.response,
+                            receivedAtMillis = nowMillis,
+                            partial = OnDemandResult.PartialPackets(it.receivedPackets, it.totalPackets),
+                        )
+                    } ?: OnDemandResult.NoResponse
+                _state.update { it.copy(results = it.results + (query to result)) }
                 if (query == OnDemandQuery.FW_VERSION) onVersionKnown(null)
             }
         }
@@ -252,8 +287,32 @@ class OnDemandViewModel(
         timeouts.remove(query)?.cancel()
         when (response.response_type) {
             OnDemandType.UNKNOWN_TYPE -> setResult(query, OnDemandResult.NotSupported)
-            OnDemandType.RESPONSE_NOT_AUTHORIZED -> setResult(query, OnDemandResult.NotAuthorized)
-            else -> onAnswered(packet, query, response, sentAt)
+
+            OnDemandType.RESPONSE_NOT_AUTHORIZED -> {
+                adminConfirmedNodes -= destNum
+                setResult(query, OnDemandResult.NotAuthorized)
+            }
+
+            else -> {
+                if (query.needsAdminKey) onAdminConfirmed()
+                onAnswered(packet, query, response, sentAt)
+            }
+        }
+    }
+
+    /**
+     * An admin-only query answered by a build that limits them proves the node holds our key: from now on the short
+     * waits apply, also to the cooldowns already running.
+     */
+    private fun onAdminConfirmed() {
+        val version = knownFwPlusVersion() ?: return
+        if (isOwnNode || version < FW_PLUS_ADMIN_ONDEMAND_MIN_VERSION || !adminConfirmedNodes.add(destNum)) return
+        _state.update { state ->
+            state.copy(
+                cooldownUntil =
+                state.cooldownUntil +
+                    lastSentAt.map { (query, sentAt) -> query to sentAt + query.cooldownMillis(toOwnNode = false) },
+            )
         }
     }
 
@@ -292,8 +351,8 @@ class OnDemandViewModel(
 
     /**
      * Answers that name no query, matched to the one waiting that can get them: a firmware that does not know a request
-     * answers UNKNOWN_TYPE, which from a FW+ node only version-gated queries meet; a refusal (RESPONSE_NOT_AUTHORIZED,
-     * build 13711+) only [OnDemandQuery.needsAdminKey] queries get.
+     * answers UNKNOWN_TYPE, which from a FW+ node only version-gated queries meet; a refusal (RESPONSE_NOT_AUTHORIZED)
+     * names the refused request from build 13713 and is always the routing table's on builds 13711 and 13712.
      */
     private fun unnamedAnswer(response: OnDemandResponse): OnDemandQuery? {
         val canGet: (OnDemandQuery) -> Boolean =
@@ -302,8 +361,13 @@ class OnDemandViewModel(
                     q.minFwPlusVersion != null
                 }
 
+                // Build 13713+ names the refused request; 13711/13712 refuse only the routing table.
                 OnDemandType.RESPONSE_NOT_AUTHORIZED -> { q ->
-                    q.needsAdminKey
+                    if (response.refused_request == OnDemandType.UNKNOWN_TYPE) {
+                        q == OnDemandQuery.ROUTING_TABLE
+                    } else {
+                        q.request == response.refused_request
+                    }
                 }
 
                 else -> return null
@@ -318,6 +382,12 @@ class OnDemandViewModel(
     }
 
     private companion object {
+        /**
+         * Nodes that answered an admin-only query in this app process, so they hold our admin key. Kept across screen
+         * visits: the node remembers its answers as long.
+         */
+        val adminConfirmedNodes = mutableSetOf<Int>()
+
         val RESPONSE_TIMEOUT = 45.seconds
         val FOLLOW_UP_DELAY = 2.seconds
         const val STOP_TIMEOUT_MS = 5_000L

@@ -974,6 +974,8 @@
     <string name="fwplus_od_fw_version_value">Firmware plus version: %1$d</string>
     <string name="fwplus_od_hops">Hops: %1$d</string>
     <string name="fwplus_od_last_contact">Last contact: %1$s ago</string>
+    <string name="fwplus_od_no_favorites">No favorite nodes.</string>
+    <string name="fwplus_od_no_ignored">No blocked nodes.</string>
     <string name="fwplus_od_no_response">No response. The node may be out of range or not running FW+ firmware.</string>
     <string name="fwplus_od_node_stats">Node statistics</string>
     <string name="fwplus_od_nodes">Nodes list (10 recent active)</string>
@@ -987,7 +989,7 @@
     <string name="fwplus_od_noise_newest">Newest</string>
     <string name="fwplus_od_noise_no_data">No data yet. The node has collected fewer than 20 samples since boot (about 100 s), or has no radio.</string>
     <string name="fwplus_od_noise_now">now</string>
-    <string name="fwplus_od_not_authorized">The node gives its routing table only to nodes whose public key it has among its admin keys (FW+ build 13711 or newer).</string>
+    <string name="fwplus_od_not_authorized">The node answers this only to nodes whose public key it has among its admin keys (routing table from FW+ build 13711; routing errors, packet log and Broadcast Assist from 13713).</string>
     <string name="fwplus_od_not_supported">Not supported by the firmware of this node. Noise floor history needs FW+ build 1372 or newer.</string>
     <string name="fwplus_od_ns_airutil">Air util TX</string>
     <string name="fwplus_od_ns_battery">Battery</string>
@@ -1011,6 +1013,7 @@
     <string name="fwplus_od_ns_uptime">Uptime</string>
     <string name="fwplus_od_on_ignore_list">On the ignore list</string>
     <string name="fwplus_od_packet_log">Last packets log</string>
+    <string name="fwplus_od_partial">Received %1$d of %2$d packets; the rest did not arrive.</string>
     <string name="fwplus_od_ping">Ping no-ack</string>
     <string name="fwplus_od_ping_ack">Ping ack</string>
     <string name="fwplus_od_ping_hops_direct">Hops: direct</string>

@@ -73,13 +73,6 @@ section to the change log at the end (newest first).
 
 ## Open items (shared code, do them together with the iOS work)
 
-- **OnDemand: show a partial multi-packet answer.** `OnDemandAssembler` (`OnDemandProtocol.kt`) returns a routing
-  table or node list only when every `packet_index` 1..`packet_total` has arrived; one lost part means "No response"
-  after `RESPONSE_TIMEOUT` (45 s, `OnDemandViewModel.kt`). The old FW+ (musznik's, 2.7.x) sends its whole routing
-  table in one burst (each node twice, DV-ETX and LEGACY), so over LoRa parts get lost and its table never shows;
-  the same node answers fine when the phone is connected to it directly. FW+137 from 13711 paces the parts (one a
-  second) and lists each node once. Wanted: on timeout, merge the parts that did arrive, show them, and add "received
-  X of N packets" to the result card. Shared code only (commonMain); no firmware or protocol change.
 - **Firmware: FW+ defaults for nodes flashed over another firmware.** "Private messages protected from MQTT"
   (`node_mod_admin.do_not_send_prv_over_mqtt`) must be on by default. On a fresh node it already is:
   `NodeDB::installDefaultModuleConfig()` sets it (`src/mesh/NodeDB.cpp`, the `node_mod_admin` block). The gap: a node
@@ -115,6 +108,17 @@ section to the change log at the end (newest first).
     firmware advertises the capability and the loader version is older than the release's.
 
 ## Change log for the iOS port
+
+### 137.19 (firmware FW+137 13713): admin-only OnDemand queries, longer waits for others, partial answers
+
+- Protocol: `OnDemandResponse` field 15 `refused_request` (the request a `RESPONSE_NOT_AUTHORIZED` refuses).
+  Version gate `FW_PLUS_ADMIN_ONDEMAND_MIN_VERSION = 13713` (`core/model/.../FwPlusFirmware.kt`).
+- OnDemand: routing errors, packet log and Broadcast Assist stats need an admin key like the routing table (key
+  icon). Nodes from 13713 answer others only every 75 s / 165 s; the app waits 90 s / 180 s until the node has answered
+  an admin-only query in this process (`adminConfirmedNodes` in `OnDemandViewModel`).
+- A multi-packet answer that stops short is shown with "received X of N packets" (`OnDemandAssembler.partial`),
+  which closes the open item above. Empty ignored and favorite lists say "no blocked / favorite nodes".
+- iOS: shared code only.
 
 ### 137.18 (firmware FW+137 13712): routing table with backup hop
 

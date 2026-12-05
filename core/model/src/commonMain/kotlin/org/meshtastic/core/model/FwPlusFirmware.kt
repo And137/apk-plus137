@@ -31,6 +31,12 @@ private val FW_PLUS_FIRMWARE_VERSION = Regex("""^\d+\.\d+\.\d+\.(137\d+)(?:nF|[A
 const val FW_PLUS_FLOOD_GUARD_MIN_VERSION = 1377
 
 /**
+ * The first FW+ version that answers routing errors, the packet log and Broadcast Assist stats only to nodes holding
+ * one of its admin keys, and makes every other node wait three times as long between OnDemand answers.
+ */
+const val FW_PLUS_ADMIN_ONDEMAND_MIN_VERSION = 13713
+
+/**
  * True for FW+ builds with the Bluetooth -> UDP bridge for RecoveryGateway (PlatformIO envs ending in "_bleudp"). The
  * bridge follows the network config's UDP switch.
  */

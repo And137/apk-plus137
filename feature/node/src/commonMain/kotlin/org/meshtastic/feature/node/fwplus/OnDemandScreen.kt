@@ -71,6 +71,8 @@ import org.meshtastic.core.resources.fwplus_od_fw_version
 import org.meshtastic.core.resources.fwplus_od_fw_version_value
 import org.meshtastic.core.resources.fwplus_od_hops
 import org.meshtastic.core.resources.fwplus_od_last_contact
+import org.meshtastic.core.resources.fwplus_od_no_favorites
+import org.meshtastic.core.resources.fwplus_od_no_ignored
 import org.meshtastic.core.resources.fwplus_od_no_response
 import org.meshtastic.core.resources.fwplus_od_node_stats
 import org.meshtastic.core.resources.fwplus_od_nodes
@@ -88,6 +90,7 @@ import org.meshtastic.core.resources.fwplus_od_not_authorized
 import org.meshtastic.core.resources.fwplus_od_not_supported
 import org.meshtastic.core.resources.fwplus_od_on_ignore_list
 import org.meshtastic.core.resources.fwplus_od_packet_log
+import org.meshtastic.core.resources.fwplus_od_partial
 import org.meshtastic.core.resources.fwplus_od_ping
 import org.meshtastic.core.resources.fwplus_od_ping_ack
 import org.meshtastic.core.resources.fwplus_od_ping_hops_direct
@@ -265,7 +268,10 @@ private fun ResultCard(query: OnDemandQuery, result: OnDemandResult?, nodes: Map
 
                 OnDemandResult.NotAuthorized -> Text(stringResource(Res.string.fwplus_od_not_authorized))
 
-                is OnDemandResult.Received -> ResultContent(query, result, nodes, center)
+                is OnDemandResult.Received -> {
+                    result.partial?.let { PartialNote(it) }
+                    ResultContent(query, result, nodes, center)
+                }
             }
         }
     }
@@ -294,9 +300,9 @@ private fun ResultContent(
         }
 
         // Kept in the firmware's order: flood guard penalties first.
-        OnDemandQuery.NODES_IGNORED -> NodeList(r, sortByLastHeard = false)
+        OnDemandQuery.NODES_IGNORED -> NodeList(r, sortByLastHeard = false, emptyText = Res.string.fwplus_od_no_ignored)
 
-        OnDemandQuery.NODES_FAVORITE -> NodeList(r)
+        OnDemandQuery.NODES_FAVORITE -> NodeList(r, emptyText = Res.string.fwplus_od_no_favorites)
 
         OnDemandQuery.PACKET_LOG -> PacketLog(r, nodes)
 
@@ -324,6 +330,14 @@ private fun ResultContent(
 }
 
 @Composable private fun Empty() = Text(stringResource(Res.string.fwplus_od_empty))
+
+/** A multi-packet answer that stopped short: what is shown below is only part of it. */
+@Composable
+private fun PartialNote(partial: OnDemandResult.PartialPackets) = Text(
+    stringResource(Res.string.fwplus_od_partial, partial.received, partial.total),
+    color = MaterialTheme.colorScheme.error,
+    style = MaterialTheme.typography.bodySmall,
+)
 
 @Composable private fun NoNoiseData() = Text(stringResource(Res.string.fwplus_od_noise_no_data))
 
@@ -357,10 +371,11 @@ private fun PortCounters(r: OnDemandResponse) {
 }
 
 @Composable
-private fun NodeList(r: OnDemandResponse, sortByLastHeard: Boolean = true) {
+private fun NodeList(r: OnDemandResponse, sortByLastHeard: Boolean = true, emptyText: StringResource? = null) {
     val received = r.node_list?.node_list.orEmpty()
     val entries = if (sortByLastHeard) received.sortedBy { it.last_heard } else received
-    if (entries.isEmpty()) return Empty()
+    // An empty ignored or favorite list is an answer ("none"), not missing data.
+    if (entries.isEmpty()) return emptyText?.let { Text(stringResource(it)) } ?: Empty()
     entries.forEach { entry ->
         Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
             val name = entry.long_name.ifBlank { NodeAddress.numToDefaultId(entry.node_id) }

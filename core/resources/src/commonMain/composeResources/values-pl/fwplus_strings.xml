@@ -73,7 +73,7 @@
     <string name="fwplus_flood_guard">Ochrona przed floodem</string>
     <string name="fwplus_flood_guard_summary">FW+ 1377 i nowsze. Węzeł, który w oknie czasowym wyśle więcej własnych pakietów niż limit, jest ignorowany przez czas kary: ten węzeł nie przekazuje ani nie pokazuje jego pakietów. Każde powtórzenie w ciągu 6 godzin podwaja karę, maksymalnie do 60 minut. Ulubione nigdy nie są ograniczane.</string>
     <string name="fwplus_flood_guard_enabled">Włącz ochronę przed floodem</string>
-    <string name="fwplus_flood_guard_enabled_summary">Domyślnie włączona. Ukarane węzły są na liście OnDemand → Ignored nodes.</string>
+    <string name="fwplus_flood_guard_enabled_summary">Domyślnie włączona. Ukarane węzły są na liście OnDemand → Ignorowane węzły.</string>
     <string name="fwplus_flood_guard_window">Okno zliczania</string>
     <string name="fwplus_flood_guard_text_limit">Wiadomości tekstowe na okno</string>
     <string name="fwplus_flood_guard_routing_limit">Pakiety routingu i traceroute na okno</string>
@@ -142,12 +142,15 @@
     <string name="fwplus_od_broadcast_assist">Statystyki wspomagania rozgłoszeń</string>
     <string name="fwplus_od_cooldown">%1$d s</string>
     <string name="fwplus_od_empty">Węzeł nie zwrócił danych.</string>
-    <string name="fwplus_od_flood_penalty">Ochrona przed zalewaniem: ignorowany jeszcze przez %1$s (kara %2$d)</string>
+    <string name="fwplus_od_flood_penalty">Ochrona przed floodem: ignorowany jeszcze przez %1$s (kara %2$d)</string>
     <string name="fwplus_od_fw_version">Wersja FW+</string>
     <string name="fwplus_od_fw_version_value">Wersja Firmware plus: %1$d</string>
     <string name="fwplus_od_hops">Skoki: %1$d</string>
     <string name="fwplus_od_last_contact">Ostatni kontakt: %1$s temu</string>
     <string name="fwplus_od_no_response">Brak odpowiedzi. Węzeł może być poza zasięgiem albo nie działa na firmware FW+.</string>
+    <string name="fwplus_od_no_favorites">Brak ulubionych węzłów.</string>
+    <string name="fwplus_od_no_ignored">Brak blokowanych węzłów.</string>
+    <string name="fwplus_od_partial">Odebrano %1$d z %2$d pakietów, pozostałe nie dotarły.</string>
     <string name="fwplus_od_node_stats">Statystyki węzła</string>
     <string name="fwplus_od_nodes">Lista węzłów (10 ostatnio aktywnych)</string>
     <string name="fwplus_od_nodes_direct">Węzły bezpośrednie (2 h)</string>
@@ -160,7 +163,7 @@
     <string name="fwplus_od_noise_newest">Najnowszy</string>
     <string name="fwplus_od_noise_no_data">Brak danych. Węzeł zebrał od uruchomienia mniej niż 20 próbek (ok. 100 s) albo nie ma radia.</string>
     <string name="fwplus_od_noise_now">teraz</string>
-    <string name="fwplus_od_not_authorized">Węzeł udostępnia tablicę routingu tylko węzłom, których klucz publiczny ma wśród kluczy administratora (FW+ w wersji 13711 lub nowszej).</string>
+    <string name="fwplus_od_not_authorized">Węzeł odpowiada na to tylko węzłom, których klucz publiczny ma wśród kluczy administratora (tablica routingu od FW+ 13711; błędy routingu, dziennik pakietów i statystyki Broadcast Assist od 13713).</string>
     <string name="fwplus_od_not_supported">Firmware tego węzła tego nie obsługuje. Historia poziomu szumu wymaga FW+ w wersji 1372 lub nowszej.</string>
     <string name="fwplus_od_ns_airutil">Wykorzystanie eteru TX</string>
     <string name="fwplus_od_ns_battery">Bateria</string>
@@ -171,7 +174,7 @@
     <string name="fwplus_od_ns_dupes">Duplikaty RX</string>
     <string name="fwplus_od_ns_firmware">Firmware</string>
     <string name="fwplus_od_ns_flash">Pamięć flash zajęta / całkowita</string>
-    <string name="fwplus_od_ns_flood_guard">Ochrona przed zalewaniem: ukarane / odrzucone</string>
+    <string name="fwplus_od_ns_flood_guard">Ochrona przed floodem: ukarane / odrzucone</string>
     <string name="fwplus_od_ns_floods">Rozgłoszenia / następny skok / zablokowane limitem skoków</string>
     <string name="fwplus_od_ns_heap">Sterta wolna / całkowita</string>
     <string name="fwplus_od_ns_nodes">Węzły online / wszystkie</string>

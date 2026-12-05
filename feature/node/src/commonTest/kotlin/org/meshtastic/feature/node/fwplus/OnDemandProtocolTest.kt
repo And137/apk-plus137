@@ -200,6 +200,39 @@ class OnDemandProtocolTest {
     }
 
     @Test
+    fun aNodeWithoutOurAdminKeyWaitsThreeTimesAsLong() {
+        // Build 13713 answers others after 75 s / 165 s; the app waits 90 s / 180 s.
+        assertEquals(90_000L, OnDemandQuery.NODE_STATS.cooldownMillis(toOwnNode = false, nonAdmin = true))
+        assertEquals(180_000L, OnDemandQuery.ROUTING_TABLE.cooldownMillis(toOwnNode = false, nonAdmin = true))
+        assertEquals(0L, OnDemandQuery.ROUTING_TABLE.cooldownMillis(toOwnNode = true, nonAdmin = true))
+    }
+
+    @Test
+    fun partialAnswerMergesThePartsThatArrived() {
+        val assembler = OnDemandAssembler()
+        assertNull(assembler.partial(OnDemandType.RESPONSE_NODES_ONLINE))
+
+        assertNull(assembler.accept(nodesPart(3, 4, 6)))
+        assertNull(assembler.accept(nodesPart(1, 4, 1, 2)))
+        val partial = assembler.partial(OnDemandType.RESPONSE_NODES_ONLINE)
+
+        assertEquals(listOf(1, 2, 6), partial?.response?.node_list?.node_list?.map { it.node_id })
+        assertEquals(2, partial?.receivedPackets)
+        assertEquals(4, partial?.totalPackets)
+        assembler.reset(OnDemandType.RESPONSE_NODES_ONLINE)
+        assertNull(assembler.partial(OnDemandType.RESPONSE_NODES_ONLINE))
+    }
+
+    @Test
+    fun aCompleteAnswerLeavesNoPartial() {
+        val assembler = OnDemandAssembler()
+
+        assertNull(assembler.accept(nodesPart(1, 2, 1)))
+        assertEquals(listOf(1, 2), assembler.accept(nodesPart(2, 2, 2))?.node_list?.node_list?.map { it.node_id })
+        assertNull(assembler.partial(OnDemandType.RESPONSE_NODES_ONLINE))
+    }
+
+    @Test
     fun ignoredAndFavoriteListsNeedFwPlus1377AndHaveTheirOwnResponses() {
         listOf(
             Triple(OnDemandQuery.NODES_IGNORED, 30, 31),
@@ -217,10 +250,28 @@ class OnDemandProtocolTest {
     }
 
     @Test
-    fun onlyTheRoutingTableNeedsAnAdminKey() {
-        // The firmware (13711+) refuses only this one to nodes without an admin key; its refusal is one short packet.
-        assertEquals(listOf(OnDemandQuery.ROUTING_TABLE), OnDemandQuery.entries.filter { it.needsAdminKey })
-        val refusal = OnDemand(response = OnDemandResponse(response_type = OnDemandType.RESPONSE_NOT_AUTHORIZED))
-        assertEquals(OnDemandType.RESPONSE_NOT_AUTHORIZED, OnDemandAssembler().accept(refusal)?.response_type)
+    fun adminOnlyQueriesAndTheirRefusal() {
+        // The routing table from 13711, routing errors, packet log and Broadcast Assist from 13713.
+        assertEquals(
+            setOf(
+                OnDemandQuery.ROUTING_TABLE,
+                OnDemandQuery.ROUTING_ERRORS,
+                OnDemandQuery.PACKET_LOG,
+                OnDemandQuery.BROADCAST_ASSIST,
+            ),
+            OnDemandQuery.entries.filter { it.needsAdminKey }.toSet(),
+        )
+        // The refusal is one short packet naming the refused request (field 15, from 13713).
+        val refusal =
+            OnDemand(
+                response =
+                OnDemandResponse(
+                    response_type = OnDemandType.RESPONSE_NOT_AUTHORIZED,
+                    refused_request = OnDemandType.REQUEST_ROUTING_ERRORS,
+                ),
+            )
+        val decoded = OnDemandAssembler().accept(OnDemand.ADAPTER.decode(refusal.encode()))
+        assertEquals(OnDemandType.RESPONSE_NOT_AUTHORIZED, decoded?.response_type)
+        assertEquals(OnDemandType.REQUEST_ROUTING_ERRORS, decoded?.refused_request)
     }
 }
