@@ -10,6 +10,11 @@
 	<true/>
 	<key>CFBundleDisplayName</key>
 	<string>Mesh+ 137</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>pl</string>
+	</array>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Mesh+ 137 uses Bluetooth to connect to your mesh radio.</string>
 	<key>NSBonjourServices</key>

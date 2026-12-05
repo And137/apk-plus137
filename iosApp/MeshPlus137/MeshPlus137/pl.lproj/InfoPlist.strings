@@ -1,0 +1,5 @@
+/* Polish texts for the iOS permission prompts (Info.plist keys). */
+"CFBundleDisplayName" = "Mesh+ 137";
+"NSBluetoothAlwaysUsageDescription" = "Mesh+ 137 używa Bluetooth do łączenia się z radiem sieci mesh.";
+"NSLocalNetworkUsageDescription" = "Mesh+ 137 używa sieci lokalnej do łączenia się z radiami mesh przez Wi-Fi i Ethernet.";
+"NSLocationWhenInUseUsageDescription" = "Mesh+ 137 pokazuje Twoją pozycję na mapie i może udostępniać ją węzłowi sieci mesh.";
