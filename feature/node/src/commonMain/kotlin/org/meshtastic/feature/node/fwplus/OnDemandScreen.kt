@@ -511,25 +511,35 @@ private fun PingDetails(r: OnDemandResponse, ping: PingMeasurement) {
 private fun RoutingTable(r: OnDemandResponse, nodes: Map<Int, Node>) {
     val routes = r.routing_table?.routes.orEmpty()
     if (routes.isEmpty()) return Empty()
+    // FW+137 has no DV-ETX cost (always 0): the column shows only for tables that carry one (old FW+ firmware).
+    val showCost = routes.any { it.cost != 0f }
     TableRow(
-        stringResource(Res.string.fwplus_od_rt_dest),
-        stringResource(Res.string.fwplus_od_rt_next_hop),
-        stringResource(Res.string.fwplus_od_rt_backup),
-        stringResource(Res.string.fwplus_od_rt_cost),
-        stringResource(Res.string.fwplus_od_rt_age),
+        *listOfNotNull(
+            stringResource(Res.string.fwplus_od_rt_dest),
+            stringResource(Res.string.fwplus_od_rt_next_hop),
+            stringResource(Res.string.fwplus_od_rt_backup),
+            stringResource(Res.string.fwplus_od_rt_cost).takeIf { showCost },
+            stringResource(Res.string.fwplus_od_rt_age),
+        ).toTypedArray(),
         header = true,
     )
+    // A next hop is always a neighbour of the answering node, and its neighbours are the routes whose next hop is the
+    // destination itself; those settle most last-byte collisions in a large mesh.
+    val neighbours = routes.filter { (it.dest and LAST_BYTE_MASK) == (it.next_hop and LAST_BYTE_MASK) }.map { it.dest }
+    val hopContext = NextHopContext(neighbours = neighbours.toSet(), destinations = routes.map { it.dest }.toSet())
     routes.forEach { route ->
         // FW+137 has no DV-ETX cost (always 0), and old firmware's Legacy entries carry neither cost nor age: show a
         // dash
         // instead of a zero that reads like a free, brand-new route. The source field is not shown.
         val unknown = route.cost == 0f && route.age_secs == 0
         TableRow(
-            nodeLabel(route.dest, nodes),
-            nextHopLabel(route.next_hop, nodes),
-            if (route.backup_next_hop != 0) nextHopLabel(route.backup_next_hop, nodes) else NO_VALUE,
-            if (route.cost == 0f) NO_VALUE else NumberFormatter.format(route.cost, 2),
-            if (unknown) NO_VALUE else formatDuration(route.age_secs.toUInt().toLong()),
+            *listOfNotNull(
+                nodeLabel(route.dest, nodes),
+                nextHopLabel(route.next_hop, nodes, hopContext),
+                if (route.backup_next_hop != 0) nextHopLabel(route.backup_next_hop, nodes, hopContext) else NO_VALUE,
+                (if (route.cost == 0f) NO_VALUE else NumberFormatter.format(route.cost, 2)).takeIf { showCost },
+                if (unknown) NO_VALUE else formatDuration(route.age_secs.toUInt().toLong()),
+            ).toTypedArray(),
         )
     }
 }
@@ -560,16 +570,25 @@ internal fun KeyValue(key: String, value: String) {
 private fun nodeLabel(num: Int, nodes: Map<Int, Node>): String =
     nodes[num]?.effectiveLongName?.takeIf { it.isNotBlank() } ?: NodeAddress.numToDefaultId(num)
 
+/** What the routing table itself says about who a next hop can be: [neighbours] of the answering node first. */
+private class NextHopContext(val neighbours: Set<Int>, val destinations: Set<Int>)
+
 /**
- * The firmware reports the next hop as the last byte of its node number. Name it when exactly one known node ends in
- * that byte; otherwise show the byte and how many known nodes share it.
+ * The firmware reports the next hop as the last byte of its node number. In a large mesh several known nodes share a
+ * byte, so the candidates narrow step by step: every known node and every destination in the table with that byte,
+ * then those the table shows as the answering node's neighbours (a next hop is always one), then those the table lists
+ * at all. Named when one is left; otherwise the byte and how many known nodes share it.
  */
-private fun nextHopLabel(lastByte: Int, nodes: Map<Int, Node>): String {
-    val matches = nodes.values.filter { (it.num and LAST_BYTE_MASK) == (lastByte and LAST_BYTE_MASK) }
-    return when (matches.size) {
-        1 -> matches.first().effectiveLongName
-        else -> "?${lastByte.toString(HEX_RADIX).padStart(2, '0')} (${matches.size})"
-    }
+private fun nextHopLabel(lastByte: Int, nodes: Map<Int, Node>, context: NextHopContext): String {
+    val byte = lastByte and LAST_BYTE_MASK
+    val candidates =
+        (nodes.keys + context.destinations).filter { (it and LAST_BYTE_MASK) == byte }.toSet()
+    val narrowed =
+        listOf(candidates.filter { it in context.neighbours }, candidates.filter { it in context.destinations })
+            .firstOrNull { it.size == 1 }
+            ?: candidates.takeIf { it.size == 1 }?.toList()
+    return narrowed?.single()?.let { nodeLabel(it, nodes) }
+        ?: "?${byte.toString(HEX_RADIX).padStart(2, '0')} (${candidates.count { it in nodes }})"
 }
 
 private fun secondsUntil(epochMillis: Long): Long =
