@@ -71,6 +71,16 @@ section to the change log at the end (newest first).
 - Decisions already made: no DTN overlay (never add it); no web browser over
   the mesh; zero-hop options stay in FW+ Configuration.
 
+## Open items (shared code, do them together with the iOS work)
+
+- **OnDemand: show a partial multi-packet answer.** `OnDemandAssembler` (`OnDemandProtocol.kt`) returns a routing
+  table or node list only when every `packet_index` 1..`packet_total` has arrived; one lost part means "No response"
+  after `RESPONSE_TIMEOUT` (45 s, `OnDemandViewModel.kt`). The old FW+ (musznik's, 2.7.x) sends its whole routing
+  table in one burst (each node twice, DV-ETX and LEGACY), so over LoRa parts get lost and its table never shows;
+  the same node answers fine when the phone is connected to it directly. FW+137 from 13711 paces the parts (one a
+  second) and lists each node once. Wanted: on timeout, merge the parts that did arrive, show them, and add "received
+  X of N packets" to the result card. Shared code only (commonMain); no firmware or protocol change.
+
 ## Change log for the iOS port
 
 ### 137.18 (firmware FW+137 13712): routing table with backup hop
