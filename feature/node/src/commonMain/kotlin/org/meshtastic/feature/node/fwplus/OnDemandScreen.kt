@@ -99,10 +99,10 @@ import org.meshtastic.core.resources.fwplus_od_port_counters
 import org.meshtastic.core.resources.fwplus_od_routing_errors
 import org.meshtastic.core.resources.fwplus_od_routing_table
 import org.meshtastic.core.resources.fwplus_od_rt_age
+import org.meshtastic.core.resources.fwplus_od_rt_backup
 import org.meshtastic.core.resources.fwplus_od_rt_cost
 import org.meshtastic.core.resources.fwplus_od_rt_dest
 import org.meshtastic.core.resources.fwplus_od_rt_next_hop
-import org.meshtastic.core.resources.fwplus_od_rt_source
 import org.meshtastic.core.resources.fwplus_od_rx_avg_time
 import org.meshtastic.core.resources.fwplus_od_rx_avg_time_caption
 import org.meshtastic.core.resources.fwplus_od_rx_history
@@ -118,7 +118,6 @@ import org.meshtastic.core.ui.component.MainAppBar
 import org.meshtastic.core.ui.icon.Key
 import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.fwplus.proto.OnDemandResponse
-import org.meshtastic.fwplus.proto.RouteSource
 
 private const val MA_WINDOW = 6
 private const val WINDOW_MINUTES = 10
@@ -129,6 +128,8 @@ private const val RECENT_WINDOW = 20
 private const val NOISE_MA_WINDOW = 3
 private const val COOLDOWN_TICK_MS = 1000L
 private const val DBM = "dBm"
+private const val NO_VALUE = "—"
+private const val NAME_COLUMNS = 3
 
 @Composable
 fun OnDemandScreen(viewModel: OnDemandViewModel, onNavigateUp: () -> Unit, modifier: Modifier = Modifier) {
@@ -513,33 +514,34 @@ private fun RoutingTable(r: OnDemandResponse, nodes: Map<Int, Node>) {
     TableRow(
         stringResource(Res.string.fwplus_od_rt_dest),
         stringResource(Res.string.fwplus_od_rt_next_hop),
+        stringResource(Res.string.fwplus_od_rt_backup),
         stringResource(Res.string.fwplus_od_rt_cost),
         stringResource(Res.string.fwplus_od_rt_age),
-        stringResource(Res.string.fwplus_od_rt_source),
         header = true,
     )
     routes.forEach { route ->
+        // FW+137 has no DV-ETX cost (always 0), and old firmware's Legacy entries carry neither cost nor age: show a
+        // dash
+        // instead of a zero that reads like a free, brand-new route. The source field is not shown.
+        val unknown = route.cost == 0f && route.age_secs == 0
         TableRow(
             nodeLabel(route.dest, nodes),
             nextHopLabel(route.next_hop, nodes),
-            NumberFormatter.format(route.cost, 2),
-            formatDuration(route.age_secs.toUInt().toLong()),
-            when (route.source) {
-                RouteSource.ROUTE_SOURCE_DV_ETX -> "DV-ETX"
-                RouteSource.ROUTE_SOURCE_LEGACY -> "Legacy"
-                else -> "?"
-            },
+            if (route.backup_next_hop != 0) nextHopLabel(route.backup_next_hop, nodes) else NO_VALUE,
+            if (route.cost == 0f) NO_VALUE else NumberFormatter.format(route.cost, 2),
+            if (unknown) NO_VALUE else formatDuration(route.age_secs.toUInt().toLong()),
         )
     }
 }
 
+/** Destination, next hop and backup hold node names; cost and age are short. */
 @Composable
 private fun TableRow(vararg cells: String, header: Boolean = false) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         cells.forEachIndexed { i, cell ->
             Text(
                 cell,
-                modifier = Modifier.weight(if (i < 2) 2f else 1f).padding(end = 4.dp),
+                modifier = Modifier.weight(if (i < NAME_COLUMNS) 2f else 1f).padding(end = 4.dp),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = if (header) FontWeight.SemiBold else null,
             )

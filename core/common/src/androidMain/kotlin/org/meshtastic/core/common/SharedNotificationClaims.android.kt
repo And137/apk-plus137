@@ -39,7 +39,7 @@ actual suspend fun claimSharedNotification(key: String): Boolean {
         try {
             val file = File(ContextServices.app.filesDir, CLAIMS_FILE)
             RandomAccessFile(file, "rw").use { raf ->
-                raf.channel.lock().use {
+                raf.channel.lock().use { _ ->
                     val now = System.currentTimeMillis()
                     val bytes = ByteArray(raf.length().toInt())
                     raf.seek(0)

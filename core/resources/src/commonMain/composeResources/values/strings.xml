@@ -1022,10 +1022,10 @@
     <string name="fwplus_od_routing_errors">Routing errors</string>
     <string name="fwplus_od_routing_table">Routing table</string>
     <string name="fwplus_od_rt_age">Age</string>
+    <string name="fwplus_od_rt_backup">Backup</string>
     <string name="fwplus_od_rt_cost">Cost</string>
     <string name="fwplus_od_rt_dest">Destination</string>
     <string name="fwplus_od_rt_next_hop">Next hop</string>
-    <string name="fwplus_od_rt_source">Source</string>
     <string name="fwplus_od_rx_avg_time">RxTx average time/10min</string>
     <string name="fwplus_od_rx_avg_time_caption">Average time LoRa spends receiving one packet, per 10-minute window, in ms.</string>
     <string name="fwplus_od_rx_history">RxTx/10min counters</string>

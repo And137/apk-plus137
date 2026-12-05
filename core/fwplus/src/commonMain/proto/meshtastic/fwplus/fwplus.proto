@@ -345,7 +345,8 @@ message RoutingTableEntry {
   float cost = 3;
   uint32 confidence = 4;
   uint32 age_secs = 5;
-  RouteSource source = 6;
+  RouteSource source = 6; // not sent by FW+137 from 13712; not shown
+  uint32 backup_next_hop = 7; // FW+137 13712: last byte of the backup next hop, 0 when none
 }
 
 message RoutingTable {

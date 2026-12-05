@@ -61,7 +61,7 @@ actual fun cardHoldingDevice(address: String): Int? {
 /** Reads the lines, lets [update] return the new ones, writes them back, all under the lock; returns the new lines. */
 private fun withCardDevicesFile(update: (List<String>) -> List<String>): List<String> =
     RandomAccessFile(File(ContextServices.app.filesDir, CARD_DEVICES_FILE), "rw").use { raf ->
-        raf.channel.lock().use {
+        raf.channel.lock().use { _ ->
             val bytes = ByteArray(raf.length().toInt())
             raf.seek(0)
             raf.readFully(bytes)
