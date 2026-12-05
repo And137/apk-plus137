@@ -80,6 +80,39 @@ section to the change log at the end (newest first).
   the same node answers fine when the phone is connected to it directly. FW+137 from 13711 paces the parts (one a
   second) and lists each node once. Wanted: on timeout, merge the parts that did arrive, show them, and add "received
   X of N packets" to the result card. Shared code only (commonMain); no firmware or protocol change.
+- **Firmware: FW+ defaults for nodes flashed over another firmware.** "Private messages protected from MQTT"
+  (`node_mod_admin.do_not_send_prv_over_mqtt`) must be on by default. On a fresh node it already is:
+  `NodeDB::installDefaultModuleConfig()` sets it (`src/mesh/NodeDB.cpp`, the `node_mod_admin` block). The gap: a node
+  flashed from upstream Meshtastic or an older FW+ without a full erase keeps its saved `moduleConfig`, where
+  `has_node_mod_admin` is false, so this switch and every other FW+ default (opportunistic flooding etc.) load as
+  off. `loadFromDisk()` only reinstalls defaults when the file is missing, corrupt or older than
+  `DEVICESTATE_MIN_VER`. Wanted: move the `node_mod_admin` defaults into their own helper and, after "Loaded saved
+  moduleConfig", call it when `!moduleConfig.has_node_mod_admin` (then save). Firmware repo only; no app change.
+- **Bootloader update over the air (firmware first, then the app on both platforms).** The user wants it for nRF52
+  over Bluetooth and ESP32 over Wi-Fi. Do the firmware part on the PC, then come back to the app (Mac session) so
+  both sides match.
+  - *nRF52 over BLE, firmware:* the app (upstream code) already has a BLE bootloader upgrade
+    (`bleBootloaderUpgradeFor` in `feature/firmware/.../UsbMaintenance.kt`, packages from
+    `androidApp/src/main/assets/maintenance_uf2.json`, `otafixBleDfuByTarget`). It is offered only when the node
+    reports `DeviceMetadata.bootloader_version` older than the manifest's `otafixReleaseTag`
+    (`FirmwareUpdateViewModel`, `bootloaderStatus()` in `BootloaderStatus.kt`; packed as major<<16 | minor<<8 | patch,
+    0.9.2 = "older than the first numbered"). FW+ 2.8.3 never fills `bootloader_version` (not in firmware-plus137's
+    protobufs or src), so the offer never shows on FW+ nodes. Wanted: port upstream's `bootloader_version` reporting
+    (read from the bootloader on nRF52, sent in DeviceMetadata) into FW+.
+  - *nRF52, app afterwards:* manifest still points at meshtastic/nRF52_Bootloader 2.6.1, while FW+ 13712 ships
+    2.6.2 (`update-*_bootloader-2.6.2_nosd.uf2`); move the manifest to 2.6.2 (new sha256s). XIAO nRF52840 is missing
+    from `otafixBleDfuByTarget`; 2.6.2 has `xiao_nrf52840_ble[_sense]_bootloader-2.6.2_s140_7.3.0.zip`. Check that
+    the SoftDevice in that package matches what FW+ XIAO builds use before adding it.
+  - *ESP32 over Wi-Fi, firmware:* the "bootloader" here is the OTA loader app in partition `ota_1`
+    (`src/platform/esp32/MeshtasticOTA.cpp`: `getAppPartition()` = ota_1, `trySwitchToOTA()` boots it, the loader
+    writes the new main firmware into ota_0). Today the main firmware can only switch to the loader; nothing can
+    replace the loader itself. Wanted: the main firmware accepts a loader image (over the same Wi-Fi/TCP path the app
+    already uses for OTA, or a new admin request), checks it (esp_app_desc / project name of a known loader, size,
+    hash), writes it to ota_1 and reports the loader version (`MeshtasticOTA::getVersion()` already reads it) so the
+    app can tell when an update is due. Releases must also publish the loader binary on its own (today it exists
+    only inside `*-ota.factory.bin`).
+  - *ESP32, app afterwards:* a "update OTA loader" mode in Wi-Fi OTA (`WifiOtaTransport`), shown only when the
+    firmware advertises the capability and the loader version is older than the release's.
 
 ## Change log for the iOS port
 
