@@ -28,6 +28,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -411,7 +412,11 @@ private fun FwPlusMessageHandlingRows(formState: ConfigState<NodeModAdminConfig>
 @Composable
 private fun RedirectTargetField(nodeNum: Int, enabled: Boolean, onNodeNum: (Int) -> Unit) {
     val focusManager = LocalFocusManager.current
-    var text by remember(nodeNum) { mutableStateOf(formatNodeId(nodeNum)) }
+    // The text is the user's while they type. Keyed on nodeNum it was rebuilt from every valid keystroke ("!a" stored
+    // 0xa and came back as "!0000000a"), so the old value seemed to keep overwriting the input. It only follows
+    // nodeNum when that changes from elsewhere (the config arriving from the node) to a node the text does not name.
+    var text by remember { mutableStateOf(formatNodeId(nodeNum)) }
+    LaunchedEffect(nodeNum) { if (parseNodeId(text) != nodeNum) text = formatNodeId(nodeNum) }
     EditTextPreference(
         title = stringResource(Res.string.fwplus_auto_redirect_target),
         value = text,
@@ -423,6 +428,8 @@ private fun RedirectTargetField(nodeNum: Int, enabled: Boolean, onNodeNum: (Int)
             text = input
             parseNodeId(input)?.let(onNodeNum)
         },
+        // Tidied into the usual "!abcdef12" form once the user leaves the field with a valid ID.
+        onFocusChanged = { state -> if (!state.isFocused) parseNodeId(text)?.let { text = formatNodeId(it) } },
     )
 }
 
