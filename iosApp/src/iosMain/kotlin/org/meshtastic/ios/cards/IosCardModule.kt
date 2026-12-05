@@ -78,8 +78,8 @@ import org.meshtastic.core.common.database.DatabaseManager as SharedDatabaseMana
 /**
  * apk-plus137 multi-node cards: what one card's Koin graph replaces in the stock iOS graph.
  *
- * Android runs each card in its own process, so the stock graph runs unchanged there and only file paths differ. On
- * iOS the three cards share one process, so each gets its own Koin application and this module, loaded after the stock
+ * Android runs each card in its own process, so the stock graph runs unchanged there and only file paths differ. On iOS
+ * the three cards share one process, so each gets its own Koin application and this module, loaded after the stock
  * modules, points it at its own files. Like Android's per-slot stores: the node databases, the DatabaseManager store,
  * the `mesh` and `radio` preferences (the selected device) and the node config caches belong to the card; card 1 keeps
  * the paths it always had. Every other store holds app-wide settings and is ONE instance for all cards
@@ -99,7 +99,13 @@ internal fun cardModule(slot: Int): Module = module {
     single<MeshDataStore> { prefsStoreIn(root, "mesh", get<DataStoreScope>()).asMeshDataStore() }
     single<RadioDataStore> { prefsStoreIn(root, "radio", get<DataStoreScope>()).asRadioDataStore() }
     single<CoreLocalConfigDataStore> {
-        protoStoreIn(root, LocalConfigSerializer, "local_config.pb", { LocalConfig.Builder().build() }, get<DataStoreScope>())
+        protoStoreIn(
+            root,
+            LocalConfigSerializer,
+            "local_config.pb",
+            { LocalConfig.Builder().build() },
+            get<DataStoreScope>(),
+        )
             .asCoreLocalConfigDataStore()
     }
     single<CoreModuleConfigDataStore> {
@@ -113,7 +119,13 @@ internal fun cardModule(slot: Int): Module = module {
             .asCoreModuleConfigDataStore()
     }
     single<CoreLocalStatsDataStore> {
-        protoStoreIn(root, LocalStatsSerializer, "local_stats.pb", { LocalStats.Builder().build() }, get<DataStoreScope>())
+        protoStoreIn(
+            root,
+            LocalStatsSerializer,
+            "local_stats.pb",
+            { LocalStats.Builder().build() },
+            get<DataStoreScope>(),
+        )
             .asCoreLocalStatsDataStore()
     }
 

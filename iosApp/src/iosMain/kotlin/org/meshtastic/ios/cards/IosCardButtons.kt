@@ -14,6 +14,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+@file:Suppress("MagicNumber")
+
 package org.meshtastic.ios.cards
 
 import androidx.compose.foundation.BorderStroke
@@ -62,13 +64,13 @@ import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.fwplus_slot_card
 import org.meshtastic.core.resources.fwplus_slot_close
-import kotlin.math.PI
-import kotlin.math.atan2
-import kotlin.math.sqrt
 import platform.Foundation.NSNumber
 import platform.Foundation.NSSelectorFromString
 import platform.Foundation.valueForKey
 import platform.UIKit.UIScreen
+import kotlin.math.PI
+import kotlin.math.atan2
+import kotlin.math.sqrt
 
 // The same look as Android's SlotBar.kt (androidApp), which cannot be shared from there.
 private val ConnectedColor = Color(0xFF4CAF50)
@@ -169,8 +171,8 @@ private fun stripShape(slot: Int, screenCorner: Dp): Shape {
  * A button whose outer bottom corner is an arc of [radius]: the screen's corner radius less the strip's margin, so the
  * arc runs parallel to the screen's edge. The screen's corner is taller than the strip, so the arc can reach above the
  * button: its left side is then all curve, cut where it meets the top. A [RoundedCornerShape] cannot do that (it
- * shrinks corners that do not fit), and a smaller radius left the corner sticking out past the screen's curve. The other
- * corners get the usual small rounding. [mirrored] puts the arc on the right (the last card).
+ * shrinks corners that do not fit), and a smaller radius left the corner sticking out past the screen's curve. The
+ * other corners get the usual small rounding. [mirrored] puts the arc on the right (the last card).
  */
 private class ScreenCornerShape(private val radius: Dp, private val mirrored: Boolean) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
@@ -185,6 +187,7 @@ private class ScreenCornerShape(private val radius: Dp, private val mirrored: Bo
         val dy = c - cy
         val xAtTop = cx - sqrt(maxOf(r * r - dy * dy, 0f))
         val topAngle = atan2(dy, xAtTop - cx) * RADIANS_TO_DEGREES
+
         // Built for the arc on the left; mirrored, every x is flipped and the arc's angles with it.
         fun x(value: Float) = if (mirrored) w - value else value
         fun angle(value: Float) = if (mirrored) 180f - value else value

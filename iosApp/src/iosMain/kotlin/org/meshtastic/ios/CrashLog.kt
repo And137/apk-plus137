@@ -31,15 +31,19 @@ import kotlin.experimental.ExperimentalNativeApi
  */
 @OptIn(ExperimentalNativeApi::class, ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun installCrashLog() {
-    previousHook =
-        setUnhandledExceptionHook { throwable ->
-            runCatching {
-                val report = "${NSDate()}\n${throwable.stackTraceToString()}"
-                NSString.create(string = report)
-                    .writeToFile("${iosDataDir()}/last-crash.txt", atomically = true, encoding = NSUTF8StringEncoding, error = null)
-            }
-            previousHook?.invoke(throwable)
+    previousHook = setUnhandledExceptionHook { throwable ->
+        runCatching {
+            val report = "${NSDate()}\n${throwable.stackTraceToString()}"
+            NSString.create(string = report)
+                .writeToFile(
+                    "${iosDataDir()}/last-crash.txt",
+                    atomically = true,
+                    encoding = NSUTF8StringEncoding,
+                    error = null,
+                )
         }
+        previousHook?.invoke(throwable)
+    }
 }
 
 @OptIn(ExperimentalNativeApi::class)

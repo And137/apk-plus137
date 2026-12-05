@@ -22,14 +22,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.flowOf
 import org.meshtastic.core.ble.BleDevice
 import org.meshtastic.core.ble.BluetoothRepository
 import org.meshtastic.core.ble.BluetoothState
-import org.meshtastic.core.repository.GeocodedPlace
-import org.meshtastic.core.repository.Location
-import org.meshtastic.core.repository.LocationService
-import org.meshtastic.core.repository.ReverseGeocoder
 import org.meshtastic.core.repository.TakCertificateMaterial
 import org.meshtastic.core.repository.TakCertificateStore
 import org.meshtastic.core.service.DeviceAddressChangeHook

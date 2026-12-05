@@ -20,8 +20,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import org.meshtastic.core.repository.MagneticFieldProvider
-import org.meshtastic.core.repository.PhoneLocationProvider
-import org.meshtastic.core.repository.PhoneLocationState
 import org.meshtastic.feature.map.hud.CameraPoseProvider
 import org.meshtastic.feature.map.hud.CameraPoseState
 import org.meshtastic.feature.map.hud.PhonePressureProvider
@@ -33,7 +31,6 @@ class NoopCompassHeadingProvider : CompassHeadingProvider {
     override fun headingUpdates(): Flow<HeadingState> = flowOf(HeadingState(hasSensor = false))
 }
 
-/** No-op [PhoneLocationProvider] — not wired to Core Location yet. */
 /** No-op [CameraPoseProvider] — not wired to Core Motion yet. */
 class NoopCameraPoseProvider : CameraPoseProvider {
     override fun poseUpdates(): Flow<CameraPoseState> = flowOf(CameraPoseState(hasSensor = false))

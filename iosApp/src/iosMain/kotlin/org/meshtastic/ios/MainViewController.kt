@@ -106,7 +106,8 @@ fun registerBackgroundRefresh() {
 @Suppress("FunctionName")
 fun MainViewController(): UIViewController {
     startApp()
-    // DoNothing: by default Compose pans the whole view to lift a focused field over the keyboard. That left a gap above
+    // DoNothing: by default Compose pans the whole view to lift a focused field over the keyboard. That left a gap
+    // above
     // the keyboard, and the text edit menu (Paste, Select All) landed on the text instead of above it, because it is
     // placed from the unpanned position. IosMainScreen pads for the keyboard instead.
     return ComposeUIViewController(configure = { onFocusBehavior = OnFocusBehavior.DoNothing }) { IosCardsRoot() }
@@ -157,7 +158,6 @@ private fun MeshPlusApp(uiViewModel: UIViewModel) {
         ProvideIosMaps { AppTheme(darkTheme = isDarkTheme) { IosMainScreen(uiViewModel) } }
     }
 }
-
 
 /** The shared app shell, navigation suite and nav display, as on desktop. */
 @Suppress("ViewModelForwarding")

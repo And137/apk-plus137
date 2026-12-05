@@ -14,6 +14,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+@file:Suppress("ReturnCount")
+
 package org.meshtastic.ios.platform
 
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -49,9 +51,9 @@ import platform.posix.signal
  * Keeps a TCP radio usable across the app going to the background.
  *
  * iOS suspends the app a few seconds after the screen locks, and a suspended app's sockets die: there is no background
- * mode for a plain TCP client (Bluetooth has bluetooth-central). So this asks for the short background grace period
- * iOS grants, which covers a quick screen lock. On return after a longer absence it probes the link with a heartbeat
- * and restarts the TCP transport only when the radio stays silent, instead of waiting out the reconnect backoff a dead
+ * mode for a plain TCP client (Bluetooth has bluetooth-central). So this asks for the short background grace period iOS
+ * grants, which covers a quick screen lock. On return after a longer absence it probes the link with a heartbeat and
+ * restarts the TCP transport only when the radio stays silent, instead of waiting out the reconnect backoff a dead
  * socket leaves behind. While suspended, [IosBackgroundRefresh] wakes the app now and then to run [refresh], so queued
  * messages still arrive and notify, late but without the user opening the app.
  */
@@ -71,13 +73,19 @@ class IosAppLifecycle(private val radio: RadioInterfaceService) {
 
         val center = NSNotificationCenter.defaultCenter
         observers +=
-            center.addObserverForName(UIApplicationDidEnterBackgroundNotification, null, NSOperationQueue.mainQueue) {
-                _ ->
+            center.addObserverForName(
+                UIApplicationDidEnterBackgroundNotification,
+                null,
+                NSOperationQueue.mainQueue,
+            ) { _ ->
                 onBackground()
             }
         observers +=
-            center.addObserverForName(UIApplicationWillEnterForegroundNotification, null, NSOperationQueue.mainQueue) {
-                _ ->
+            center.addObserverForName(
+                UIApplicationWillEnterForegroundNotification,
+                null,
+                NSOperationQueue.mainQueue,
+            ) { _ ->
                 onForeground()
             }
     }
@@ -110,12 +118,12 @@ class IosAppLifecycle(private val radio: RadioInterfaceService) {
         val away = nowMillis - backgroundedAt
         val state = radio.connectionState.value
         if (state != ConnectionState.Connected) {
-            IosLinkJournal.log("back after ${away / 1000}s in $state, restarting the TCP transport")
+            IosLinkJournal.log("back after ${away / MILLIS_PER_SECOND}s in $state, restarting the TCP transport")
             scope.launch { radio.restartTransport() }
             return
         }
         if (away <= BACKGROUND_GRACE_MS) return
-        scope.launch { reviveLink("back after ${away / 1000}s") }
+        scope.launch { reviveLink("back after ${away / MILLIS_PER_SECOND}s") }
     }
 
     /**
@@ -131,8 +139,10 @@ class IosAppLifecycle(private val radio: RadioInterfaceService) {
         }
         when (val state = radio.connectionState.value) {
             ConnectionState.Connected -> reviveLink("refresh")
+
             // A cold launch is already connecting; restarting would only throw that attempt away.
             ConnectionState.Connecting -> IosLinkJournal.log("refresh: already connecting")
+
             else -> {
                 IosLinkJournal.log("refresh: in $state, restarting the TCP transport")
                 radio.restartTransport()
@@ -151,12 +161,13 @@ class IosAppLifecycle(private val radio: RadioInterfaceService) {
         var frames = 0
         withTimeoutOrNull(REFRESH_DRAIN_MAX_MS) {
             while (true) {
-                withTimeoutOrNull(REFRESH_QUIET_MS) { radio.meshActivity.first { it is MeshActivity.Receive } }
-                    ?: break
+                withTimeoutOrNull(REFRESH_QUIET_MS) { radio.meshActivity.first { it is MeshActivity.Receive } } ?: break
                 frames++
             }
         }
-        IosLinkJournal.log("refresh: done in ${(nowMillis - started) / 1000}s, $frames bursts of radio data")
+        IosLinkJournal.log(
+            "refresh: done in ${(nowMillis - started) / MILLIS_PER_SECOND}s, $frames bursts of radio data",
+        )
     }
 
     /**
@@ -188,9 +199,10 @@ class IosAppLifecycle(private val radio: RadioInterfaceService) {
      */
     private suspend fun isRadioAnswering(): Boolean = coroutineScope {
         // Subscribed before sending, so a fast reply is not missed.
-        val reply = async(start = CoroutineStart.UNDISPATCHED) {
-            withTimeoutOrNull(PROBE_TIMEOUT_MS) { radio.meshActivity.first { it is MeshActivity.Receive } }
-        }
+        val reply =
+            async(start = CoroutineStart.UNDISPATCHED) {
+                withTimeoutOrNull(PROBE_TIMEOUT_MS) { radio.meshActivity.first { it is MeshActivity.Receive } }
+            }
         if (!radio.trySendToRadio(heartbeat())) {
             reply.cancel()
             return@coroutineScope false
@@ -203,7 +215,7 @@ class IosAppLifecycle(private val radio: RadioInterfaceService) {
      * mesh-wide NodeInfo ping, so the nonce comes from the clock and stays clear of both.
      */
     private fun heartbeat(): ByteArray {
-        val nonce = (nowMillis / 1000 % Int.MAX_VALUE).toInt().coerceAtLeast(2)
+        val nonce = (nowMillis / MILLIS_PER_SECOND % Int.MAX_VALUE).toInt().coerceAtLeast(2)
         return ToRadio.Builder()
             .also { it.heartbeat = Heartbeat.Builder().also { hb -> hb.nonce = nonce }.build() }
             .build()
@@ -232,5 +244,7 @@ class IosAppLifecycle(private val radio: RadioInterfaceService) {
 
         /** Silence that ends the drain; the history replay starts ~2.5 s after connecting. */
         const val REFRESH_QUIET_MS = 4_000L
+
+        const val MILLIS_PER_SECOND = 1_000L
     }
 }

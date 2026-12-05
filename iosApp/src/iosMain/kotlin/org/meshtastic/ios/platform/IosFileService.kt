@@ -14,6 +14,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+@file:Suppress("ReturnCount")
+
 package org.meshtastic.ios.platform
 
 import co.touchlab.kermit.Logger
@@ -68,7 +70,9 @@ class IosFileService : FileService {
         }
     }
 
-    private fun CommonUri.toNsUrl(): NSURL? = NSURL.URLWithString(toString()).also {
-        if (it == null || !it.isFileURL()) Logger.w { "Not a file URL: $this" }
-    }?.takeIf { it.isFileURL() }
+    private fun CommonUri.toNsUrl(): NSURL? = NSURL.URLWithString(toString())
+        .also {
+            if (it == null || !it.isFileURL()) Logger.w { "Not a file URL: $this" }
+        }
+        ?.takeIf { it.isFileURL() }
 }

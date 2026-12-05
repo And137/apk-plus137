@@ -36,6 +36,7 @@ class CoroutineScopeConstructionTest {
             "androidApp/google/GoogleMapsPrefs.kt",
             "androidApp/main/MeshUtilApplication.kt",
             "androidApp/main/SlotRegistry.kt",
+            "core/common/iosMain/IosLocationClient.kt",
             "core/data/commonMain/FromRadioPacketHandlerImpl.kt",
             "core/data/commonMain/SingleFlightRefresher.kt",
             "core/database/commonMain/DatabaseManager.kt",
@@ -89,6 +90,13 @@ class CoroutineScopeConstructionTest {
             "feature/widget/main/AndroidAppWidgetUpdater.kt",
             "feature/widget/main/LocalStatsWidgetState.kt",
             "feature/wifi-provision/commonMain/NymeaWifiService.kt",
+            "iosApp/iosMain/IosAppLifecycle.kt",
+            "iosApp/iosMain/IosBackgroundRefresh.kt",
+            "iosApp/iosMain/IosCardModule.kt",
+            "iosApp/iosMain/IosCards.kt",
+            "iosApp/iosMain/IosCards.kt",
+            "iosApp/iosMain/IosMessageQueue.kt",
+            "iosApp/iosMain/NoopStubs.kt",
         )
 
     /** A call to the `CoroutineScope(context)` factory; `rememberCoroutineScope()` has no word break before it. */

@@ -14,11 +14,13 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+@file:Suppress("ReturnCount")
+
 package org.meshtastic.ios.cards
 
-import co.touchlab.kermit.Logger
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -61,9 +63,9 @@ data class CardStatus(val nodeName: String?, val state: ConnectionState)
 /**
  * apk-plus137 multi-node cards: one card, a complete copy of the app's services with one radio connection.
  *
- * Its own Koin application ([koinApplication], not the global `startKoin`) holds the stock iOS graph with
- * [cardModule] on top, so the shared code runs unchanged per card, as it does in Android's per-card processes. The UI
- * reaches it through `KoinIsolatedContext`.
+ * Its own Koin application ([koinApplication], not the global `startKoin`) holds the stock iOS graph with [cardModule]
+ * on top, so the shared code runs unchanged per card, as it does in Android's per-card processes. The UI reaches it
+ * through `KoinIsolatedContext`.
  */
 class IosCard internal constructor(val slot: Int) {
     val koinApp: KoinApplication = koinApplication<IosKoinApp>().also { it.modules(cardModule(slot)) }
@@ -199,8 +201,8 @@ object IosCardHost {
     }
 
     /**
-     * Closes card [slot] and shows another open card. The app needs one card, so the last open card is not closed:
-     * its node is disconnected instead (as "Disconnect" on the Connections screen does), leaving an empty card.
+     * Closes card [slot] and shows another open card. The app needs one card, so the last open card is not closed: its
+     * node is disconnected instead (as "Disconnect" on the Connections screen does), leaving an empty card.
      */
     fun close(slot: Int) {
         IosLinkJournal.log("close of card $slot requested (open: ${slot in cards}, closing: ${slot in closing})")
@@ -233,7 +235,12 @@ object IosCardHost {
     private fun restoredSlots(): List<Int> {
         val defaults = NSUserDefaults.standardUserDefaults
         val saved = defaults.stringForKey(OPEN_CARDS_KEY) ?: defaults.stringForKey(OLD_OPEN_CARDS_KEY)?.let { "1,$it" }
-        return saved?.split(',')?.mapNotNull { it.trim().toIntOrNull() }?.filter { it in 1..MAX_CARDS }?.distinct()?.sorted()
+        return saved
+            ?.split(',')
+            ?.mapNotNull { it.trim().toIntOrNull() }
+            ?.filter { it in 1..MAX_CARDS }
+            ?.distinct()
+            ?.sorted()
             .orEmpty()
     }
 }

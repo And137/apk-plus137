@@ -27,7 +27,8 @@ import org.meshtastic.core.common.util.IosLocationClient
 import platform.CoreLocation.CLLocationManager
 import platform.CoreLocation.kCLAuthorizationStatusNotDetermined
 
-@Composable actual fun rememberLocationPermissionState(): PermissionUiState = rememberIosLocationPermission(precise = false)
+@Composable
+actual fun rememberLocationPermissionState(): PermissionUiState = rememberIosLocationPermission(precise = false)
 
 /** Precise means "Precise Location" is on; with it off iOS gives a fix blurred to a few kilometres. */
 @Composable
@@ -54,7 +55,9 @@ private fun rememberIosLocationPermission(precise: Boolean): PermissionUiState {
     val status =
         when {
             current == null || current.status == kCLAuthorizationStatusNotDetermined -> PermissionStatus.NOT_REQUESTED
+
             current.granted && (!precise || current.precise) -> PermissionStatus.GRANTED
+
             // iOS shows its prompt once; after a refusal only Settings can change it.
             else -> PermissionStatus.PERMANENTLY_DENIED
         }

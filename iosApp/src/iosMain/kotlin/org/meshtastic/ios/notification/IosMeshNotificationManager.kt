@@ -88,7 +88,9 @@ class IosMeshNotificationManager(
     override fun clearNotifications() {
         center.getDeliveredNotificationsWithCompletionHandler { delivered ->
             val ids =
-                delivered.orEmpty().filterIsInstance<UNNotification>()
+                delivered
+                    .orEmpty()
+                    .filterIsInstance<UNNotification>()
                     .map { it.request.identifier }
                     .filter { cardOf(it) == slot }
             if (ids.isNotEmpty()) center.removeDeliveredNotificationsWithIdentifiers(ids)
@@ -180,7 +182,9 @@ class IosMeshNotificationManager(
     override suspend fun cancelMessageNotification(contactKey: String) {
         center.getDeliveredNotificationsWithCompletionHandler { delivered ->
             val ids =
-                delivered.orEmpty().filterIsInstance<UNNotification>()
+                delivered
+                    .orEmpty()
+                    .filterIsInstance<UNNotification>()
                     .filter { it.request.content.threadIdentifier == prefix + contactKey }
                     .map { it.request.identifier }
             if (ids.isNotEmpty()) center.removeDeliveredNotificationsWithIdentifiers(ids)

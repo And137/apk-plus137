@@ -14,6 +14,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+@file:Suppress("MagicNumber", "ReturnCount")
+
 package org.meshtastic.feature.map.terrain
 
 import okio.IOException
@@ -65,7 +67,9 @@ internal class PmtilesArchive(
     }
 
     private fun leafDirectory(offset: Long, length: Long): List<Entry> {
-        leafCache[offset]?.let { return it }
+        leafCache[offset]?.let {
+            return it
+        }
         val directory = parseDirectory(decompress(read(offset, length), header.internalCompression))
         if (leafCache.size >= LEAF_CACHE_SIZE) leafCache.remove(leafCache.keys.first())
         leafCache[offset] = directory

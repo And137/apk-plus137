@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.compositeOver
@@ -68,6 +69,7 @@ val LocalCompactTopBar = staticCompositionLocalOf { false }
 /** apk-plus137: the height for a screen's own [TopAppBar], slimmer when [LocalCompactTopBar] asks for it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+@ReadOnlyComposable
 fun compactTopBarHeight(): Dp =
     if (LocalCompactTopBar.current) COMPACT_BAR_HEIGHT else TopAppBarDefaults.TopAppBarExpandedHeight
 

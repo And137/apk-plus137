@@ -42,9 +42,9 @@ import org.jetbrains.compose.resources.stringResource
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.meshtastic.core.common.util.formatByteSize
 import org.meshtastic.core.resources.Res
+import org.meshtastic.core.resources.delete
 import org.meshtastic.core.resources.fwplus_offline_terrain_description
 import org.meshtastic.core.resources.fwplus_offline_terrain_title
-import org.meshtastic.core.resources.delete
 import org.meshtastic.core.resources.map_cache_size
 import org.meshtastic.core.resources.map_cache_tiles
 import org.meshtastic.core.resources.map_select_download_region
@@ -97,7 +97,10 @@ internal fun OfflineTerrainSection(target: OfflineMapTarget, onShowRegion: (Boun
 
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         // apk-plus137: a translated title and a line on what the terrain is for.
-        Text(text = stringResource(Res.string.fwplus_offline_terrain_title), style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = stringResource(Res.string.fwplus_offline_terrain_title),
+            style = MaterialTheme.typography.titleMedium,
+        )
         OfflineSectionDescription(stringResource(Res.string.fwplus_offline_terrain_description))
 
         val downloaded = region

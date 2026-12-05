@@ -124,8 +124,7 @@ fun MeshtasticNavigationSuite(
         NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(adaptiveInfo).coerceNavigationType()
     // isImeVisible is not in common Compose; a keyboard of any height counts as open.
     val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    val hideBar =
-        hideBottomBarWithKeyboard && adaptiveLayoutType == NavigationSuiteType.NavigationBar && keyboardOpen
+    val hideBar = hideBottomBarWithKeyboard && adaptiveLayoutType == NavigationSuiteType.NavigationBar && keyboardOpen
     val layoutType = if (hideBar) NavigationSuiteType.None else adaptiveLayoutType
     val showLabels = layoutType == NavigationSuiteType.NavigationRail
 
@@ -287,11 +286,9 @@ private fun CompactNavigationBarShell(
                         }
                     }
                 }
-                if (extraFillsBottomInset) {
-                    extra(Modifier.fillMaxWidth(), false)
-                } else {
-                    extra(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 6.dp), false)
-                }
+                val extraPadding =
+                    if (extraFillsBottomInset) Modifier else Modifier.padding(start = 8.dp, end = 8.dp, bottom = 6.dp)
+                extra(Modifier.fillMaxWidth().then(extraPadding), false)
             }
         }
     }

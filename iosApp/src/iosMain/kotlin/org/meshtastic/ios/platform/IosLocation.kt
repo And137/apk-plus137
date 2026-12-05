@@ -14,16 +14,18 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+@file:Suppress("ReturnCount")
+
 package org.meshtastic.ios.platform
 
 import co.touchlab.kermit.Logger
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -62,7 +64,9 @@ class IosLocationService : LocationService {
     override suspend fun getCurrentLocation(): Location? {
         IosLocationClient.ensureStarted()
         if (IosLocationClient.authorization.value?.granted != true) return null
-        IosLocationClient.lastKnownLocation()?.let { return it.toLocation() }
+        IosLocationClient.lastKnownLocation()?.let {
+            return it.toLocation()
+        }
         return withTimeoutOrNull(FIX_TIMEOUT_MS) { IosLocationClient.locations.first().toLocation() }
     }
 
@@ -75,7 +79,10 @@ class IosLocationService : LocationService {
 class IosPhoneLocationProvider : PhoneLocationProvider {
     override fun locationUpdates(): Flow<PhoneLocationState> = IosLocationClient.authorization
         .onStart { IosLocationClient.ensureStarted() }
-        .combine(IosLocationClient.locations.map<CLLocation, CLLocation?> { it }.onStart { emit(null) }) { auth, fix ->
+        .combine(IosLocationClient.locations.map<CLLocation, CLLocation?> { it }.onStart { emit(null) }) {
+                auth,
+                fix,
+            ->
             val granted = auth?.granted == true
             PhoneLocationState(
                 permissionGranted = granted,
@@ -93,7 +100,10 @@ class IosReverseGeocoder : ReverseGeocoder {
         suspendCancellableCoroutine { continuation ->
             val geocoder = CLGeocoder()
             continuation.invokeOnCancellation { geocoder.cancelGeocode() }
-            geocoder.reverseGeocodeLocation(CLLocation(latitude = latitude, longitude = longitude)) { placemarks, error ->
+            geocoder.reverseGeocodeLocation(CLLocation(latitude = latitude, longitude = longitude)) {
+                    placemarks,
+                    error,
+                ->
                 if (error != null) Logger.d { "Reverse geocoding failed: ${error.localizedDescription}" }
                 val placemark = placemarks?.firstOrNull() as? CLPlacemark
                 continuation.resume(

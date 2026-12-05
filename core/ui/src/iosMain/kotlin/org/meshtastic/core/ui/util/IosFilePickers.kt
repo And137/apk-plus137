@@ -14,6 +14,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+@file:Suppress("MatchingDeclarationName", "ParameterNaming")
+
 package org.meshtastic.core.ui.util
 
 import androidx.compose.runtime.Composable
@@ -43,7 +45,8 @@ object IosDocumentExport {
 
     /** Shows the system export sheet for the finished file at [path]. Must run on the main thread. */
     fun present(path: String) {
-        val picker = UIDocumentPickerViewController(forExportingURLs = listOf(NSURL.fileURLWithPath(path)), asCopy = true)
+        val picker =
+            UIDocumentPickerViewController(forExportingURLs = listOf(NSURL.fileURLWithPath(path)), asCopy = true)
         topViewController()?.presentViewController(picker, animated = true, completion = null)
             ?: Logger.w { "No view controller to present the export sheet from" }
     }
@@ -74,19 +77,19 @@ actual fun rememberOpenFileLauncher(onUriReceived: (CommonUri?) -> Unit): (mimeT
     val onUri by rememberUpdatedState(onUriReceived)
     return { mimeType ->
         // asCopy puts the file into this app's sandbox, so reading it later needs no security-scoped access.
-        val picker = UIDocumentPickerViewController(forOpeningContentTypes = listOf(contentType(mimeType)), asCopy = true)
-        val delegate =
-            DocumentPickerDelegate { url -> onUri(url?.absoluteString?.let { CommonUri.parse(it) }) }
+        val picker =
+            UIDocumentPickerViewController(forOpeningContentTypes = listOf(contentType(mimeType)), asCopy = true)
+        val delegate = DocumentPickerDelegate { url -> onUri(url?.absoluteString?.let { CommonUri.parse(it) }) }
         activePickerDelegate = delegate
         picker.delegate = delegate
         picker.allowsMultipleSelection = false
-        topViewController()?.presentViewController(picker, animated = true, completion = null)
-            ?: onUri(null)
+        topViewController()?.presentViewController(picker, animated = true, completion = null) ?: onUri(null)
     }
 }
 
 // Choosing a directory is only used for UF2 bootloader drives, which an iPhone cannot mount.
-@Composable actual fun rememberOpenDocumentTreeLauncher(onTreeUriSelect: (CommonUri?) -> Unit): () -> Unit = {
+@Composable
+actual fun rememberOpenDocumentTreeLauncher(onTreeUriSelect: (CommonUri?) -> Unit): () -> Unit = {
     onTreeUriSelect(null)
 }
 

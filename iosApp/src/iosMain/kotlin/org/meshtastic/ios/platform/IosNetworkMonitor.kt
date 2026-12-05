@@ -32,15 +32,14 @@ import platform.darwin.dispatch_get_main_queue
 
 /** Reports whether any network path is usable, from Network.framework's path monitor. */
 class IosNetworkMonitor : NetworkMonitor {
-    override val networkAvailable: Flow<Boolean> =
-        callbackFlow {
-            val monitor = nw_path_monitor_create()
-            nw_path_monitor_set_queue(monitor, dispatch_get_main_queue())
-            nw_path_monitor_set_update_handler(monitor) { path ->
-                trySend(nw_path_get_status(path) == nw_path_status_satisfied)
-            }
-            nw_path_monitor_start(monitor)
-            awaitClose { nw_path_monitor_cancel(monitor) }
+    override val networkAvailable: Flow<Boolean> = callbackFlow {
+        val monitor = nw_path_monitor_create()
+        nw_path_monitor_set_queue(monitor, dispatch_get_main_queue())
+        nw_path_monitor_set_update_handler(monitor) { path ->
+            trySend(nw_path_get_status(path) == nw_path_status_satisfied)
         }
-            .distinctUntilChanged()
+        nw_path_monitor_start(monitor)
+        awaitClose { nw_path_monitor_cancel(monitor) }
+    }
+        .distinctUntilChanged()
 }

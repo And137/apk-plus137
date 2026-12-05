@@ -32,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlin.time.Instant.Companion.fromEpochMilliseconds
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.format
@@ -108,6 +107,7 @@ import platform.Foundation.NSLocaleIdentifier
 import platform.Foundation.NSURL
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationOpenNotificationSettingsURLString
+import kotlin.time.Instant.Companion.fromEpochMilliseconds
 
 /**
  * iOS top-level settings screen, based on `DesktopSettingsScreen` (the Android `SettingsScreen` uses Activity and
@@ -116,7 +116,7 @@ import platform.UIKit.UIApplicationOpenNotificationSettingsURLString
  * Shows radio configuration entry points that are fully shared in commonMain, plus app-level settings (theme,
  * homoglyph, DB cache limit) and an App Info section (About link, version easter egg).
  */
-@Suppress("LongMethod", "CyclomaticComplexMethod")
+@Suppress("LongMethod", "CyclomaticComplexMethod", "ModifierMissing") // a full screen, placed by the nav graph
 @Composable
 fun IosSettingsScreen(
     radioConfigViewModel: RadioConfigViewModel,
@@ -162,15 +162,15 @@ fun IosSettingsScreen(
     // install; export opens the dialog first, then saves the chosen fields to a file.
     var deviceProfile by remember { mutableStateOf<DeviceProfile?>(null) }
     var showEditDeviceProfileDialog by remember { mutableStateOf(false) }
-    val importConfigLauncher =
-        rememberOpenFileLauncher { uri ->
-            if (uri != null) {
-                showEditDeviceProfileDialog = true
-                radioConfigViewModel.importProfile(uri) { profile -> deviceProfile = profile }
-            }
+    val importConfigLauncher = rememberOpenFileLauncher { uri ->
+        if (uri != null) {
+            showEditDeviceProfileDialog = true
+            radioConfigViewModel.importProfile(uri) { profile -> deviceProfile = profile }
         }
-    val exportConfigLauncher =
-        rememberSaveFileLauncher { uri -> deviceProfile?.let { radioConfigViewModel.exportProfile(uri, it) } }
+    }
+    val exportConfigLauncher = rememberSaveFileLauncher { uri ->
+        deviceProfile?.let { radioConfigViewModel.exportProfile(uri, it) }
+    }
 
     if (showEditDeviceProfileDialog) {
         EditDeviceProfileDialog(

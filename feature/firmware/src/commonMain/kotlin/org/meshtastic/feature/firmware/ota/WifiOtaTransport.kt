@@ -163,9 +163,10 @@ class WifiOtaTransport(private val deviceIpAddress: String, private val port: In
      * Waits for the device's verdict on the streamed image (OK or an error), skipping the late ACKs queued ahead of it.
      *
      * apk-plus137: the device ACKs every chunk and nothing reads those during the stream, so a 2 MB image leaves some
-     * 2,700 ACK lines in front of the verdict. Read one line at a time that took over 90 s on iOS (about 35 ms per line)
-     * while the screen sat on "Updating"; read in blocks it takes a moment, here and on Android.
+     * 2,700 ACK lines in front of the verdict. Read one line at a time that took over 90 s on iOS (about 35 ms per
+     * line) while the screen sat on "Updating"; read in blocks it takes a moment, here and on Android.
      */
+    @Suppress("ThrowsCount", "LoopWithTooManyJumpStatements") // one exit per device verdict; blank lines skipped
     private suspend fun awaitFinalResponse() {
         val rc = readChannel ?: throw OtaProtocolException.ConnectionFailed("Not connected")
         val buffer = ByteArray(DRAIN_BUFFER_SIZE)

@@ -257,6 +257,7 @@ class FirmwareUpdateViewModel(
     // apk-plus137: the FW+ state is declared before init. init's first coroutine can run checkForUpdates() before the
     // constructor finishes (it starts at once on the main thread), and a property declared below init is not yet
     // initialised then; on iOS that write crashed the app with EXC_BAD_ACCESS.
+
     /** True when the connected node runs FW+ firmware: FW+ updates are the default and stock ones carry a warning. */
     private val _isFwPlusNode = MutableStateFlow(false)
     val isFwPlusNode: StateFlow<Boolean> = _isFwPlusNode.asStateFlow()

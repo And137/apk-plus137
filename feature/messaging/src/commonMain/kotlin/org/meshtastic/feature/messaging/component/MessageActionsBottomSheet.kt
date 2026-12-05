@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -32,14 +33,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.layout.height
-import androidx.compose.material3.VerticalDivider
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.StringResource
@@ -70,7 +71,6 @@ import org.meshtastic.core.resources.show_translation
 import org.meshtastic.core.resources.timestamp
 import org.meshtastic.core.resources.translate
 import org.meshtastic.core.ui.icon.AddReaction
-import androidx.compose.ui.graphics.vector.ImageVector
 import org.meshtastic.core.ui.icon.Copy
 import org.meshtastic.core.ui.icon.Dangerous
 import org.meshtastic.core.ui.icon.Delete
@@ -282,6 +282,7 @@ private data class QuickBarLayout(val buttonSize: Dp, val spacing: Dp, val emoji
  * Picks the largest [QuickBarLayout] for [width]. [fixedButtons] counts every button that always shows (the picker and
  * the pinned actions); [hasDivider] adds the divider before the pinned actions as one more child.
  */
+@Suppress("ReturnCount") // the first layout that fits wins
 private fun quickBarLayout(width: Dp, maxEmojis: Int, fixedButtons: Int, hasDivider: Boolean): QuickBarLayout {
     fun sizeFor(emojis: Int, spacing: Dp): Dp {
         val buttons = emojis + fixedButtons

@@ -14,6 +14,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+@file:Suppress("TooGenericExceptionCaught")
+
 package org.meshtastic.ios.platform
 
 import co.touchlab.kermit.Logger
@@ -76,23 +78,22 @@ object IosBackgroundRefresh {
         IosLinkJournal.log("woken by iOS for a refresh")
         // The chain only continues if every wake asks for the next one.
         schedule()
-        val job =
-            scope.launch {
-                try {
-                    // iOS calls this handler on a background queue. On a cold launch the UI may start Koin on the
-                    // main thread at the same moment; starting it here as well left the main thread blocked on the
-                    // lazy init while that init waited on the main thread, until iOS ran out of time for the refresh.
-                    val cards = withContext(Dispatchers.Main) { lifecycles() }
-                    if (cards.isEmpty()) IosLinkJournal.log("refresh: the app did not start")
-                    // The cards' radios are independent, so they refresh side by side within the one wake.
-                    coroutineScope { cards.forEach { launch { it.refresh() } } }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Logger.w(e) { "IosBackgroundRefresh: refresh failed" }
-                    IosLinkJournal.log("refresh failed: $e")
-                }
+        val job = scope.launch {
+            try {
+                // iOS calls this handler on a background queue. On a cold launch the UI may start Koin on the
+                // main thread at the same moment; starting it here as well left the main thread blocked on the
+                // lazy init while that init waited on the main thread, until iOS ran out of time for the refresh.
+                val cards = withContext(Dispatchers.Main) { lifecycles() }
+                if (cards.isEmpty()) IosLinkJournal.log("refresh: the app did not start")
+                // The cards' radios are independent, so they refresh side by side within the one wake.
+                coroutineScope { cards.forEach { launch { it.refresh() } } }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.w(e) { "IosBackgroundRefresh: refresh failed" }
+                IosLinkJournal.log("refresh failed: $e")
             }
+        }
         // Out of time: stop; the completion below then reports the refresh as unfinished.
         task.expirationHandler = {
             IosLinkJournal.log("refresh: iOS ran out of time for it")

@@ -204,7 +204,8 @@ data class ReactionEntity(
 )
 
 // Not a suspend extension on ReactionEntity: Kotlin/Native 2.4.21 crashes linking the iOS framework when a suspend
-// function's receiver is an @Entity with nested @Index annotations (coroutine lowering reads the receiver's annotations).
+// function's receiver is an @Entity with nested @Index annotations (coroutine lowering reads the receiver's
+// annotations).
 fun ReactionEntity.toReaction(getNode: (userId: String?) -> Node?): Reaction = toReaction(getNode(userId)?.user)
 
 private fun ReactionEntity.toReaction(knownUser: org.meshtastic.proto.User?): Reaction {

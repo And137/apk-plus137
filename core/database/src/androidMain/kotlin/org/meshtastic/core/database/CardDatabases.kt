@@ -31,8 +31,8 @@ import java.io.RandomAccessFile
  *
  * A node's database (named after the node) lives in the app's usual databases folder for every card, so a node keeps
  * its messages and node list whichever card it is opened in. Only the "no device" database
- * ([DatabaseConstants.DEFAULT_DB_NAME]) stays in the card's own folder ([SlotContext.databaseFile]), so cards without
- * a device do not share one file. Card 1's paths are the ones it always had.
+ * ([DatabaseConstants.DEFAULT_DB_NAME]) stays in the card's own folder ([SlotContext.databaseFile]), so cards without a
+ * device do not share one file. Card 1's paths are the ones it always had.
  *
  * Two cards never open one node (the Connections screen refuses a node held by another card), but each card's
  * DatabaseManager trims its cache by deleting the least recently used node databases it can list, and in the shared
@@ -82,14 +82,15 @@ internal object CardDatabases {
 
     /**
      * Node databases from before the shared folder sat in a card's own folder (card 2 or 3): moves each into
-     * [sharedDir] with its sidecars, unless the node already has one there (card 1's copy wins; the card's stays).
-     * Once per process, before the card opens a node database.
+     * [sharedDir] with its sidecars, unless the node already has one there (card 1's copy wins; the card's stays). Once
+     * per process, before the card opens a node database.
      */
     private val moveCardNodeDatabasesOnce: Unit by lazy {
         if (SlotContext.isMainSlot) return@lazy
         val cardDir = SlotContext.databaseFile(app, DatabaseConstants.DEFAULT_DB_NAME).parentFile ?: return@lazy
         val shared = sharedDir()
-        cardDir.listFiles()
+        cardDir
+            .listFiles()
             .orEmpty()
             .map { it.name }
             .filter { DatabaseManager.isDatabaseFileName(it) && it != DatabaseConstants.DEFAULT_DB_NAME }
@@ -113,7 +114,7 @@ internal object CardDatabases {
                 val bytes = ByteArray(raf.length().toInt())
                 raf.seek(0)
                 raf.readFully(bytes)
-                val lines = bytes.decodeToString().lines().filter { it.isNotBlank() }
+                val lines = bytes.decodeToString().lines().filter { line -> line.isNotBlank() }
                 val updated = transform(lines)
                 if (updated != lines) {
                     raf.setLength(0)

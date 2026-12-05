@@ -54,6 +54,7 @@ internal fun calculateMacPlusOne(macAddress: String): String = NordicDfu.bootloa
  * Shared by both [BleOtaTransport] and
  * [SecureDfuTransport][org.meshtastic.feature.firmware.ota.dfu.SecureDfuTransport].
  */
+@Suppress("ReturnCount") // a match, the sole-candidate fallback, or none after the retries
 internal suspend fun scanForBleDevice(
     scanner: BleScanner,
     tag: String,

@@ -53,6 +53,7 @@ import org.meshtastic.proto.Position
  * Provides the MapLibre map surfaces to every map seam, as the desktop app does, including the imported-layer manager.
  * Site Planner stays off until its on-device coverage computation is wired for iOS.
  */
+@Suppress("ModifierMissing") // provides CompositionLocals; the layout belongs to [content]
 @Composable
 fun ProvideIosMaps(content: @Composable () -> Unit) {
     CompositionLocalProvider(
@@ -102,8 +103,10 @@ private fun iosMapViewProvider(): MapLibreMapViewProvider = MapLibreMapViewProvi
         rememberRenderableLayers(layersManager, importedLayers.filter { it.isVisible })
     },
     layersSheetExtra = { ImportedLayersSlot() },
-    // MapLibre offline packs really download on iOS (checked 2026-12-01: a z11–13 pack stored all 23 estimated tiles),
-    // unlike desktop, where a pack is created but never fetched. A new pack starts paused until play, as on Android.
+    // MapLibre offline packs really download on iOS (checked 2026-12-01: a z11–13 pack stored all 23 estimated
+    // tiles),
+    // unlike desktop, where a pack is created but never fetched. A new pack starts paused until play, as on
+    // Android.
     offlineMapsSupported = true,
 )
 

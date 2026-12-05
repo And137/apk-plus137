@@ -26,7 +26,6 @@ import okio.FileSystem
 import okio.Path.Companion.toPath
 import org.koin.core.annotation.Module
 import org.koin.core.annotation.Single
-import org.meshtastic.ios.iosDataDir
 import org.meshtastic.core.datastore.di.CoreLocalConfigDataStore
 import org.meshtastic.core.datastore.di.CoreLocalStatsDataStore
 import org.meshtastic.core.datastore.di.CoreModuleConfigDataStore
@@ -37,6 +36,7 @@ import org.meshtastic.core.datastore.di.asCoreModuleConfigDataStore
 import org.meshtastic.core.datastore.serializer.LocalConfigSerializer
 import org.meshtastic.core.datastore.serializer.LocalStatsSerializer
 import org.meshtastic.core.datastore.serializer.ModuleConfigSerializer
+import org.meshtastic.ios.iosDataDir
 import org.meshtastic.proto.LocalConfig
 import org.meshtastic.proto.LocalModuleConfig
 import org.meshtastic.proto.LocalStats

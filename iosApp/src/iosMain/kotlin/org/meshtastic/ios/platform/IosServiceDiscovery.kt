@@ -14,6 +14,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+@file:Suppress("MagicNumber", "ReturnCount")
+
 package org.meshtastic.ios.platform
 
 import co.touchlab.kermit.Logger
@@ -47,47 +49,45 @@ import platform.posix.AF_INET6
  */
 class IosServiceDiscovery : ServiceDiscovery {
 
-    override val resolvedServices: Flow<List<DiscoveredService>> =
-        callbackFlow {
-            trySend(emptyList()) // Downstream combine() must not wait for the first device.
+    override val resolvedServices: Flow<List<DiscoveredService>> = callbackFlow {
+        trySend(emptyList()) // Downstream combine() must not wait for the first device.
 
-            val resolved = mutableMapOf<String, DiscoveredService>()
-            // NSNetService holds its delegate weakly and stops resolving once released, so both are kept here.
-            val pending = mutableMapOf<String, NSNetService>()
+        val resolved = mutableMapOf<String, DiscoveredService>()
+        // NSNetService holds its delegate weakly and stops resolving once released, so both are kept here.
+        val pending = mutableMapOf<String, NSNetService>()
 
-            val serviceDelegate =
-                ServiceResolveDelegate { service ->
-                    val discovered = service.toDiscoveredService()
-                    if (discovered != null) {
-                        resolved[service.name] = discovered
-                        trySend(resolved.values.toList())
-                    }
-                }
-            val browserDelegate =
-                BrowserDelegate(
-                    onFound = { service ->
-                        pending[service.name] = service
-                        service.delegate = serviceDelegate
-                        service.resolveWithTimeout(RESOLVE_TIMEOUT_SECONDS)
-                    },
-                    onRemoved = { service ->
-                        pending.remove(service.name)?.stop()
-                        if (resolved.remove(service.name) != null) trySend(resolved.values.toList())
-                    },
-                )
-
-            val browser = NSNetServiceBrowser()
-            browser.delegate = browserDelegate
-            browser.searchForServicesOfType("${NetworkConstants.SERVICE_TYPE}.", inDomain = "local.")
-
-            awaitClose {
-                browser.stop()
-                pending.values.forEach { it.stop() }
-                // Referenced here so the delegates live as long as the browser.
-                Logger.d { "Bonjour browsing stopped (${browserDelegate.hashCode()}, ${serviceDelegate.hashCode()})" }
+        val serviceDelegate = ServiceResolveDelegate { service ->
+            val discovered = service.toDiscoveredService()
+            if (discovered != null) {
+                resolved[service.name] = discovered
+                trySend(resolved.values.toList())
             }
         }
-            .flowOn(Dispatchers.Main)
+        val browserDelegate =
+            BrowserDelegate(
+                onFound = { service ->
+                    pending[service.name] = service
+                    service.delegate = serviceDelegate
+                    service.resolveWithTimeout(RESOLVE_TIMEOUT_SECONDS)
+                },
+                onRemoved = { service ->
+                    pending.remove(service.name)?.stop()
+                    if (resolved.remove(service.name) != null) trySend(resolved.values.toList())
+                },
+            )
+
+        val browser = NSNetServiceBrowser()
+        browser.delegate = browserDelegate
+        browser.searchForServicesOfType("${NetworkConstants.SERVICE_TYPE}.", inDomain = "local.")
+
+        awaitClose {
+            browser.stop()
+            pending.values.forEach { it.stop() }
+            // Referenced here so the delegates live as long as the browser.
+            Logger.d { "Bonjour browsing stopped (${browserDelegate.hashCode()}, ${serviceDelegate.hashCode()})" }
+        }
+    }
+        .flowOn(Dispatchers.Main)
 
     private class BrowserDelegate(
         private val onFound: (NSNetService) -> Unit,
@@ -96,7 +96,11 @@ class IosServiceDiscovery : ServiceDiscovery {
         NSNetServiceBrowserDelegateProtocol {
 
         @ObjCSignatureOverride
-        override fun netServiceBrowser(browser: NSNetServiceBrowser, didFindService: NSNetService, moreComing: Boolean) {
+        override fun netServiceBrowser(
+            browser: NSNetServiceBrowser,
+            didFindService: NSNetService,
+            moreComing: Boolean,
+        ) {
             onFound(didFindService)
         }
 
@@ -141,7 +145,9 @@ private fun NSNetService.toDiscoveredService(): DiscoveredService? {
         TXTRecordData()
             ?.let { NSNetService.dictionaryFromTXTRecordData(it) }
             .orEmpty()
-            .mapNotNull { (key, value) -> (key as? String)?.let { k -> (value as? NSData)?.let { k to it.toByteArray() } } }
+            .mapNotNull { (key, value) ->
+                (key as? String)?.let { k -> (value as? NSData)?.let { k to it.toByteArray() } }
+            }
             .toMap()
     return DiscoveredService(name = name, hostAddress = host, port = port.toInt(), txt = txt)
 }
@@ -153,15 +159,21 @@ private fun NSData.toIpAddress(): String? {
     if (bytes.size < SOCKADDR_FAMILY_OFFSET + 1) return null
     return when (bytes[SOCKADDR_FAMILY_OFFSET].toInt()) {
         AF_INET ->
-            bytes.takeIf { it.size >= IPV4_OFFSET + IPV4_BYTES }
+            bytes
+                .takeIf { it.size >= IPV4_OFFSET + IPV4_BYTES }
                 ?.copyOfRange(IPV4_OFFSET, IPV4_OFFSET + IPV4_BYTES)
                 ?.joinToString(".") { (it.toInt() and BYTE_MASK).toString() }
+
         AF_INET6 ->
-            bytes.takeIf { it.size >= IPV6_OFFSET + IPV6_BYTES }
+            bytes
+                .takeIf { it.size >= IPV6_OFFSET + IPV6_BYTES }
                 ?.copyOfRange(IPV6_OFFSET, IPV6_OFFSET + IPV6_BYTES)
                 ?.toList()
-                ?.chunked(2) { pair -> ((pair[0].toInt() and BYTE_MASK) shl 8 or (pair[1].toInt() and BYTE_MASK)).toString(16) }
+                ?.chunked(2) { pair ->
+                    ((pair[0].toInt() and BYTE_MASK) shl 8 or (pair[1].toInt() and BYTE_MASK)).toString(16)
+                }
                 ?.joinToString(":")
+
         else -> null
     }
 }

@@ -14,6 +14,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+@file:Suppress("MagicNumber")
+
 package org.meshtastic.ios.platform
 
 import co.touchlab.kermit.Logger
@@ -79,8 +81,17 @@ class IosLockdownPassphraseStore : LockdownPassphraseStore {
                 .getOrNull()
         }
 
-    override fun savePassphrase(deviceAddress: String, passphrase: String, boots: Int, hours: Int, maxSessionSeconds: Int) {
-        keychain.set(deviceAddress, encodeFields(passphrase, boots.toString(), hours.toString(), maxSessionSeconds.toString()))
+    override fun savePassphrase(
+        deviceAddress: String,
+        passphrase: String,
+        boots: Int,
+        hours: Int,
+        maxSessionSeconds: Int,
+    ) {
+        keychain.set(
+            deviceAddress,
+            encodeFields(passphrase, boots.toString(), hours.toString(), maxSessionSeconds.toString()),
+        )
     }
 
     override fun clearPassphrase(deviceAddress: String) {
@@ -143,10 +154,13 @@ class IosSecurityKeyBackupStore : SecurityKeyBackupStore {
 }
 
 // Each field is Base64-encoded so a passphrase or name may hold any character, including the separator.
-private fun encodeFields(vararg fields: String): String = fields.joinToString(":") { Base64.encode(it.encodeToByteArray()) }
+private fun encodeFields(vararg fields: String): String =
+    fields.joinToString(":") { Base64.encode(it.encodeToByteArray()) }
 
-private fun decodeFields(value: String): List<String>? =
-    runCatching { value.split(':').map { Base64.decode(it).decodeToString() } }.getOrNull()
+private fun decodeFields(value: String): List<String>? = runCatching {
+    value.split(':').map { Base64.decode(it).decodeToString() }
+}
+    .getOrNull()
 
 /**
  * Generic-password items under one service. Readable after the first unlock and never synced or migrated to another
@@ -161,8 +175,13 @@ private class Keychain(private val service: String) {
         val status = SecItemCopyMatching(query, result.ptr)
         CFRelease(query)
         when (status) {
-            errSecSuccess -> (CFBridgingRelease(result.value) as? NSData)?.let { NSString.create(it, NSUTF8StringEncoding) as String? }
+            errSecSuccess ->
+                (CFBridgingRelease(result.value) as? NSData)?.let {
+                    NSString.create(it, NSUTF8StringEncoding) as String?
+                }
+
             errSecItemNotFound -> null
+
             else -> null.also { Logger.w { "Keychain read failed for $service: $status" } }
         }
     }
@@ -171,7 +190,12 @@ private class Keychain(private val service: String) {
         delete(account)
         val data = (value as NSString).dataUsingEncoding(NSUTF8StringEncoding) ?: return
         val dataRef = CFBridgingRetain(data)
-        val query = query(account, kSecValueData to dataRef, kSecAttrAccessible to kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly)
+        val query =
+            query(
+                account,
+                kSecValueData to dataRef,
+                kSecAttrAccessible to kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+            )
         val status = SecItemAdd(query, null)
         CFRelease(query)
         CFRelease(dataRef)
@@ -187,7 +211,12 @@ private class Keychain(private val service: String) {
     /** The base query for [account], plus [extra] entries. The caller releases the returned dictionary. */
     private fun query(account: String, vararg extra: Pair<CFStringRef?, CFTypeRef?>): CFMutableDictionaryRef? {
         val dictionary =
-            CFDictionaryCreateMutable(null, 0.convert(), kCFTypeDictionaryKeyCallBacks.ptr, kCFTypeDictionaryValueCallBacks.ptr)
+            CFDictionaryCreateMutable(
+                null,
+                0.convert(),
+                kCFTypeDictionaryKeyCallBacks.ptr,
+                kCFTypeDictionaryValueCallBacks.ptr,
+            )
         val serviceRef = CFBridgingRetain(service as NSString)
         val accountRef = CFBridgingRetain(account as NSString)
         CFDictionarySetValue(dictionary, kSecClass, kSecClassGenericPassword)

@@ -14,6 +14,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+@file:Suppress("ReturnCount", "LoopWithTooManyJumpStatements")
+
 package org.meshtastic.feature.firmware
 
 import co.touchlab.kermit.Logger
@@ -44,9 +46,9 @@ import platform.Foundation.NSURL
 import kotlin.coroutines.coroutineContext
 
 /**
- * The iOS [FirmwareFileHandler]: the work the Android and desktop handlers do with java.io and java.util.zip, done
- * with Ktor and okio. Downloads and extracted images live in the app's temporary folder; zips are read with okio's
- * [openZip] under the same bounds as the JVM handlers ([MAX_ENTRIES], [MAX_EXTRACTED_BYTES]).
+ * The iOS [FirmwareFileHandler]: the work the Android and desktop handlers do with java.io and java.util.zip, done with
+ * Ktor and okio. Downloads and extracted images live in the app's temporary folder; zips are read with okio's [openZip]
+ * under the same bounds as the JVM handlers ([MAX_ENTRIES], [MAX_EXTRACTED_BYTES]).
  *
  * USB updates and the UF2 maintenance flow need a mounted volume, which an iOS app cannot reach, so the destination
  * operations refuse (as the desktop handler does).
@@ -142,7 +144,8 @@ class IosFirmwareFileHandler(private val client: HttpClient) : FirmwareFileHandl
     }
 
     override suspend fun readBytes(artifact: FirmwareArtifact): ByteArray = withContext(ioDispatcher) {
-        val path = artifact.uri.toPathOrNull() ?: throw IOException("Cannot resolve artifact to file: ${artifact.uri}")
+        val path =
+            artifact.uri.toPathOrNull() ?: throw IOException("Cannot resolve artifact to file: ${artifact.uri}")
         fs.read(path) { readByteArray() }
     }
 
@@ -155,8 +158,7 @@ class IosFirmwareFileHandler(private val client: HttpClient) : FirmwareFileHandl
         dest.toFirmwareArtifact()
     }
 
-    override suspend fun getDisplayName(uri: CommonUri): String? =
-        uri.toPathOrNull()?.name?.takeIf { it.isNotBlank() }
+    override suspend fun getDisplayName(uri: CommonUri): String? = uri.toPathOrNull()?.name?.takeIf { it.isNotBlank() }
 
     // An iOS app cannot reach a mounted UF2 volume: nothing to copy to, and every destination check refuses.
     override suspend fun copyToUri(source: FirmwareArtifact, destinationUri: CommonUri): Long =
@@ -166,8 +168,7 @@ class IosFirmwareFileHandler(private val client: HttpClient) : FirmwareFileHandl
 
     override suspend fun readSiblingText(treeUri: CommonUri, fileName: String): String? = null
 
-    override suspend fun createDocumentInTree(treeUri: CommonUri, fileName: String, mimeType: String): CommonUri? =
-        null
+    override suspend fun createDocumentInTree(treeUri: CommonUri, fileName: String, mimeType: String): CommonUri? = null
 
     override suspend fun isDestinationReadable(destinationUri: CommonUri): Boolean = false
 
@@ -252,12 +253,11 @@ class IosFirmwareFileHandler(private val client: HttpClient) : FirmwareFileHandl
         }
     }
 
-    private fun Path.toFirmwareArtifact(): FirmwareArtifact =
-        FirmwareArtifact(
-            uri = CommonUri.parse(NSURL.fileURLWithPath(toString()).absoluteString ?: "file://$this"),
-            fileName = name,
-            isTemporary = true,
-        )
+    private fun Path.toFirmwareArtifact(): FirmwareArtifact = FirmwareArtifact(
+        uri = CommonUri.parse(NSURL.fileURLWithPath(toString()).absoluteString ?: "file://$this"),
+        fileName = name,
+        isTemporary = true,
+    )
 
     /** The local file behind a `file://` URI (as the document pickers and this handler produce), or null. */
     private fun CommonUri.toPathOrNull(): Path? {

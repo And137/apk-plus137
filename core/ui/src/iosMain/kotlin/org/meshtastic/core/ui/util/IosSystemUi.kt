@@ -14,6 +14,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+@file:Suppress("TooManyFunctions", "LoopWithTooManyJumpStatements")
+
 package org.meshtastic.core.ui.util
 
 import androidx.compose.runtime.Composable
@@ -29,8 +31,8 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import co.touchlab.kermit.Logger
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.getString
 import org.koin.compose.koinInject
+import org.meshtastic.core.resources.getStringSuspend
 import platform.Foundation.NSCharacterSet
 import platform.Foundation.NSString
 import platform.Foundation.NSURL
@@ -55,8 +57,8 @@ actual fun createClipEntry(text: String, label: String, sensitive: Boolean): Cli
 actual fun ClipEntry.plainText(): String? = getPlainText()
 
 /**
- * Compose's `fromHtml` is not available here, so this covers what the app's strings use: links, bold, italic, line
- * and paragraph breaks, and the common entities. Other tags are dropped and their text kept.
+ * Compose's `fromHtml` is not available here, so this covers what the app's strings use: links, bold, italic, line and
+ * paragraph breaks, and the common entities. Other tags are dropped and their text kept.
  */
 actual fun annotatedStringFromHtml(html: String, linkStyles: TextLinkStyles?): AnnotatedString = buildAnnotatedString {
     var index = 0
@@ -80,9 +82,17 @@ private fun AnnotatedString.Builder.applyHtmlTag(tag: String, linkStyles: TextLi
     val name = tag.removePrefix("/").takeWhile { it.isLetterOrDigit() }.lowercase()
     when (name) {
         "br" -> append('\n')
+
         "p" -> if (closing) append("\n\n")
-        "b", "strong" -> if (closing) safePop() else pushStyle(SpanStyle(fontWeight = FontWeight.Bold))
-        "i", "em" -> if (closing) safePop() else pushStyle(SpanStyle(fontStyle = FontStyle.Italic))
+
+        "b",
+        "strong",
+        -> if (closing) safePop() else pushStyle(SpanStyle(fontWeight = FontWeight.Bold))
+
+        "i",
+        "em",
+        -> if (closing) safePop() else pushStyle(SpanStyle(fontStyle = FontStyle.Italic))
+
         "a" ->
             if (closing) {
                 safePop()
@@ -123,7 +133,7 @@ actual fun rememberShowToast(): suspend (String) -> Unit {
 @Composable
 actual fun rememberShowToastResource(): suspend (StringResource) -> Unit {
     val snackbarManager = koinInject<SnackbarManager>()
-    return { resource -> snackbarManager.showSnackbar(getString(resource)) }
+    return { resource -> snackbarManager.showSnackbar(getStringSuspend(resource)) }
 }
 
 // endregion

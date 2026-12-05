@@ -35,8 +35,8 @@ import org.meshtastic.core.di.CoroutineDispatchers
  * [getDatabaseFile], [getDatabaseBuilder], [deleteDatabase]) cannot tell the cards apart; this overrides the hooks the
  * base class offers for that (its tests place files in a temporary folder through them). Two cards never open one node
  * (the Connections screen refuses a node held by another card), and the base class's cache limit deletes the least
- * recently used node databases, so a database another card has open ([IosOpenCardDatabases]) is hidden from this
- * card's listing and never deleted by it.
+ * recently used node databases, so a database another card has open ([IosOpenCardDatabases]) is hidden from this card's
+ * listing and never deleted by it.
  */
 class IosCardDatabaseManager(
     private val slot: Int,
@@ -106,18 +106,20 @@ class IosCardDatabaseManager(
      */
     private fun moveNodeDatabasesToShared() {
         val fs = getFileSystem()
-        dbNamesIn(cardDir).filter { it != DatabaseConstants.DEFAULT_DB_NAME }.forEach { dbName ->
-            runCatching {
-                if (fs.exists(databaseFileIn(sharedDir, dbName))) return@runCatching
-                fs.createDirectories(sharedDir)
-                for (suffix in listOf(".db", ".db-wal", ".db-shm", ".db-journal")) {
-                    val from = cardDir.resolve("$dbName$suffix")
-                    if (fs.exists(from)) fs.atomicMove(from, sharedDir.resolve("$dbName$suffix"))
+        dbNamesIn(cardDir)
+            .filter { it != DatabaseConstants.DEFAULT_DB_NAME }
+            .forEach { dbName ->
+                runCatching {
+                    if (fs.exists(databaseFileIn(sharedDir, dbName))) return@runCatching
+                    fs.createDirectories(sharedDir)
+                    for (suffix in listOf(".db", ".db-wal", ".db-shm", ".db-journal")) {
+                        val from = cardDir.resolve("$dbName$suffix")
+                        if (fs.exists(from)) fs.atomicMove(from, sharedDir.resolve("$dbName$suffix"))
+                    }
+                    Logger.i { "Card $slot: moved a node database to the shared folder" }
                 }
-                Logger.i { "Card $slot: moved a node database to the shared folder" }
+                    .onFailure { Logger.w(it) { "Card $slot: could not move a node database to the shared folder" } }
             }
-                .onFailure { Logger.w(it) { "Card $slot: could not move a node database to the shared folder" } }
-        }
     }
 }
 

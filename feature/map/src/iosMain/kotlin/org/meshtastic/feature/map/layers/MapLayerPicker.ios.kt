@@ -30,34 +30,33 @@ import org.meshtastic.core.ui.util.rememberOpenFileLauncher
 import platform.Foundation.NSURL
 
 /**
- * Picks a KML, KMZ or GeoJSON file through the system document picker. Their types are not all registered with iOS,
- * so the picker offers any file and [resolveLayerType] judges it by extension, as on desktop.
+ * Picks a KML, KMZ or GeoJSON file through the system document picker. Their types are not all registered with iOS, so
+ * the picker offers any file and [resolveLayerType] judges it by extension, as on desktop.
  */
 @Composable
 actual fun rememberMapLayerPicker(onPick: (PickedMapFile) -> Unit): MapLayerPickerLauncher {
     val onPicked by rememberUpdatedState(onPick)
-    val openFile =
-        rememberOpenFileLauncher { uri ->
-            val path = uri?.let { NSURL.URLWithString(it.toString())?.path } ?: return@rememberOpenFileLauncher
-            val name = path.substringAfterLast('/')
-            onPicked(
-                PickedMapFile(
-                    displayName = name,
-                    extensionOrMime = name.substringAfterLast('.', "").ifBlank { null },
-                    read = { maxBytes ->
-                        withContext(ioDispatcher) {
-                            runCatching {
-                                FileSystem.SYSTEM.source(path.toPath()).buffer().use { source ->
-                                    source.request(maxBytes)
-                                    source.readByteArray(minOf(maxBytes, source.buffer.size))
-                                }
+    val openFile = rememberOpenFileLauncher { uri ->
+        val path = uri?.let { NSURL.URLWithString(it.toString())?.path } ?: return@rememberOpenFileLauncher
+        val name = path.substringAfterLast('/')
+        onPicked(
+            PickedMapFile(
+                displayName = name,
+                extensionOrMime = name.substringAfterLast('.', "").ifBlank { null },
+                read = { maxBytes ->
+                    withContext(ioDispatcher) {
+                        runCatching {
+                            FileSystem.SYSTEM.source(path.toPath()).buffer().use { source ->
+                                source.request(maxBytes)
+                                source.readByteArray(minOf(maxBytes, source.buffer.size))
                             }
-                                .onFailure { Logger.e(it) { "Failed to read the picked map layer" } }
-                                .getOrNull()
                         }
-                    },
-                ),
-            )
-        }
+                            .onFailure { Logger.e(it) { "Failed to read the picked map layer" } }
+                            .getOrNull()
+                    }
+                },
+            ),
+        )
+    }
     return MapLayerPickerLauncher { openFile("*/*") }
 }

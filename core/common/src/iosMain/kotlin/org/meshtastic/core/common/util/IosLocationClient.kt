@@ -40,13 +40,14 @@ import platform.darwin.NSObject
 
 /**
  * The app's one CoreLocation client. It lives on the main thread, as CLLocationManager requires, and only runs GPS
- * updates while something collects [locations]. Shared by the permission UI and the location services, so they all
- * see the same authorization.
+ * updates while something collects [locations]. Shared by the permission UI and the location services, so they all see
+ * the same authorization.
  */
 object IosLocationClient {
     data class Authorization(val status: CLAuthorizationStatus, val precise: Boolean) {
         val granted: Boolean
-            get() = status == kCLAuthorizationStatusAuthorizedWhenInUse || status == kCLAuthorizationStatusAuthorizedAlways
+            get() =
+                status == kCLAuthorizationStatusAuthorizedWhenInUse || status == kCLAuthorizationStatusAuthorizedAlways
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -70,9 +71,12 @@ object IosLocationClient {
 
     init {
         scope.launch {
-            _locations.subscriptionCount.map { it > 0 }.distinctUntilChanged().collect { active ->
-                if (active) manager.startUpdatingLocation() else manager.stopUpdatingLocation()
-            }
+            _locations.subscriptionCount
+                .map { it > 0 }
+                .distinctUntilChanged()
+                .collect { active ->
+                    if (active) manager.startUpdatingLocation() else manager.stopUpdatingLocation()
+                }
         }
     }
 

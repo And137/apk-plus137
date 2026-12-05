@@ -26,16 +26,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.model.DeviceType
 import org.meshtastic.core.model.InterfaceId
 import org.meshtastic.core.model.MeshActivity
 import org.meshtastic.core.repository.AppWidgetUpdater
 import org.meshtastic.core.repository.DataPair
-import org.meshtastic.core.repository.Location
-import org.meshtastic.core.repository.LocationRepository
-import org.meshtastic.core.repository.MeshLocationManager
 import org.meshtastic.core.repository.MeshWorkerManager
 import org.meshtastic.core.repository.PersistedPacketId
 import org.meshtastic.core.repository.PlatformAnalytics
@@ -44,7 +40,6 @@ import org.meshtastic.core.repository.RadioSessionContext
 import org.meshtastic.core.repository.RadioSessionLease
 import org.meshtastic.core.repository.ReceivedRadioFrame
 import org.meshtastic.core.repository.TransportDisconnectReason
-import org.meshtastic.proto.Position as ProtoPosition
 
 /**
  * No-op stub implementations for truly platform-specific interfaces.
@@ -53,8 +48,8 @@ import org.meshtastic.proto.Position as ProtoPosition
  * (BLE/USB transport, notifications, WorkManager, location services, broadcasts, widgets). All other interfaces use
  * real `commonMain` implementations wired through the generated Koin K2 modules.
  *
- * As real iOS implementations become available (location, compass), they replace individual
- * stubs in [org.meshtastic.ios.di.IosStubsModule].
+ * As real iOS implementations become available (location, compass), they replace individual stubs in
+ * [org.meshtastic.ios.di.IosStubsModule].
  */
 private const val TAG = "NoopStub"
 

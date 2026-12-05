@@ -14,6 +14,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+@file:Suppress("ReturnCount", "ThrowsCount")
+
 package org.meshtastic.feature.map.terrain
 
 import kotlinx.cinterop.BetaInteropApi
@@ -125,7 +127,11 @@ private class RangeHttpChannel(pmtilesUrl: String) {
         }
         val received = http.valueForHTTPHeaderField("ETag")
         val expected = etag
-        if (expected == null) etag = received else if (expected != received) throw ArchiveChangedException()
+        if (expected == null) {
+            etag = received
+        } else if (expected != received) {
+            throw ArchiveChangedException()
+        }
         return body?.toByteArray() ?: ByteArray(0)
     }
 
@@ -152,8 +158,12 @@ private fun contentRangeMatches(header: String?, first: Long, last: Long): Boole
 
 private fun decompressPmtiles(bytes: ByteArray, compression: Int): ByteArray = when (compression) {
     PmtilesArchive.COMPRESSION_GZIP -> gunzip(bytes, MAX_DECOMPRESSED_BYTES)
+
     // "Unknown" (0) is how some writers mark uncompressed data; anything else (brotli, zstd) has no decoder here.
-    PmtilesArchive.COMPRESSION_NONE, 0 -> bytes
+    PmtilesArchive.COMPRESSION_NONE,
+    0,
+    -> bytes
+
     else -> throw IOException("Unsupported PMTiles compression $compression")
 }
 
@@ -163,7 +173,8 @@ private fun gunzip(input: ByteArray, limit: Int): ByteArray = memScoped {
     if (input.isEmpty()) return ByteArray(0)
     val stream = alloc<z_stream>()
     // 16 + MAX_WBITS selects gzip framing rather than raw zlib.
-    val initResult = inflateInit2_(stream.ptr, GZIP_WINDOW_FLAG + MAX_WBITS, zlibVersion(), sizeOf<z_stream>().convert())
+    val initResult =
+        inflateInit2_(stream.ptr, GZIP_WINDOW_FLAG + MAX_WBITS, zlibVersion(), sizeOf<z_stream>().convert())
     if (initResult != Z_OK) throw IOException("zlib init failed: $initResult")
     val output = okio.Buffer()
     val chunk = ByteArray(INFLATE_CHUNK)
@@ -172,12 +183,11 @@ private fun gunzip(input: ByteArray, limit: Int): ByteArray = memScoped {
             stream.next_in = pinnedInput.addressOf(0).reinterpret<UByteVar>()
             stream.avail_in = input.size.convert()
             while (true) {
-                val status =
-                    chunk.usePinned { pinnedChunk ->
-                        stream.next_out = pinnedChunk.addressOf(0).reinterpret<UByteVar>()
-                        stream.avail_out = chunk.size.convert()
-                        inflate(stream.ptr, Z_NO_FLUSH)
-                    }
+                val status = chunk.usePinned { pinnedChunk ->
+                    stream.next_out = pinnedChunk.addressOf(0).reinterpret<UByteVar>()
+                    stream.avail_out = chunk.size.convert()
+                    inflate(stream.ptr, Z_NO_FLUSH)
+                }
                 val produced = chunk.size - stream.avail_out.toInt()
                 output.write(chunk, 0, produced)
                 if (output.size > limit) throw IOException("Decompressed PMTiles data exceeds $limit bytes")

@@ -51,6 +51,7 @@ import kotlin.jvm.JvmName
 
 // Reified so the entries come from enumValues on every platform: Kotlin/Native has no Java reflection to list them from
 // an instance, which left every enum dropdown empty on iOS.
+@Suppress("ParameterNaming") // onItemSelected: the name every caller already uses
 @Composable
 inline fun <reified T : Enum<T>> DropDownPreference(
     title: String,
@@ -78,6 +79,7 @@ inline fun <reified T : Enum<T>> DropDownPreference(
 }
 
 @PublishedApi
+@Suppress("ParameterNaming", "ModifierWithoutDefault") // only reached through DropDownPreference, which passes all
 @Composable
 internal fun <T : Enum<T>> EnumDropDownPreference(
     entries: List<T>,
@@ -98,13 +100,12 @@ internal fun <T : Enum<T>> EnumDropDownPreference(
             entries.filter { it.name != "UNRECOGNIZED" && (it == selectedItem || !it.isDeprecatedEnumEntry()) }
         }
 
-    val items =
-        enumConstants.map {
-            val label = itemLabel?.invoke(it) ?: it.schemaLabel()
-            val icon = itemIcon?.invoke(it)
-            val color = itemColor?.invoke(it)
-            DropDownItem(it, label, icon, color)
-        }
+    val items = enumConstants.map {
+        val label = itemLabel?.invoke(it) ?: it.schemaLabel()
+        val icon = itemIcon?.invoke(it)
+        val color = itemColor?.invoke(it)
+        DropDownItem(it, label, icon, color)
+    }
 
     DropDownPreference(
         title = title,
@@ -247,7 +248,6 @@ fun <T> DropDownPreference(
         }
     }
 }
-
 
 internal expect fun Enum<*>.isDeprecatedEnumEntry(): Boolean
 

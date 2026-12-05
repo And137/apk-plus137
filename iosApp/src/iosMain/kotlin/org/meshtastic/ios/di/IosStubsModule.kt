@@ -82,7 +82,8 @@ class IosStubsModule {
 
     @Single fun meshWorkerManager(): MeshWorkerManager = NoopMeshWorkerManager()
 
-    @Single fun meshLocationManager(locationRepository: LocationRepository): MeshLocationManager =
+    @Single
+    fun meshLocationManager(locationRepository: LocationRepository): MeshLocationManager =
         IosMeshLocationManager(locationRepository)
 
     @Single fun locationRepository(): LocationRepository = IosLocationRepository()
