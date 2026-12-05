@@ -302,7 +302,11 @@ fun FwPlusConfigScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit, modi
     ) {
         // Copies go out through the IP stack's UDP handler (Wi-Fi or Ethernet); the nRF52 Bluetooth bridge has none.
         val hasIpNetwork = state.metadata?.let { it.hasWifi || it.hasEthernet } ?: true
-        fieldItem(noSearchFields) { FwPlusGeneralCard(formState, enabled, hasIpNetwork) }
+        // Only Hydra builds feed the RX copy collector, and the board is known only for the directly connected node.
+        // A switch left on elsewhere still shows, so it can be turned off.
+        val isHydra = state.pioEnv?.startsWith("hydra", ignoreCase = true) == true
+        val showHydraRxCopy = (isHydra && hasIpNetwork) || formState.value.hydra_udp_rx_copy_enabled
+        fieldItem(noSearchFields) { FwPlusGeneralCard(formState, enabled, showHydraRxCopy) }
         fieldItem(noSearchFields) { FwPlusAirtimeCard(formState, enabled) }
         fieldItem(noSearchFields) { FwPlusTelemetryLimiterCard(formState, enabled) }
         fieldItem(noSearchFields) { FwPlusPositionLimiterCard(formState, enabled) }
@@ -313,7 +317,7 @@ fun FwPlusConfigScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit, modi
 }
 
 @Composable
-private fun FwPlusGeneralCard(formState: ConfigState<NodeModAdminConfig>, enabled: Boolean, hasIpNetwork: Boolean) {
+private fun FwPlusGeneralCard(formState: ConfigState<NodeModAdminConfig>, enabled: Boolean, showHydraRxCopy: Boolean) {
     val value = formState.value
     TitledCard(title = stringResource(Res.string.fwplus_general)) {
         FwPlusSwitch(
@@ -351,7 +355,7 @@ private fun FwPlusGeneralCard(formState: ConfigState<NodeModAdminConfig>, enable
         ) {
             formState.value = value.copy(local_stats_extended_over_mesh_enabled = it)
         }
-        if (hasIpNetwork) {
+        if (showHydraRxCopy) {
             HorizontalDivider()
             FwPlusSwitch(
                 Res.string.fwplus_hydra_udp_rx_copy,
@@ -409,6 +413,7 @@ private fun FwPlusMessageHandlingRows(formState: ConfigState<NodeModAdminConfig>
 }
 
 /** Edits a node number as `!abcdef12`, the way node IDs are shown everywhere else. */
+@Suppress("UnnecessaryLaunchedEffect") // must run only when nodeNum changes, not on every recomposition
 @Composable
 private fun RedirectTargetField(nodeNum: Int, enabled: Boolean, onNodeNum: (Int) -> Unit) {
     val focusManager = LocalFocusManager.current

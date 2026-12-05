@@ -884,7 +884,7 @@
     <string name="free_memory_description">Available system memory in bytes</string>
     <string name="freq">Freq</string>
     <!-- FWPLUS -->
-    <string name="fwplus_about_description">Mesh+ 137 is a modified Meshtastic-Android app for the FW+ firmware (firmware-plus137). It works with any Meshtastic® node and adds the FW+ features: node status, on demand statistics, FW+ module settings and the sniffer.</string>
+    <string name="fwplus_about_description">Mesh+ 137 is a modified Meshtastic-Android app for the FW+ firmware (firmware-plus137). It works with any Meshtastic® node and adds the FW+ features: node status, on demand statistics, FW+ module settings and the packet viewer.</string>
     <string name="fwplus_about_firmware">FW+ firmware</string>
     <string name="fwplus_about_releases">Releases and updates</string>
     <string name="fwplus_about_source">Source code (Mesh+ 137)</string>
@@ -1093,19 +1093,19 @@
     <string name="fwplus_slot_card">Node %1$d</string>
     <string name="fwplus_slot_close">Close this card</string>
     <string name="fwplus_slot_node_in_other_card">This node is already open in card %1$d. Switch to that card, or close it first.</string>
-    <string name="fwplus_sniffer">FW+ Sniffer</string>
+    <string name="fwplus_sniffer">FW+ Packet viewer</string>
     <string name="fwplus_sniffer_by_port">By packet type</string>
     <string name="fwplus_sniffer_by_sender">By sender</string>
     <string name="fwplus_sniffer_empty">No packets match.</string>
-    <string name="fwplus_sniffer_enabled">Sniffer enabled</string>
-    <string name="fwplus_sniffer_enabled_summary">Lets your device fetch any non-public packets the radio hears.</string>
+    <string name="fwplus_sniffer_enabled">Advanced packet viewer</string>
+    <string name="fwplus_sniffer_enabled_summary">Lets your device fetch any packets the radio hears.</string>
     <string name="fwplus_sniffer_filter">Filter by node or packet type</string>
-    <string name="fwplus_sniffer_hint">Packets the radio handed this app, newest first. Turn on “Sniffer enabled” in FW+ Configuration to also see transit packets addressed to other nodes.</string>
+    <string name="fwplus_sniffer_hint">Packets the radio handed this app, newest first. Turn on “Advanced packet viewer” in FW+ Configuration to also see transit packets addressed to other nodes.</string>
     <string name="fwplus_sniffer_include_our_tx">Our transmissions</string>
     <string name="fwplus_sniffer_meta">Hops %1$s · SNR %2$s dB · RSSI %3$d dBm · channel %4$d</string>
     <string name="fwplus_sniffer_packets">Packets (%1$d)</string>
     <string name="fwplus_sniffer_stats">Statistics</string>
-    <string name="fwplus_sniffer_transit">Transit (sniffed)</string>
+    <string name="fwplus_sniffer_transit">Transit (overheard)</string>
     <string name="fwplus_sniffer_transit_only">Transit only</string>
     <string name="fwplus_status">FW+ Status</string>
     <string name="fwplus_status_emoji">Status emoji</string>
