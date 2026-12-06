@@ -102,6 +102,27 @@ section to the change log at the end (newest first).
 
 ## Change log for the iOS port
 
+### From the Mac session (2026-12-06), for the next release (shared code, so Android gets it too)
+
+- **Chirpy Hop: Chirpy wears Mesh+ colours.** The firmware-update game's runner sprites
+  (`img_chirpy_hop_*.png`) are light blue (#5BC8F5, the launcher icon's) with the icon's "M+" instead of the
+  Meshtastic logo; the knocked-out pose uses its own copy, `img_chirpy_hop_dazed.xml`. The stock `img_chirpy` stays
+  for the docs assistant and the update warning. **Do not mention this in the release notes or the changelog: the
+  user wants it to be a surprise.**
+- OnDemand: a node that answered an admin-only query is remembered as admin-confirmed across app restarts
+  (`UiPrefs.onDemandAdminNodes`, "ourNodeNum:theirNodeNum", our radio's key). Its key icons go away and its
+  cooldowns are the admin ones (a third) from the first tap. A refusal (`RESPONSE_NOT_AUTHORIZED`) removes the
+  entry, e.g. after a key change. Replaces the in-process `adminConfirmedNodes` set.
+- `FirmwareUsbManager.supportsBleBootloaderUpgrade` (default true) gates the BLE bootloader update per platform;
+  `bleBootloaderUpgradeFor` takes it. iOS: on, tested 2026-12-06 on a Seeed XIAO nRF52840 Sense (OTAFIX 0.9.2 ->
+  2.6.2 in 67 s, then FW+ 13715 in 4 min 17 s at ~2.7 KB/s; the bootloader found again by name, `XIAO_DFU`; the card
+  reconnected by itself).
+- iOS cards: the same lock as Android while a firmware update runs (dimmed cards, toast, no long-press close).
+- iOS BLE write length: `negotiatedMaxWriteLength()` was a stub returning null on iOS, so every write (Legacy DFU
+  packets too) stayed at 20 bytes and the "slow bootloader" hint showed even with bootloader 2.6.2. Kable offers
+  CoreBluetooth's limit only as a suspending call, so `KableBleConnection` now reads it once after connecting
+  (`fetchMaxWriteLength`, Android/desktop unchanged): 244 bytes on an iPhone 15 Pro Max.
+
 ### 137.21 (firmware FW+137 13715): bootloader update over Bluetooth, OTA screen, FW+ defaults
 
 - Protocol: `DeviceMetadata` field 19 `bootloader_version` (packed `major << 16 | minor << 8 | patch`, the upstream
