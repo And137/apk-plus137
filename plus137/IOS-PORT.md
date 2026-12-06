@@ -78,8 +78,12 @@ section to the change log at the end (newest first).
 
 ## Change log for the iOS port
 
-### From the Mac session (2026-12-06), for the next release (shared code, so Android gets it too)
+### 137.22: bootloader update on iOS, Bluetooth -> UDP bridge builds, OnDemand admin nodes remembered
 
+Shared code, so Android gets it too. All but the first entry come from the Mac session (2026-12-06).
+
+- The "_bleudp" builds (BnF, BRak, BXn, BRK2) take their board's bootloader package (`bootloaderTargetOf` in
+  `MaintenanceUf2.kt` strips the suffix before the alias lookup), over BLE and in the USB maintenance gate.
 - **Chirpy Hop: Chirpy wears Mesh+ colours.** The firmware-update game's runner sprites
   (`img_chirpy_hop_*.png`) are light blue (#5BC8F5, the launcher icon's) with the icon's "M+" instead of the
   Meshtastic logo; the knocked-out pose uses its own copy, `img_chirpy_hop_dazed.xml`. The stock `img_chirpy` stays
