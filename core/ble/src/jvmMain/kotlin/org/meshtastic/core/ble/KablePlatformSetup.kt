@@ -40,6 +40,8 @@ internal actual fun createPeripheral(address: String, builderAction: PeripheralB
 // so callers can size their writes without falling back to an overly conservative minimum.
 internal actual fun Peripheral.negotiatedMaxWriteLength(): Int? = DEFAULT_JVM_MTU
 
+internal actual suspend fun Peripheral.fetchMaxWriteLength(): Int? = negotiatedMaxWriteLength()
+
 internal actual fun Peripheral.requestHighConnectionPriority(): Boolean = false
 
 internal actual fun Peripheral.requestBalancedConnectionPriority(): Boolean = false

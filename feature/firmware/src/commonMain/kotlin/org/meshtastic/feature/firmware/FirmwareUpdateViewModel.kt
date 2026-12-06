@@ -482,6 +482,7 @@ class FirmwareUpdateViewModel(
                                 hasRelease =
                                 release != null || _selectedReleaseType.value == FirmwareReleaseType.LOCAL,
                                 bootloader = bootloader,
+                                platformSupportsBleBootloader = usbManager.supportsBleBootloaderUpgrade,
                             ),
                         )
                 }

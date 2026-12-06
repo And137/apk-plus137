@@ -98,6 +98,10 @@ class IosTakCertificateStore : TakCertificateStore {
 class IosFirmwareUsbManager : FirmwareUsbManager {
     override val supportsUf2Maintenance: Boolean = false
 
+    // Tested 2026-12-06 on a Seeed XIAO nRF52840 Sense (OTAFIX 0.9.2 -> 2.6.2, then FW+ 13715): both Legacy DFU
+    // sessions ran over CoreBluetooth, the bootloader found again by name (iOS hides MACs).
+    override val supportsBleBootloaderUpgrade: Boolean = true
+
     override fun deviceDetachFlow(): Flow<Unit> = emptyFlow()
 
     override suspend fun serialPortKeys(): Set<String> = emptySet()

@@ -65,7 +65,14 @@ class BleBootloaderUpgradeGateTest {
         hardware: DeviceHardware = rak4631,
         method: FirmwareUpdateMethod = FirmwareUpdateMethod.Ble,
         hasRelease: Boolean = true,
-    ) = bleBootloaderUpgradeFor(manifest, hardware, method, hasRelease, bootloader)
+        platformSupported: Boolean = true,
+    ) = bleBootloaderUpgradeFor(manifest, hardware, method, hasRelease, bootloader, platformSupported)
+
+    @Test
+    fun aPlatformWithoutTheBleBootloaderPathGetsNoOffer() {
+        val older = BootloaderStatus(InstalledBootloader.Known(KotlinVersion(2, 5, 0)), latest)
+        assertNull(gate(older, platformSupported = false))
+    }
 
     @Test
     fun offersThePinnedPackageForAnOlderBootloader() {

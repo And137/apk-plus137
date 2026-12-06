@@ -16,9 +16,11 @@
  */
 package org.meshtastic.core.ble
 
+import com.juul.kable.CoreBluetoothPeripheral
 import com.juul.kable.Peripheral
 import com.juul.kable.PeripheralBuilder
 import com.juul.kable.ScannerBuilder
+import com.juul.kable.WriteType
 import com.juul.kable.toIdentifier
 
 // Kable's `Filter.Address` throws UnsupportedOperationException on Apple.
@@ -38,7 +40,14 @@ internal actual fun PeripheralBuilder.platformConfig(device: BleDevice, autoConn
 internal actual fun createPeripheral(address: String, builderAction: PeripheralBuilder.() -> Unit): Peripheral =
     com.juul.kable.Peripheral(address.toIdentifier(), builderAction)
 
+// Kable reads CoreBluetooth's limit only as a suspending call: see fetchMaxWriteLength, read once after connecting.
 internal actual fun Peripheral.negotiatedMaxWriteLength(): Int? = null
+
+// CoreBluetooth negotiates the MTU on its own and reports the largest write it allows (CBPeripheral
+// maximumWriteValueLength). Without it every write, Legacy DFU packets included, stayed at the 20-byte floor:
+// bootloader updates ran at ~2.7 KB/s and showed the "slow bootloader" hint even with a fast bootloader.
+internal actual suspend fun Peripheral.fetchMaxWriteLength(): Int? =
+    (this as? CoreBluetoothPeripheral)?.maximumWriteValueLengthForType(WriteType.WithoutResponse)?.takeIf { it > 0 }
 
 internal actual fun Peripheral.requestHighConnectionPriority(): Boolean = false
 
