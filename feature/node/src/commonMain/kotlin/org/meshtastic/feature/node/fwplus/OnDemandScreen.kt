@@ -105,6 +105,7 @@ import org.meshtastic.core.resources.fwplus_od_rt_age
 import org.meshtastic.core.resources.fwplus_od_rt_backup
 import org.meshtastic.core.resources.fwplus_od_rt_cost
 import org.meshtastic.core.resources.fwplus_od_rt_dest
+import org.meshtastic.core.resources.fwplus_od_rt_manual
 import org.meshtastic.core.resources.fwplus_od_rt_next_hop
 import org.meshtastic.core.resources.fwplus_od_rx_avg_time
 import org.meshtastic.core.resources.fwplus_od_rx_avg_time_caption
@@ -544,6 +545,7 @@ private fun RoutingTable(r: OnDemandResponse, nodes: Map<Int, Node>) {
     // destination itself; those settle most last-byte collisions in a large mesh.
     val neighbours = routes.filter { (it.dest and LAST_BYTE_MASK) == (it.next_hop and LAST_BYTE_MASK) }.map { it.dest }
     val hopContext = NextHopContext(neighbours = neighbours.toSet(), destinations = routes.map { it.dest }.toSet())
+    val manualText = stringResource(Res.string.fwplus_od_rt_manual)
     routes.forEach { route ->
         // FW+137 has no DV-ETX cost (always 0), and old firmware's Legacy entries carry neither cost nor age: show a
         // dash instead of a zero that reads like a free, brand-new route. The source field is not shown.
@@ -551,7 +553,10 @@ private fun RoutingTable(r: OnDemandResponse, nodes: Map<Int, Node>) {
         TableRow(
             *listOfNotNull(
                 nodeLabel(route.dest, nodes),
-                nextHopLabel(route.next_hop, nodes, hopContext),
+                // FW+137 13714: a permanent manual next hop; its backup is the hop the node learned itself.
+                nextHopLabel(route.next_hop, nodes, hopContext).let {
+                    if (route.manual) "$it ($manualText)" else it
+                },
                 if (route.backup_next_hop != 0) {
                     nextHopLabel(route.backup_next_hop, nodes, hopContext)
                 } else {

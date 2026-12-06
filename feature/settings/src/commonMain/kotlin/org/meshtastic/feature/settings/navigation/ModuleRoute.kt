@@ -21,7 +21,9 @@ import org.jetbrains.compose.resources.StringResource
 import org.meshtastic.core.fwplus.FwPlusModuleConfigType
 import org.meshtastic.core.fwplus.hasNodeMod
 import org.meshtastic.core.model.Capabilities
+import org.meshtastic.core.model.FW_PLUS_MANUAL_ROUTES_MIN_VERSION
 import org.meshtastic.core.model.excludes
+import org.meshtastic.core.model.fwPlusVersionOf
 import org.meshtastic.core.navigation.Route
 import org.meshtastic.core.navigation.SettingsRoute
 import org.meshtastic.core.resources.Res
@@ -32,8 +34,10 @@ import org.meshtastic.core.resources.detection_sensor
 import org.meshtastic.core.resources.external_notification
 import org.meshtastic.core.resources.fwplus_broadcast_assist
 import org.meshtastic.core.resources.fwplus_configuration
+import org.meshtastic.core.resources.fwplus_manual_routes
 import org.meshtastic.core.resources.fwplus_node_status
 import org.meshtastic.core.resources.ic_admin_panel_settings
+import org.meshtastic.core.resources.ic_alt_route
 import org.meshtastic.core.resources.ic_cell_tower
 import org.meshtastic.core.resources.ic_cloud
 import org.meshtastic.core.resources.ic_data_usage
@@ -74,6 +78,10 @@ enum class ModuleRoute(
     val hasReadFanOut: Boolean = false,
     /** Offered only to nodes running FW+ firmware, which report `DeviceMetadata.hasNodemod`. */
     val requiresFwPlus: Boolean = false,
+    /**
+     * The first FW+ build with this module; offered only when the node's firmware version shows that build or newer.
+     */
+    val minFwPlusVersion: Int? = null,
 ) {
     MQTT(Res.string.mqtt, SettingsRoute.MQTT, Res.drawable.ic_cloud, AdminMessage.ModuleConfigType.MQTT_CONFIG.value),
     SERIAL(
@@ -190,6 +198,14 @@ enum class ModuleRoute(
         FwPlusModuleConfigType.NODEMOD_ADMIN_CONFIG,
         requiresFwPlus = true,
     ),
+    FW_PLUS_MANUAL_ROUTES(
+        Res.string.fwplus_manual_routes,
+        SettingsRoute.FwPlusManualRoutes,
+        Res.drawable.ic_alt_route,
+        FwPlusModuleConfigType.MANUAL_ROUTES_CONFIG,
+        requiresFwPlus = true,
+        minFwPlusVersion = FW_PLUS_MANUAL_ROUTES_MIN_VERSION,
+    ),
     ;
 
     /**
@@ -232,6 +248,7 @@ enum class ModuleRoute(
                 FW_PLUS_BROADCAST_ASSIST,
                 FW_PLUS_NODE_STATUS,
                 FW_PLUS_CONFIG,
+                FW_PLUS_MANUAL_ROUTES,
                 -> null
             }
 
@@ -239,10 +256,12 @@ enum class ModuleRoute(
         fun filterExcludedFrom(metadata: DeviceMetadata?, role: Config.DeviceConfig.Role?): List<ModuleRoute> {
             val capabilities = Capabilities(metadata?.firmware_version)
             val isFwPlus = metadata?.hasNodeMod == true
+            val fwPlusVersion = fwPlusVersionOf(metadata?.firmware_version) ?: 0
             return entries.filter { route ->
                 val excluded = route.excludedAs?.let { metadata.excludes(it) } ?: false
                 !excluded &&
                     (!route.requiresFwPlus || isFwPlus) &&
+                    fwPlusVersion >= (route.minFwPlusVersion ?: 0) &&
                     route.isSupported(capabilities) &&
                     route.isApplicable(role)
             }

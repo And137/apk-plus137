@@ -73,14 +73,6 @@ section to the change log at the end (newest first).
 
 ## Open items (shared code, do them together with the iOS work)
 
-- **Firmware: FW+ defaults for nodes flashed over another firmware.** "Private messages protected from MQTT"
-  (`node_mod_admin.do_not_send_prv_over_mqtt`) must be on by default. On a fresh node it already is:
-  `NodeDB::installDefaultModuleConfig()` sets it (`src/mesh/NodeDB.cpp`, the `node_mod_admin` block). The gap: a node
-  flashed from upstream Meshtastic or an older FW+ without a full erase keeps its saved `moduleConfig`, where
-  `has_node_mod_admin` is false, so this switch and every other FW+ default (opportunistic flooding etc.) load as
-  off. `loadFromDisk()` only reinstalls defaults when the file is missing, corrupt or older than
-  `DEVICESTATE_MIN_VER`. Wanted: move the `node_mod_admin` defaults into their own helper and, after "Loaded saved
-  moduleConfig", call it when `!moduleConfig.has_node_mod_admin` (then save). Firmware repo only; no app change.
 - **Bootloader update over the air (firmware first, then the app on both platforms).** The user wants it for nRF52
   over Bluetooth and ESP32 over Wi-Fi. Do the firmware part on the PC, then come back to the app (Mac session) so
   both sides match.
@@ -96,6 +88,7 @@ section to the change log at the end (newest first).
     2.6.2 (`update-*_bootloader-2.6.2_nosd.uf2`); move the manifest to 2.6.2 (new sha256s). XIAO nRF52840 is missing
     from `otafixBleDfuByTarget`; 2.6.2 has `xiao_nrf52840_ble[_sense]_bootloader-2.6.2_s140_7.3.0.zip`. Check that
     the SoftDevice in that package matches what FW+ XIAO builds use before adding it.
+  - *ESP32 (both parts):* postponed by the user on 2026-12-05; do not start it without asking.
   - *ESP32 over Wi-Fi, firmware:* the "bootloader" here is the OTA loader app in partition `ota_1`
     (`src/platform/esp32/MeshtasticOTA.cpp`: `getAppPartition()` = ota_1, `trySwitchToOTA()` boots it, the loader
     writes the new main firmware into ota_0). Today the main firmware can only switch to the loader; nothing can
@@ -108,6 +101,28 @@ section to the change log at the end (newest first).
     firmware advertises the capability and the loader version is older than the release's.
 
 ## Change log for the iOS port
+
+### 137.20 (firmware FW+137 13714): manual next hops, card switching locked during firmware updates
+
+- Protocol: new `ManualRoutesConfig` (repeated `Route { fixed32 dest; fixed32 next_hop; bool permanent }`, at most 10)
+  as `ModuleConfig` / `LocalModuleConfig` field 137 and `ModuleConfigType` 137 (`FwPlusModuleConfigType.MANUAL_ROUTES_CONFIG`,
+  `FwPlusFieldNumbers.MODULE_MANUAL_ROUTES`, extensions `manualRoutes` / `fwPlusModuleConfig(ManualRoutesConfig)` in
+  `core/fwplus`). Not in the config dump at connect: the screen reads it with `get_module_config`. Saved without a reboot.
+  `RoutingTableEntry` field 8 `manual` marks a permanent manual entry (its backup is the hop the node learned).
+  Version gate `FW_PLUS_MANUAL_ROUTES_MIN_VERSION = 13714`; `ModuleRoute.minFwPlusVersion` hides the screen below it.
+- Settings → Modules → "Manual next hops" (`FwPlusManualRoutesScreen.kt`): the list with delete, "fetch assigned next
+  hops" (re-reads the section), a new-entry card (destination, next hop as !id, "permanent" switch; the same
+  destination replaces its entry) and "Direct neighbours (OnDemand)" (`ManualRoutesNeighborsViewModel`, REQUEST_NODES_DIRECT_ONLINE,
+  parts merged, 60 s wait for a remote node): tapping a neighbour fills the next hop field. The OnDemand routing table
+  shows "(manual)" after a manual next hop.
+- Firmware behaviour (for the help text): a permanent entry is used first; after a delivery over it stays un-ACKed
+  up to the final retry the node tries its learned hop once, then floods; after 3 failures in a row the manual hop
+  rests 10 minutes. A non-permanent entry is written once into the NodeDB like a learned hop.
+- Android: while a firmware update runs (`FirmwareUpdateStatusRepository` progress or OTA status), the other card
+  buttons are dimmed and only show a toast. A card switched to the back during an update had its process frozen or
+  ended, which broke the transfer. **iOS cards need the same guard** if an update there can be interrupted by a card
+  switch (check how iOS keeps the BLE / Wi-Fi OTA alive in the background).
+- iOS: the new screen is shared Compose code; nothing iOS-specific beyond the card guard.
 
 ### 137.19 (firmware FW+137 13713): admin-only OnDemand queries, longer waits for others, partial answers
 

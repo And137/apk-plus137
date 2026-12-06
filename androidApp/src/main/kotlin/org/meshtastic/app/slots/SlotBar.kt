@@ -18,6 +18,7 @@ package org.meshtastic.app.slots
 
 import android.app.Activity
 import android.os.Process
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -37,22 +38,28 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.meshtastic.app.openSlot
 import org.meshtastic.core.common.SlotContext
 import org.meshtastic.core.common.publishCardDevice
+import org.meshtastic.core.repository.FirmwareUpdateStatusRepository
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.fwplus_slot_card
 import org.meshtastic.core.resources.fwplus_slot_close
+import org.meshtastic.core.resources.fwplus_slot_locked_update
 import org.meshtastic.core.service.MeshService
 
 private val ConnectedColor = Color(0xFF4CAF50)
@@ -61,6 +68,7 @@ private val ButtonHeight = 30.dp
 private val RailButtonHeight = 44.dp
 private val LedSize = 9.dp
 private val CurrentBorderWidth = 1.5.dp
+private const val LOCKED_ALPHA = 0.4f
 
 /**
  * apk-plus137 multi-node cards: three equal buttons in the bottom bar, one per card. A card without a connection is
@@ -72,6 +80,17 @@ fun SlotButtons(registry: SlotRegistry, modifier: Modifier = Modifier, vertical:
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val slots by registry.slots.collectAsStateWithLifecycle(initialValue = emptyList())
+    // Each card is its own process. Switched to the back during a firmware update, this card's process may be frozen or
+    // ended by Android, which broke the transfer (no progress bar on return): the other cards stay shut until it ends.
+    val firmwareStatus = koinInject<FirmwareUpdateStatusRepository>()
+    val updating by
+        remember(firmwareStatus) {
+            combine(firmwareStatus.progress, firmwareStatus.status) { progress, status ->
+                progress != null || status.isOtaUpdateActive
+            }
+        }
+            .collectAsStateWithLifecycle(initialValue = false)
+    val lockedMessage = stringResource(Res.string.fwplus_slot_locked_update)
 
     // A row of equal buttons in the phone's bottom bar, a column in a tablet's navigation rail.
     val buttons: @Composable (Modifier) -> Unit = { buttonModifier ->
@@ -85,10 +104,17 @@ fun SlotButtons(registry: SlotRegistry, modifier: Modifier = Modifier, vertical:
                 label = nodeLabel ?: stringResource(Res.string.fwplus_slot_card, slot),
                 led = if (info?.alive == true) info.state else null,
                 current = current,
-                onClick = { if (!current) context.openSlot(slot) },
-                onLongClickLabel = if (closable) stringResource(Res.string.fwplus_slot_close) else null,
+                locked = updating && !current,
+                onClick = {
+                    when {
+                        current -> Unit
+                        updating -> Toast.makeText(context, lockedMessage, Toast.LENGTH_LONG).show()
+                        else -> context.openSlot(slot)
+                    }
+                },
+                onLongClickLabel = if (closable && !updating) stringResource(Res.string.fwplus_slot_close) else null,
                 onLongClick =
-                if (closable) {
+                if (closable && !updating) {
                     { scope.launch { closeThisCard(context as? Activity, registry) } }
                 } else {
                     null
@@ -115,6 +141,7 @@ private fun SlotButton(
     label: String,
     led: SlotState?,
     current: Boolean,
+    locked: Boolean,
     onClick: () -> Unit,
     onLongClickLabel: String?,
     onLongClick: (() -> Unit)?,
@@ -145,6 +172,7 @@ private fun SlotButton(
         modifier =
         modifier
             .height(if (vertical) RailButtonHeight else ButtonHeight)
+            .alpha(if (locked) LOCKED_ALPHA else 1f)
             .combinedClickable(onClick = onClick, onLongClickLabel = onLongClickLabel, onLongClick = onLongClick),
     ) {
         if (vertical) {

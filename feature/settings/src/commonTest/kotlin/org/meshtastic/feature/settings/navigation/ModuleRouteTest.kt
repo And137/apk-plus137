@@ -49,20 +49,29 @@ class ModuleRouteTest {
 
     @Test
     fun `fw plus routes carry no excluded_modules bit`() {
-        assertEquals(listOf(null, null, null), ModuleRoute.entries.filter { it.requiresFwPlus }.map { it.excludedAs })
+        assertEquals(
+            listOf(null, null, null, null),
+            ModuleRoute.entries.filter { it.requiresFwPlus }.map { it.excludedAs },
+        )
     }
 
     @Test
     fun `fw plus routes are listed only for nodes reporting hasNodemod`() {
         val fwPlusRoutes = ModuleRoute.entries.filter { it.requiresFwPlus }
+
         // DeviceMetadata.hasNodemod (field 21) set the way FW+ firmware encodes it.
-        val fwPlusMetadata = DeviceMetadata.ADAPTER.decode(metadata().encode() + byteArrayOf(0xA8.toByte(), 0x01, 0x01))
+        fun fwPlusMetadata(firmware: String) = DeviceMetadata.ADAPTER.decode(
+            metadata(firmware = firmware).encode() + byteArrayOf(0xA8.toByte(), 0x01, 0x01),
+        )
+        fun listedOn(firmware: String) =
+            ModuleRoute.filterExcludedFrom(fwPlusMetadata(firmware), Config.DeviceConfig.Role.TAK).filter {
+                it.requiresFwPlus
+            }
 
         assertEquals(emptyList(), routes().filter { it.requiresFwPlus })
-        assertEquals(
-            fwPlusRoutes,
-            ModuleRoute.filterExcludedFrom(fwPlusMetadata, Config.DeviceConfig.Role.TAK).filter { it.requiresFwPlus },
-        )
+        assertEquals(fwPlusRoutes, listedOn("2.8.3.13714Xn"))
+        // Manual next hops need build 13714; an older FW+ node gets the other FW+ screens.
+        assertEquals(fwPlusRoutes - ModuleRoute.FW_PLUS_MANUAL_ROUTES, listedOn("2.8.3.13713Xn"))
     }
 
     @Test

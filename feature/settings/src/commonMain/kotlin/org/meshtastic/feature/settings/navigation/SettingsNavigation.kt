@@ -71,6 +71,7 @@ import org.meshtastic.feature.settings.radio.component.DisplayConfigScreen
 import org.meshtastic.feature.settings.radio.component.ExternalNotificationConfigScreenCommon
 import org.meshtastic.feature.settings.radio.component.FwPlusBroadcastAssistScreen
 import org.meshtastic.feature.settings.radio.component.FwPlusConfigScreen
+import org.meshtastic.feature.settings.radio.component.FwPlusManualRoutesScreen
 import org.meshtastic.feature.settings.radio.component.FwPlusNodeStatusScreen
 import org.meshtastic.feature.settings.radio.component.LoRaConfigScreen
 import org.meshtastic.feature.settings.radio.component.MQTTConfigScreen
@@ -433,6 +434,9 @@ fun EntryProviderScope<NavKey>.settingsGraph(
 
                 ModuleRoute.FW_PLUS_CONFIG ->
                     FwPlusConfigScreen(viewModel, onBack = dropUnlessResumed { backStack.removeLastOrNull() })
+
+                ModuleRoute.FW_PLUS_MANUAL_ROUTES ->
+                    FwPlusManualRoutesScreen(viewModel, onBack = dropUnlessResumed { backStack.removeLastOrNull() })
             }
         }
     }

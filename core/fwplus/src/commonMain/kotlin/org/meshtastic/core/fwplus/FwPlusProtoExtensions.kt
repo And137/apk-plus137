@@ -23,11 +23,13 @@ import org.meshtastic.core.fwplus.FwPlusFieldNumbers.ADMIN_GET_MODULE_CONFIG_REQ
 import org.meshtastic.core.fwplus.FwPlusFieldNumbers.DATA_PORTNUM
 import org.meshtastic.core.fwplus.FwPlusFieldNumbers.DEVICE_METADATA_HAS_NODEMOD
 import org.meshtastic.core.fwplus.FwPlusFieldNumbers.MODULE_BROADCAST_ASSIST
+import org.meshtastic.core.fwplus.FwPlusFieldNumbers.MODULE_MANUAL_ROUTES
 import org.meshtastic.core.fwplus.FwPlusFieldNumbers.MODULE_NODE_MOD
 import org.meshtastic.core.fwplus.FwPlusFieldNumbers.MODULE_NODE_MOD_ADMIN
 import org.meshtastic.core.fwplus.FwPlusFieldNumbers.TELEMETRY_LOCAL_STATS_EXTENDED
 import org.meshtastic.fwplus.proto.BroadcastAssistConfig
 import org.meshtastic.fwplus.proto.LocalStatsExtended
+import org.meshtastic.fwplus.proto.ManualRoutesConfig
 import org.meshtastic.fwplus.proto.NodeModAdminConfig
 import org.meshtastic.fwplus.proto.NodeModConfig
 import org.meshtastic.proto.AdminMessage
@@ -86,9 +88,12 @@ val ModuleConfig.nodeModAdmin: NodeModAdminConfig?
 val ModuleConfig.broadcastAssist: BroadcastAssistConfig?
     get() = UnknownFields.readMessage(unknownFields, MODULE_BROADCAST_ASSIST, BroadcastAssistConfig.ADAPTER)
 
+val ModuleConfig.manualRoutes: ManualRoutesConfig?
+    get() = UnknownFields.readMessage(unknownFields, MODULE_MANUAL_ROUTES, ManualRoutesConfig.ADAPTER)
+
 /** True when this ModuleConfig carries any FW+ payload. */
 val ModuleConfig.hasFwPlusPayload: Boolean
-    get() = nodeMod != null || nodeModAdmin != null || broadcastAssist != null
+    get() = nodeMod != null || nodeModAdmin != null || broadcastAssist != null || manualRoutes != null
 
 private fun moduleConfigWith(fields: ByteString): ModuleConfig =
     ModuleConfig.Builder().apply { replaceUnknownFields(fields) }.build()
@@ -107,6 +112,11 @@ fun fwPlusModuleConfig(config: BroadcastAssistConfig): ModuleConfig = moduleConf
     UnknownFields.writeMessage(ByteString.EMPTY, MODULE_BROADCAST_ASSIST, BroadcastAssistConfig.ADAPTER, config),
 )
 
+/** A `set_module_config` payload carrying [config] as `ModuleConfig.manual_routes` (FW+ 13714). */
+fun fwPlusModuleConfig(config: ManualRoutesConfig): ModuleConfig = moduleConfigWith(
+    UnknownFields.writeMessage(ByteString.EMPTY, MODULE_MANUAL_ROUTES, ManualRoutesConfig.ADAPTER, config),
+)
+
 // --- LocalModuleConfig (the app's cached copy of the radio's module config) ---------------------------------
 
 val LocalModuleConfig.nodeMod: NodeModConfig?
@@ -117,6 +127,9 @@ val LocalModuleConfig.nodeModAdmin: NodeModAdminConfig?
 
 val LocalModuleConfig.broadcastAssist: BroadcastAssistConfig?
     get() = UnknownFields.readMessage(unknownFields, MODULE_BROADCAST_ASSIST, BroadcastAssistConfig.ADAPTER)
+
+val LocalModuleConfig.manualRoutes: ManualRoutesConfig?
+    get() = UnknownFields.readMessage(unknownFields, MODULE_MANUAL_ROUTES, ManualRoutesConfig.ADAPTER)
 
 /**
  * Returns this LocalModuleConfig with every FW+ section present in [config] copied in. Upstream sections and FW+
@@ -130,6 +143,9 @@ fun LocalModuleConfig.withFwPlusSections(config: ModuleConfig): LocalModuleConfi
     }
     config.broadcastAssist?.let {
         fields = UnknownFields.writeMessage(fields, MODULE_BROADCAST_ASSIST, BroadcastAssistConfig.ADAPTER, it)
+    }
+    config.manualRoutes?.let {
+        fields = UnknownFields.writeMessage(fields, MODULE_MANUAL_ROUTES, ManualRoutesConfig.ADAPTER, it)
     }
     return if (fields == unknownFields) this else newBuilder().apply { replaceUnknownFields(fields) }.build()
 }

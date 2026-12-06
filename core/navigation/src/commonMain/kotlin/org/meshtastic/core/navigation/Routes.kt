@@ -196,6 +196,9 @@ sealed interface SettingsRoute : Route {
 
     @Serializable data object FwPlusBroadcastAssist : SettingsRoute
 
+    /** FW+ 13714: next hops assigned by hand. */
+    @Serializable data object FwPlusManualRoutes : SettingsRoute
+
     /** FW+ sniffer: received packets, including transit packets a sniffing FW+ radio forwards. */
     @Serializable data object FwPlusSniffer : SettingsRoute
 

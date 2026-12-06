@@ -38,6 +38,9 @@ object FwPlusModuleConfigType {
     const val NODEMOD_CONFIG = 19
     const val NODEMOD_ADMIN_CONFIG = 20
     const val BROADCAST_ASSIST_CONFIG = 23
+
+    /** FW+ 13714: next hops assigned by hand. Not part of the config dump at connect; read on demand. */
+    const val MANUAL_ROUTES_CONFIG = 137
 }
 
 /** Field numbers of FW+ fields inside upstream messages. */
@@ -53,6 +56,9 @@ internal object FwPlusFieldNumbers {
 
     /** `ModuleConfig.broadcast_assist` and `LocalModuleConfig.broadcast_assist`. */
     const val MODULE_BROADCAST_ASSIST = 24
+
+    /** `ModuleConfig.manual_routes` and `LocalModuleConfig.manual_routes` (FW+ 13714). */
+    const val MODULE_MANUAL_ROUTES = 137
 
     /** `Telemetry.local_stats_extended`. */
     const val TELEMETRY_LOCAL_STATS_EXTENDED = 20

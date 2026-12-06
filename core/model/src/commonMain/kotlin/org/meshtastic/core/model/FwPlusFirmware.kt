@@ -36,6 +36,9 @@ const val FW_PLUS_FLOOD_GUARD_MIN_VERSION = 1377
  */
 const val FW_PLUS_ADMIN_ONDEMAND_MIN_VERSION = 13713
 
+/** The first FW+ version with manual next hops (`ModuleConfig.manual_routes`) and the routing table's manual flag. */
+const val FW_PLUS_MANUAL_ROUTES_MIN_VERSION = 13714
+
 /**
  * True for FW+ builds with the Bluetooth -> UDP bridge for RecoveryGateway (PlatformIO envs ending in "_bleudp"). The
  * bridge follows the network config's UDP switch.

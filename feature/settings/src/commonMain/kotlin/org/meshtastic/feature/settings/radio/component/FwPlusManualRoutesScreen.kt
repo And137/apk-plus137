@@ -1,0 +1,396 @@
+/*
+ * Copyright (c) 2026 Meshtastic LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package org.meshtastic.feature.settings.radio.component
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
+import org.meshtastic.core.common.util.NumberFormatter
+import org.meshtastic.core.common.util.nowMillis
+import org.meshtastic.core.fwplus.fwPlusModuleConfig
+import org.meshtastic.core.fwplus.manualRoutes
+import org.meshtastic.core.model.Node
+import org.meshtastic.core.model.effectiveLongName
+import org.meshtastic.core.resources.Res
+import org.meshtastic.core.resources.fwplus_manual_routes
+import org.meshtastic.core.resources.fwplus_mr_add
+import org.meshtastic.core.resources.fwplus_mr_add_button
+import org.meshtastic.core.resources.fwplus_mr_delete
+import org.meshtastic.core.resources.fwplus_mr_destination
+import org.meshtastic.core.resources.fwplus_mr_empty
+import org.meshtastic.core.resources.fwplus_mr_entries
+import org.meshtastic.core.resources.fwplus_mr_fetch
+import org.meshtastic.core.resources.fwplus_mr_full
+import org.meshtastic.core.resources.fwplus_mr_neighbor_signal
+import org.meshtastic.core.resources.fwplus_mr_neighbors
+import org.meshtastic.core.resources.fwplus_mr_neighbors_fetch
+import org.meshtastic.core.resources.fwplus_mr_neighbors_no_response
+import org.meshtastic.core.resources.fwplus_mr_neighbors_none
+import org.meshtastic.core.resources.fwplus_mr_neighbors_partial
+import org.meshtastic.core.resources.fwplus_mr_neighbors_summary
+import org.meshtastic.core.resources.fwplus_mr_neighbors_wait
+import org.meshtastic.core.resources.fwplus_mr_neighbors_waiting
+import org.meshtastic.core.resources.fwplus_mr_next_hop
+import org.meshtastic.core.resources.fwplus_mr_next_hop_value
+import org.meshtastic.core.resources.fwplus_mr_not_permanent
+import org.meshtastic.core.resources.fwplus_mr_permanent
+import org.meshtastic.core.resources.fwplus_mr_permanent_summary
+import org.meshtastic.core.resources.fwplus_mr_summary
+import org.meshtastic.core.ui.component.EditTextPreference
+import org.meshtastic.core.ui.component.SwitchPreference
+import org.meshtastic.core.ui.component.TitledCard
+import org.meshtastic.core.ui.icon.Delete
+import org.meshtastic.core.ui.icon.MeshtasticIcons
+import org.meshtastic.feature.settings.navigation.ModuleRoute
+import org.meshtastic.feature.settings.radio.RadioConfigViewModel
+import org.meshtastic.feature.settings.radio.RebootBehavior
+import org.meshtastic.fwplus.proto.ManualRoutesConfig
+
+/** The firmware keeps at most this many entries (nanopb max_count). */
+internal const val MANUAL_ROUTES_MAX = 10
+
+private const val MILLIS_PER_SECOND = 1_000L
+
+/**
+ * [routes] with [route] added: an entry for the same destination is replaced in place, a new one goes last. Null when
+ * the list is full.
+ */
+internal fun ManualRoutesConfig.withRoute(route: ManualRoutesConfig.Route): ManualRoutesConfig? {
+    val index = routes.indexOfFirst { it.dest == route.dest }
+    return when {
+        index >= 0 -> copy(routes = routes.toMutableList().also { it[index] = route })
+        routes.size >= MANUAL_ROUTES_MAX -> null
+        else -> copy(routes = routes + route)
+    }
+}
+
+internal fun ManualRoutesConfig.withoutRoute(dest: Int): ManualRoutesConfig =
+    copy(routes = routes.filter { it.dest != dest })
+
+// --- FW+ Manual next hops (ModuleConfig.manual_routes, FW+ 13714) -------------------------------------------
+
+@Composable
+fun FwPlusManualRoutesScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val state by viewModel.radioConfigState.collectAsStateWithLifecycle()
+    val destNode by viewModel.destNode.collectAsStateWithLifecycle()
+    val formState = rememberConfigState(initialValue = state.moduleConfig.manualRoutes ?: ManualRoutesConfig())
+    val enabled = state.connected
+    val targetNum = destNode?.num ?: 0
+    val neighborsViewModel =
+        koinViewModel<ManualRoutesNeighborsViewModel>(key = "manualRoutesNeighbors-$targetNum") {
+            parametersOf(targetNum)
+        }
+    val nodes by neighborsViewModel.nodes.collectAsStateWithLifecycle()
+
+    // The new entry's fields live here, outside the list items, so they survive scrolling.
+    var destText by rememberSaveable { mutableStateOf("") }
+    var hopText by rememberSaveable { mutableStateOf("") }
+    var permanent by rememberSaveable { mutableStateOf(true) }
+
+    RadioConfigScreenList(
+        modifier = modifier,
+        rebootBehavior = RebootBehavior.NEVER,
+        title = stringResource(Res.string.fwplus_manual_routes),
+        onBack = onBack,
+        configState = formState,
+        enabled = enabled,
+        responseState = state.responseState,
+        showConnectPrompt = state.connectPromptVisible,
+        onDismissPacketResponse = viewModel::clearPacketResponse,
+        onSave = { viewModel.setModuleConfig(fwPlusModuleConfig(it)) },
+    ) {
+        fieldItem(noManualRouteFields) {
+            ManualRoutesListCard(
+                config = formState.value,
+                nodes = nodes,
+                enabled = enabled,
+                onFetch = { viewModel.setResponseStateLoading(ModuleRoute.FW_PLUS_MANUAL_ROUTES) },
+                onDelete = { formState.value = formState.value.withoutRoute(it) },
+            )
+        }
+        fieldItem(noManualRouteFields) {
+            ManualRouteAddCard(
+                destText = destText,
+                hopText = hopText,
+                permanent = permanent,
+                full = formState.value.routes.size >= MANUAL_ROUTES_MAX,
+                enabled = enabled,
+                onDestText = { destText = it },
+                onHopText = { hopText = it },
+                onPermanent = { permanent = it },
+                onAdd = { route ->
+                    formState.value.withRoute(route)?.let {
+                        formState.value = it
+                        destText = ""
+                        hopText = ""
+                    }
+                },
+            )
+        }
+        fieldItem(noManualRouteFields) {
+            ManualRouteNeighborsCard(neighborsViewModel, enabled, onPick = { hopText = formatNodeId(it) })
+        }
+    }
+}
+
+private val noManualRouteFields = emptyList<String>()
+
+private fun nodeLabel(nodeNum: Int, nodes: Map<Int, Node>, fallbackName: String? = null): String {
+    val name = nodes[nodeNum]?.effectiveLongName ?: fallbackName
+    val id = formatNodeId(nodeNum)
+    return if (name.isNullOrBlank() || name == id) id else "$name ($id)"
+}
+
+@Composable
+private fun ManualRoutesListCard(
+    config: ManualRoutesConfig,
+    nodes: Map<Int, Node>,
+    enabled: Boolean,
+    onFetch: () -> Unit,
+    onDelete: (Int) -> Unit,
+) {
+    TitledCard(title = stringResource(Res.string.fwplus_mr_entries)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(Res.string.fwplus_mr_summary),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedButton(onClick = onFetch, enabled = enabled) { Text(stringResource(Res.string.fwplus_mr_fetch)) }
+        }
+        HorizontalDivider()
+        if (config.routes.isEmpty()) {
+            Text(
+                stringResource(Res.string.fwplus_mr_empty),
+                modifier = Modifier.padding(16.dp),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        config.routes.forEachIndexed { index, route ->
+            if (index > 0) HorizontalDivider()
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(nodeLabel(route.dest, nodes), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        stringResource(Res.string.fwplus_mr_next_hop_value, nodeLabel(route.next_hop, nodes)),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        stringResource(
+                            if (route.permanent) Res.string.fwplus_mr_permanent else Res.string.fwplus_mr_not_permanent,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color =
+                        if (route.permanent) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                }
+                IconButton(onClick = { onDelete(route.dest) }, enabled = enabled) {
+                    Icon(MeshtasticIcons.Delete, contentDescription = stringResource(Res.string.fwplus_mr_delete))
+                }
+            }
+        }
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun ManualRouteAddCard(
+    destText: String,
+    hopText: String,
+    permanent: Boolean,
+    full: Boolean,
+    enabled: Boolean,
+    onDestText: (String) -> Unit,
+    onHopText: (String) -> Unit,
+    onPermanent: (Boolean) -> Unit,
+    onAdd: (ManualRoutesConfig.Route) -> Unit,
+) {
+    val focusManager = LocalFocusManager.current
+    val dest = parseNodeId(destText)?.takeIf { it != 0 }
+    val hop = parseNodeId(hopText)?.takeIf { it != 0 }
+    TitledCard(title = stringResource(Res.string.fwplus_mr_add)) {
+        EditTextPreference(
+            title = stringResource(Res.string.fwplus_mr_destination),
+            value = destText,
+            enabled = enabled,
+            isError = destText.isNotEmpty() && dest == null,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+            onValueChanged = onDestText,
+        )
+        HorizontalDivider()
+        EditTextPreference(
+            title = stringResource(Res.string.fwplus_mr_next_hop),
+            value = hopText,
+            enabled = enabled,
+            isError = hopText.isNotEmpty() && hop == null,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+            onValueChanged = onHopText,
+        )
+        HorizontalDivider()
+        SwitchPreference(
+            title = stringResource(Res.string.fwplus_mr_permanent),
+            summary = stringResource(Res.string.fwplus_mr_permanent_summary),
+            checked = permanent,
+            enabled = enabled,
+            onCheckedChange = onPermanent,
+        )
+        HorizontalDivider()
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (full) {
+                Text(
+                    stringResource(Res.string.fwplus_mr_full),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            Button(
+                onClick = {
+                    focusManager.clearFocus()
+                    onAdd(
+                        ManualRoutesConfig.Route(
+                            dest = checkNotNull(dest),
+                            next_hop = checkNotNull(hop),
+                            permanent = permanent,
+                        ),
+                    )
+                },
+                enabled = enabled && dest != null && hop != null,
+            ) {
+                Text(stringResource(Res.string.fwplus_mr_add_button))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ManualRouteNeighborsCard(
+    viewModel: ManualRoutesNeighborsViewModel,
+    enabled: Boolean,
+    onPick: (Int) -> Unit,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val canAskAt by viewModel.canAskAt.collectAsStateWithLifecycle()
+    val nodes by viewModel.nodes.collectAsStateWithLifecycle()
+    var now by rememberSaveable { mutableLongStateOf(nowMillis) }
+    LaunchedEffect(canAskAt) {
+        while (nowMillis < canAskAt) {
+            now = nowMillis
+            delay(MILLIS_PER_SECOND)
+        }
+        now = nowMillis
+    }
+    // Rounded up, so the button unlocks when the count reaches 0.
+    val waitSecs = ((canAskAt - now + MILLIS_PER_SECOND - 1) / MILLIS_PER_SECOND).coerceAtLeast(0)
+    TitledCard(title = stringResource(Res.string.fwplus_mr_neighbors)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(Res.string.fwplus_mr_neighbors_summary),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedButton(
+                onClick = viewModel::request,
+                enabled = enabled && state !is NeighborsState.Waiting && waitSecs == 0L,
+            ) {
+                Text(stringResource(Res.string.fwplus_mr_neighbors_fetch))
+            }
+            val status =
+                when {
+                    state is NeighborsState.Waiting -> stringResource(Res.string.fwplus_mr_neighbors_waiting)
+
+                    state is NeighborsState.NoResponse -> stringResource(Res.string.fwplus_mr_neighbors_no_response)
+
+                    (state as? NeighborsState.Received)?.neighbors?.isEmpty() == true ->
+                        stringResource(Res.string.fwplus_mr_neighbors_none)
+
+                    (state as? NeighborsState.Received)?.complete == false ->
+                        stringResource(Res.string.fwplus_mr_neighbors_partial)
+
+                    else -> null
+                }
+            status?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            if (waitSecs > 0 && state !is NeighborsState.Waiting) {
+                Text(
+                    stringResource(Res.string.fwplus_mr_neighbors_wait, waitSecs.toInt()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        val neighbors =
+            when (val s = state) {
+                is NeighborsState.Waiting -> s.neighbors
+                is NeighborsState.Received -> s.neighbors
+                else -> emptyList()
+            }
+        neighbors.forEach { neighbor ->
+            HorizontalDivider()
+            Column(
+                Modifier.fillMaxWidth().clickable(enabled = enabled) { onPick(neighbor.nodeNum) }.padding(16.dp, 8.dp),
+            ) {
+                Text(nodeLabel(neighbor.nodeNum, nodes, neighbor.name), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    stringResource(
+                        Res.string.fwplus_mr_neighbor_signal,
+                        NumberFormatter.format(neighbor.snr, 1),
+                        neighbor.rssi,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
