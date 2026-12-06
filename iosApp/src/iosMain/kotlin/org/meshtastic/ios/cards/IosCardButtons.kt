@@ -40,8 +40,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -58,12 +60,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.meshtastic.core.model.ConnectionState
+import org.meshtastic.core.repository.FirmwareUpdateStatusRepository
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.fwplus_slot_card
 import org.meshtastic.core.resources.fwplus_slot_close
+import org.meshtastic.core.resources.fwplus_slot_locked_update
+import org.meshtastic.core.ui.util.rememberShowToast
 import platform.Foundation.NSNumber
 import platform.Foundation.NSSelectorFromString
 import platform.Foundation.valueForKey
@@ -79,6 +87,7 @@ private val RailButtonHeight = 44.dp
 private val LedSize = 9.dp
 private val CurrentBorderWidth = 1.5.dp
 private val ButtonCorner = 8.dp
+private const val LOCKED_ALPHA = 0.4f
 
 /** The margin around and between the strip's buttons. */
 private val StripGap = 4.dp
@@ -100,6 +109,20 @@ fun IosCardButtons(modifier: Modifier = Modifier, vertical: Boolean = false) {
     val openCards by IosCardHost.openCards.collectAsState()
     val haptics = LocalHapticFeedback.current
     val activeSlot by IosCardHost.activeSlot.collectAsState()
+    // As on Android (SlotBar.kt): the firmware screen belongs to the current card, and leaving the card mid-update
+    // disposes it with its transfer, so the other cards stay shut until the update ends. The buttons are composed in
+    // the current card's Koin context, so this is that card's repository.
+    val firmwareStatus = koinInject<FirmwareUpdateStatusRepository>()
+    val updating by
+        remember(firmwareStatus) {
+            combine(firmwareStatus.progress, firmwareStatus.status) { progress, status ->
+                progress != null || status.isOtaUpdateActive
+            }
+        }
+            .collectAsState(initial = false)
+    val showToast = rememberShowToast()
+    val toastScope = rememberCoroutineScope()
+    val lockedMessage = stringResource(Res.string.fwplus_slot_locked_update)
 
     // Phone: the buttons fill the strip at the very bottom of the screen, under the home indicator (the bar leaves that
     // inset to them, see LocalBottomBarExtraFillsBottomInset), and the outer buttons round their outer bottom corner
@@ -121,10 +144,17 @@ fun IosCardButtons(modifier: Modifier = Modifier, vertical: Boolean = false) {
                     ?: stringResource(Res.string.fwplus_slot_card, slot),
                 led = if (card != null) state ?: ConnectionState.Disconnected else null,
                 current = current,
-                onClick = { if (!current) IosCardHost.show(slot) },
-                onLongClickLabel = if (closable) stringResource(Res.string.fwplus_slot_close) else null,
+                locked = updating && !current,
+                onClick = {
+                    when {
+                        current -> Unit
+                        updating -> toastScope.launch { showToast(lockedMessage) }
+                        else -> IosCardHost.show(slot)
+                    }
+                },
+                onLongClickLabel = if (closable && !updating) stringResource(Res.string.fwplus_slot_close) else null,
                 onLongClick =
-                if (closable) {
+                if (closable && !updating) {
                     {
                         // Felt the moment the press counts, so a press iOS's home gesture swallowed is told apart.
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -234,6 +264,7 @@ private fun CardButton(
     label: String,
     led: ConnectionState?,
     current: Boolean,
+    locked: Boolean,
     onClick: () -> Unit,
     onLongClickLabel: String?,
     onLongClick: (() -> Unit)?,
@@ -265,6 +296,7 @@ private fun CardButton(
         border = if (current) BorderStroke(CurrentBorderWidth, colors.primary) else null,
         modifier =
         modifier
+            .alpha(if (locked) LOCKED_ALPHA else 1f)
             .clip(shape)
             .combinedClickable(onClick = onClick, onLongClickLabel = onLongClickLabel, onLongClick = onLongClick),
     ) {
