@@ -123,6 +123,14 @@ section to the change log at the end (newest first).
   ended, which broke the transfer. **iOS cards need the same guard** if an update there can be interrupted by a card
   switch (check how iOS keeps the BLE / Wi-Fi OTA alive in the background).
 - iOS: the new screen is shared Compose code; nothing iOS-specific beyond the card guard.
+- Tested on Android 2026-12-06 (Galaxy Tab, Seeed Xiao nRF52840 on 13714): Bluetooth DFU with the card lock, manual
+  entries added and deleted, shown as manual in the OnDemand routing table. Seen during the DFU: the other cards also
+  lost their connections (not caused by the lock, which only blocks switching; likely the BLE stack under DFU load).
+  Worth checking whether iOS cards reconnect by themselves after an update.
+- A local nRF52 DFU file must be named `…-ota.zip`; any other `.zip` is treated as a release archive and searched for
+  that file ("no firmware for this board in the archive"). CI release files already carry the right name.
+- Released together: 137.19 / 13713 were never published (their drafts were deleted); 137.20 / 13714 carry their
+  changes, and the release notes list both.
 
 ### 137.19 (firmware FW+137 13713): admin-only OnDemand queries, longer waits for others, partial answers
 
