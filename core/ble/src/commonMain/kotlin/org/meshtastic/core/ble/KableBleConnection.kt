@@ -110,6 +110,9 @@ class KableBleConnection(private val scope: CoroutineScope, private val loggingC
 
     @Volatile private var connectionScope: CoroutineScope? = null
 
+    /** The link's write limit read after connecting, for platforms that only offer it as a suspending call (iOS). */
+    @Volatile private var fetchedMaxWriteLength: Int? = null
+
     companion object {
         /** Settle delay between a direct connect failure and the autoConnect fallback attempt. */
         private val AUTOCONNECT_FALLBACK_DELAY = 1.seconds
@@ -181,7 +184,7 @@ class KableBleConnection(private val scope: CoroutineScope, private val loggingC
         // advertisement was available. Advertisement-less devices start on the autoConnect path.
         // The outer reconnect loop (BleRadioTransport) owns the macro retry budget — see class kdoc.
         repeat(2) {
-            if (p.state.value is State.Connected) return
+            if (p.state.value is State.Connected) return@repeat
             autoConnect =
                 try {
                     connectionScope?.let { oldScope ->
@@ -219,6 +222,15 @@ class KableBleConnection(private val scope: CoroutineScope, private val loggingC
                 "Failed to establish connection after bounded attempts (state=${p.state.value})",
             )
         }
+        fetchedMaxWriteLength =
+            try {
+                p.fetchMaxWriteLength()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                Logger.w(e) { "[${device.address.anonymize()}] Could not read the write length limit" }
+                null
+            }
     }
 
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
@@ -254,6 +266,7 @@ class KableBleConnection(private val scope: CoroutineScope, private val loggingC
         safeClosePeripheral("disconnect")
         peripheral = null
         connectionScope = null
+        fetchedMaxWriteLength = null
 
         if (owned != null && ActiveBleConnection.active?.peripheral === owned) {
             ActiveBleConnection.active = null
@@ -303,7 +316,9 @@ class KableBleConnection(private val scope: CoroutineScope, private val loggingC
         }
     }
 
-    override fun maximumWriteValueLength(writeType: BleWriteType): Int? = peripheral?.negotiatedMaxWriteLength()
+    override fun maximumWriteValueLength(writeType: BleWriteType): Int? = peripheral?.let {
+        it.negotiatedMaxWriteLength() ?: fetchedMaxWriteLength
+    }
 
     override fun requestHighConnectionPriority(): Boolean = peripheral?.requestHighConnectionPriority() == true
 

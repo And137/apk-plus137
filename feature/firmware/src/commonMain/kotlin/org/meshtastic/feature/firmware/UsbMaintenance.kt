@@ -230,9 +230,11 @@ internal fun bleBootloaderUpgradeFor(
     updateMethod: FirmwareUpdateMethod,
     hasRelease: Boolean,
     bootloader: BootloaderStatus?,
+    platformSupportsBleBootloader: Boolean = true,
 ): BootloaderDfuZip? {
     val outdated = bootloader != null && bootloader.latest != null && !bootloader.isCurrent
-    if (updateMethod !is FirmwareUpdateMethod.Ble || !hardware.isNrf52Arc || !hasRelease || !outdated) return null
+    val offered = platformSupportsBleBootloader && updateMethod is FirmwareUpdateMethod.Ble && hardware.isNrf52Arc
+    if (!offered || !hasRelease || !outdated) return null
     return bootloaderDfuZipFor(manifest, hardware.effectiveTarget, hardware.softDeviceVariant)
 }
 

@@ -42,6 +42,12 @@ internal expect fun createPeripheral(address: String, builderAction: PeripheralB
 internal expect fun Peripheral.negotiatedMaxWriteLength(): Int?
 
 /**
+ * The largest write the connected link allows, read once after connecting where the platform only offers it as a
+ * suspending call (CoreBluetooth through Kable). Elsewhere the same as [negotiatedMaxWriteLength].
+ */
+internal expect suspend fun Peripheral.fetchMaxWriteLength(): Int?
+
+/**
  * Requests the highest-throughput BLE connection priority (smallest connection interval) supported by the platform.
  *
  * Returns `true` if the request was issued successfully. On platforms without an equivalent API (JVM/iOS) this is a

@@ -87,6 +87,8 @@ internal actual fun Peripheral.negotiatedMaxWriteLength(): Int? {
     return (mtu - ATT_HEADER_SIZE).takeIf { it > 0 }
 }
 
+internal actual suspend fun Peripheral.fetchMaxWriteLength(): Int? = negotiatedMaxWriteLength()
+
 internal actual fun Peripheral.requestHighConnectionPriority(): Boolean {
     val androidPeripheral = this as? AndroidPeripheral ?: return false
     return runCatching { androidPeripheral.requestConnectionPriority(AndroidPeripheral.Priority.High) }

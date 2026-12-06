@@ -30,6 +30,15 @@ interface FirmwareUsbManager {
      */
     val supportsUf2Maintenance: Boolean
 
+    /**
+     * apk-plus137: whether the nRF52 bootloader update over Bluetooth (Legacy DFU in two sessions) is offered here. It
+     * sits on this platform-capability seam with [supportsUf2Maintenance]. iOS turns it off until the Legacy DFU path
+     * (write without response, receipts, reconnecting to the bootloader, which has another address) is tested on
+     * CoreBluetooth with a real board.
+     */
+    val supportsBleBootloaderUpgrade: Boolean
+        get() = true
+
     fun deviceDetachFlow(): Flow<Unit>
 
     /**

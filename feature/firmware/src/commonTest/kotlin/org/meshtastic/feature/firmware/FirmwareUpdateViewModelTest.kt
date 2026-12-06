@@ -1010,6 +1010,7 @@ class FirmwareUpdateViewModelTest {
 
     /** A RAK4631 on BLE with bootloader 0.9.2, which is offered a BLE bootloader upgrade. */
     private fun givenBleBootloaderUpgradeOffer() {
+        every { usbManager.supportsBleBootloaderUpgrade } returns true
         val hardware =
             DeviceHardware(
                 hwModel = 1,
