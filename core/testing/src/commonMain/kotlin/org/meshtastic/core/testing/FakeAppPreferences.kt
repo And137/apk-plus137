@@ -96,6 +96,13 @@ class FakeUiPrefs : UiPrefs {
         radioSetupOfferedNodes.update { it + nodeNum }
     }
 
+    override val onDemandAdminNodes = MutableStateFlow<Set<String>>(emptySet())
+
+    override fun setOnDemandAdmin(ourNodeNum: Int, nodeNum: Int, confirmed: Boolean) {
+        val entry = "$ourNodeNum:$nodeNum"
+        onDemandAdminNodes.update { if (confirmed) it + entry else it - entry }
+    }
+
     override val theme = MutableStateFlow(0)
 
     override fun setTheme(value: Int) {

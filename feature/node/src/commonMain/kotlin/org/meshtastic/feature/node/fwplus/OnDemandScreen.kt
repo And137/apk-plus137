@@ -142,6 +142,7 @@ fun OnDemandScreen(viewModel: OnDemandViewModel, onNavigateUp: () -> Unit, modif
     val state by viewModel.state.collectAsStateWithLifecycle()
     val nodeName by viewModel.nodeName.collectAsStateWithLifecycle()
     val nodes by viewModel.nodes.collectAsStateWithLifecycle()
+    val adminConfirmed by viewModel.adminConfirmed.collectAsStateWithLifecycle()
     val center = nodes[viewModel.destNum]
 
     Scaffold(
@@ -180,7 +181,7 @@ fun OnDemandScreen(viewModel: OnDemandViewModel, onNavigateUp: () -> Unit, modif
                             state,
                             viewModel::onQueryClicked,
                             Modifier.fillMaxWidth(),
-                            showKey = query.needsAdminKey && !viewModel.isOwnNode,
+                            showKey = query.needsAdminKey && !viewModel.isOwnNode && !adminConfirmed,
                         )
                         if (query in state.expanded) ResultCard(query, state.results[query], nodes, center)
                     }

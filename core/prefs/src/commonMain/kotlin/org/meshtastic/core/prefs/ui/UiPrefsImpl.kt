@@ -164,6 +164,19 @@ class UiPrefsImpl(private val dataStore: UiDataStore, dispatchers: CoroutineDisp
         }
     }
 
+    override val onDemandAdminNodes: StateFlow<Set<String>> =
+        dataStore.data.map { it[KEY_ONDEMAND_ADMIN_NODES].orEmpty() }.stateIn(scope, SharingStarted.Eagerly, emptySet())
+
+    override fun setOnDemandAdmin(ourNodeNum: Int, nodeNum: Int, confirmed: Boolean) {
+        val entry = "$ourNodeNum:$nodeNum"
+        scope.launch {
+            dataStore.edit {
+                val current = it[KEY_ONDEMAND_ADMIN_NODES].orEmpty()
+                it[KEY_ONDEMAND_ADMIN_NODES] = if (confirmed) current + entry else current - entry
+            }
+        }
+    }
+
     override val eventThemeEnabled: StateFlow<Boolean> =
         dataStore.data.map { it[KEY_EVENT_THEME_ENABLED] ?: true }.stateIn(scope, SharingStarted.Eagerly, true)
 
@@ -393,6 +406,7 @@ class UiPrefsImpl(private val dataStore: UiDataStore, dispatchers: CoroutineDisp
         val KEY_SHOW_FULL_MESSAGE_TIMESTAMPS = booleanPreferencesKey("show-full-message-timestamps")
         val KEY_EVENT_THEME_ENABLED = booleanPreferencesKey("event-theme-enabled")
         val KEY_RADIO_SETUP_OFFERED = stringSetPreferencesKey("radio-setup-offered-nodes")
+        val KEY_ONDEMAND_ADMIN_NODES = stringSetPreferencesKey("fwplus-ondemand-admin-nodes")
 
         val KEY_APP_INTRO_COMPLETED = booleanPreferencesKey("app_intro_completed")
         val KEY_THEME = intPreferencesKey("theme")
