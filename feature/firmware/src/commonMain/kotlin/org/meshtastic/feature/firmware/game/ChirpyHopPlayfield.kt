@@ -63,8 +63,8 @@ import org.meshtastic.core.resources.chirpy_hop_controls
 import org.meshtastic.core.resources.chirpy_hop_game_over
 import org.meshtastic.core.resources.chirpy_hop_play_again
 import org.meshtastic.core.resources.chirpy_hop_tap_to_start
-import org.meshtastic.core.resources.img_chirpy
 import org.meshtastic.core.resources.img_chirpy_hop_crouch
+import org.meshtastic.core.resources.img_chirpy_hop_dazed
 import org.meshtastic.core.resources.img_chirpy_hop_idle
 import org.meshtastic.core.resources.img_chirpy_hop_jump
 import org.meshtastic.core.resources.img_chirpy_hop_run_1
@@ -113,7 +113,8 @@ private fun rememberChirpyHopSprites(): ChirpyHopSprites {
     val jump = imageResource(Res.drawable.img_chirpy_hop_jump)
     val idle = imageResource(Res.drawable.img_chirpy_hop_idle)
     val crouch = imageResource(Res.drawable.img_chirpy_hop_crouch)
-    val dazed = rememberVectorPainter(vectorResource(Res.drawable.img_chirpy))
+    // apk-plus137: the game's Chirpy wears the app's light blue and "M+"; the stock img_chirpy stays for the assistant.
+    val dazed = rememberVectorPainter(vectorResource(Res.drawable.img_chirpy_hop_dazed))
     return remember(run, jump, idle, crouch, dazed) { ChirpyHopSprites(run, jump, idle, crouch, dazed) }
 }
 
