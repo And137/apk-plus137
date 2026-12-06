@@ -45,6 +45,7 @@ import org.meshtastic.core.model.util.decodeOrNull
 import org.meshtastic.core.repository.CommandSender
 import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.ServiceRepository
+import org.meshtastic.core.repository.UiPrefs
 import org.meshtastic.fwplus.proto.OnDemand
 import org.meshtastic.fwplus.proto.OnDemandResponse
 import org.meshtastic.fwplus.proto.OnDemandType
@@ -103,6 +104,7 @@ class OnDemandViewModel(
     private val nodeRepository: NodeRepository,
     private val commandSender: CommandSender,
     serviceRepository: ServiceRepository,
+    private val uiPrefs: UiPrefs,
 ) : ViewModel() {
 
     private val assembler = OnDemandAssembler()
@@ -124,6 +126,19 @@ class OnDemandViewModel(
     /** Our own node answers every query, admin key or not. */
     val isOwnNode: Boolean
         get() = destNum == nodeRepository.myNodeInfo.value?.myNodeNum
+
+    private fun adminEntry(): String? = nodeRepository.myNodeInfo.value?.myNodeNum?.let { "$it:$destNum" }
+
+    /**
+     * The node answered an admin-only query for our radio before (stored until it refuses one): its admin-only queries
+     * need no key hint and its waits are the admin ones.
+     */
+    val adminConfirmed: StateFlow<Boolean> =
+        uiPrefs.onDemandAdminNodes
+            .map { entries -> adminEntry() in entries }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, adminEntry() in uiPrefs.onDemandAdminNodes.value)
+
+    private fun isAdminConfirmed(): Boolean = adminEntry()?.let { it in uiPrefs.onDemandAdminNodes.value } == true
 
     /** Known nodes, for naming node numbers in lists and the routing table. */
     val nodes: StateFlow<Map<Int, Node>> = nodeRepository.nodeDBbyNum
@@ -172,7 +187,7 @@ class OnDemandViewModel(
      * treated as a new one.
      */
     private fun waitsAsNonAdmin(): Boolean {
-        if (destNum in adminConfirmedNodes) return false
+        if (isAdminConfirmed()) return false
         val version = knownFwPlusVersion()
         return version == null || version >= FW_PLUS_ADMIN_ONDEMAND_MIN_VERSION
     }
@@ -298,7 +313,8 @@ class OnDemandViewModel(
             OnDemandType.UNKNOWN_TYPE -> setResult(query, OnDemandResult.NotSupported)
 
             OnDemandType.RESPONSE_NOT_AUTHORIZED -> {
-                adminConfirmedNodes -= destNum
+                // A refusal ends the stored confirmation (our key or theirs changed): key hints and long waits return.
+                nodeRepository.myNodeInfo.value?.myNodeNum?.let { uiPrefs.setOnDemandAdmin(it, destNum, false) }
                 setResult(query, OnDemandResult.NotAuthorized)
             }
 
@@ -310,12 +326,15 @@ class OnDemandViewModel(
     }
 
     /**
-     * An admin-only query answered by a build that limits them proves the node holds our key: from now on the short
-     * waits apply, also to the cooldowns already running.
+     * An answered admin-only query proves the node holds our key. It is stored (key hints go away), and on a build that
+     * limits others the short waits apply from now on, also to the cooldowns already running.
      */
     private fun onAdminConfirmed() {
-        val version = knownFwPlusVersion() ?: return
-        if (isOwnNode || version < FW_PLUS_ADMIN_ONDEMAND_MIN_VERSION || !adminConfirmedNodes.add(destNum)) return
+        val myNum = nodeRepository.myNodeInfo.value?.myNodeNum
+        if (isOwnNode || myNum == null || isAdminConfirmed()) return
+        uiPrefs.setOnDemandAdmin(myNum, destNum, true)
+        val version = knownFwPlusVersion()
+        if (version == null || version < FW_PLUS_ADMIN_ONDEMAND_MIN_VERSION) return
         _state.update { state ->
             state.copy(
                 cooldownUntil =
@@ -403,12 +422,6 @@ class OnDemandViewModel(
     }
 
     private companion object {
-        /**
-         * Nodes that answered an admin-only query in this app process, so they hold our admin key. Kept across screen
-         * visits: the node remembers its answers as long.
-         */
-        val adminConfirmedNodes = mutableSetOf<Int>()
-
         val RESPONSE_TIMEOUT = 45.seconds
         val FOLLOW_UP_DELAY = 2.seconds
         const val STOP_TIMEOUT_MS = 5_000L

@@ -97,6 +97,15 @@ interface UiPrefs {
 
     fun markRadioSetupOffered(nodeNum: Int)
 
+    /**
+     * apk-plus137: FW+ nodes that proved they hold our admin key by answering an admin-only OnDemand query, as
+     * "ourNodeNum:theirNodeNum" (the key is our radio's, so another radio does not inherit it). Kept until such a node
+     * refuses an admin-only query, for example after a key change.
+     */
+    val onDemandAdminNodes: StateFlow<Set<String>>
+
+    fun setOnDemandAdmin(ourNodeNum: Int, nodeNum: Int, confirmed: Boolean)
+
     val theme: StateFlow<Int>
 
     fun setTheme(value: Int)
