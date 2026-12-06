@@ -19,6 +19,8 @@
 package org.meshtastic.feature.firmware.ota.dfu
 
 import org.meshtastic.core.ble.BleConnectionState
+import org.meshtastic.feature.firmware.BootloaderDfuZip
+import org.meshtastic.feature.firmware.wireValue
 import kotlin.uuid.Uuid
 
 // ---------------------------------------------------------------------------
@@ -343,4 +345,25 @@ sealed class LegacyDfuException(message: String, cause: Throwable? = null) : Dfu
             "(lastConfirmed=$lastConfirmedBytes, state=$connectionState)",
         cause,
     )
+}
+
+/**
+ * The variant of [asset] whose DIS model and SoftDevice the bootloader reports ([BootloaderDfuZip.variants]), else
+ * [DfuException.BootloaderMismatch] against [asset] itself.
+ */
+internal fun selectBootloaderVariant(identity: BootloaderIdentity, asset: BootloaderDfuZip): BootloaderDfuZip =
+    asset.variants.firstOrNull { variant ->
+        identity.model == variant.bleModel && identity.softDevice == variant.softDevice.wireValue
+    } ?: throw DfuException.BootloaderMismatch(identity, asset.bleModel, asset.softDevice.wireValue)
+
+/**
+ * The package [this] session writes: [chosen] (the bootloader variant the DIS named) in place of [current] when given.
+ * Only Legacy DFU swaps the image it was opened with.
+ */
+internal fun DfuUploadTransport.writePackage(current: DfuZipPackage, chosen: DfuZipPackage?): DfuZipPackage {
+    if (chosen == null) return current
+    if (chosen.image != current.image) {
+        requireNotNull(this as? LegacyDfuTransport) { "Only Legacy DFU swaps the package" }.useImage(chosen.image)
+    }
+    return chosen
 }

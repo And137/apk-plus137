@@ -84,10 +84,11 @@ class DefaultFirmwareUpdateManager(
         hardware: DeviceHardware,
         address: String,
         bootloader: BootloaderDfuZip,
+        firmwareUri: CommonUri?,
         updateState: (FirmwareUpdateState) -> Unit,
     ): FirmwareArtifact? = radioOperationLock.withOperation(RadioOperation.FirmwareUpdate) {
         check(radioPrefs.isBle() && hardware.isNrf52Arc) { "BLE bootloader upgrade needs an nRF52 node on BLE" }
-        secureDfuHandler.upgradeBootloader(release, hardware, address, bootloader, updateState)
+        secureDfuHandler.upgradeBootloader(release, hardware, address, bootloader, firmwareUri, updateState)
     }
 
     internal fun getHandler(hardware: DeviceHardware): FirmwareUpdateHandler = when {

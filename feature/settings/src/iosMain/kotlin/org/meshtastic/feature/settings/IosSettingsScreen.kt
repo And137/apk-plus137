@@ -231,6 +231,10 @@ fun IosSettingsScreen(
                 onNavigate = onNavigate,
                 // This phone's own settings are hidden below while administering another node; search hides them too.
                 includeAppLocal = state.isLocal,
+                hiddenRoutes =
+                remember(state.metadata, state.radioConfig.device?.role) {
+                    ModuleRoute.unavailableFwPlusRoutes(state.metadata, state.radioConfig.device?.role)
+                },
             )
 
             RadioConfigItemList(

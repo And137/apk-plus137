@@ -53,7 +53,11 @@ import kotlin.time.Duration.Companion.seconds
 
 /** What the screen shows under one query button. */
 sealed interface OnDemandResult {
-    data object Waiting : OnDemandResult
+    /**
+     * Sent, answer not complete yet. For a multi-packet answer [receivedPackets] of [totalPackets] have arrived (both 0
+     * until the first part), so the button can show that the node answers and how much is still on its way.
+     */
+    data class Waiting(val receivedPackets: Int = 0, val totalPackets: Int = 0) : OnDemandResult
 
     data object NoResponse : OnDemandResult
 
@@ -187,7 +191,7 @@ class OnDemandViewModel(
                 // Ask for the version first; the query goes out once the answer allows it.
                 awaitingVersion += query
                 _state.update {
-                    it.copy(expanded = it.expanded + query, results = it.results + (query to OnDemandResult.Waiting))
+                    it.copy(expanded = it.expanded + query, results = it.results + (query to OnDemandResult.Waiting()))
                 }
                 if (OnDemandQuery.FW_VERSION !in pendingSince) sendRequest(OnDemandQuery.FW_VERSION, expand = false)
             }
@@ -234,7 +238,7 @@ class OnDemandViewModel(
         _state.update {
             it.copy(
                 expanded = if (expand) it.expanded + query else it.expanded,
-                results = it.results + (query to OnDemandResult.Waiting),
+                results = it.results + (query to OnDemandResult.Waiting()),
                 cooldownUntil =
                 it.cooldownUntil + (query to sentAt + query.cooldownMillis(isOwnNode, waitsAsNonAdmin())),
             )
@@ -252,6 +256,11 @@ class OnDemandViewModel(
             safeCatching { commandSender.sendData(packet) }
                 .onFailure { Logger.w(it) { "OnDemand ${query.name} send failed" } }
         }
+        armTimeout(query)
+    }
+
+    /** (Re)starts [query]'s wait; every part of a multi-packet answer restarts it, so a slow list is not cut short. */
+    private fun armTimeout(query: OnDemandQuery) {
         timeouts[query]?.cancel()
         timeouts[query] = viewModelScope.launch {
             delay(RESPONSE_TIMEOUT)
@@ -341,12 +350,24 @@ class OnDemandViewModel(
     private fun completedResponse(packet: MeshPacket): Pair<OnDemandQuery, OnDemandResponse>? {
         val payload =
             packet.decoded?.takeIf { it.portNumValue == FwPlusPortNum.ON_DEMAND_APP && isFromTarget(packet) }?.payload
-        val response = payload?.let { OnDemand.ADAPTER.decodeOrNull(it, Logger) }?.let(assembler::accept)
+        val message = payload?.let { OnDemand.ADAPTER.decodeOrNull(it, Logger) }
+        val response = message?.let(assembler::accept)
+        if (response == null) message?.response?.response_type?.let(::showProgress)
         val query = response?.let { r ->
             OnDemandQuery.entries.firstOrNull { it.response == r.response_type && it in pendingSince }
                 ?: unnamedAnswer(r)
         }
         return query?.let { it to checkNotNull(response) }
+    }
+
+    /** A part of a multi-packet answer of [type] arrived: the waiting query's button shows "received / total". */
+    private fun showProgress(type: OnDemandType) {
+        val progress = assembler.progress(type)
+        val query = OnDemandQuery.entries.firstOrNull { it.response == type && it in pendingSince }
+        if (progress != null && query != null) {
+            setResult(query, OnDemandResult.Waiting(progress.first, progress.second))
+            armTimeout(query)
+        }
     }
 
     /**

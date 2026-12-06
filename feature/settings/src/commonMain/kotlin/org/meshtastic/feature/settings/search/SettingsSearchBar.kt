@@ -59,11 +59,14 @@ fun SettingsSearchBar(
     onNavigate: (Route) -> Unit,
     modifier: Modifier = Modifier,
     includeAppLocal: Boolean = true,
+    /** Screens the configured node does not offer, such as FW+ modules on a stock node. */
+    hiddenRoutes: Set<Route> = emptySet(),
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()
     val results by viewModel.results.collectAsStateWithLifecycle()
 
     LaunchedEffect(includeAppLocal) { viewModel.setIncludeAppLocal(includeAppLocal) }
+    LaunchedEffect(hiddenRoutes) { viewModel.setHiddenRoutes(hiddenRoutes) }
 
     MeshtasticSearchBar(
         query = query,

@@ -46,10 +46,14 @@ internal class PreStartBudget(private val budget: Duration, timeSource: TimeSour
         if (!started && entered.elapsedNow() >= budget) throw DfuException.StartTimedOut(budget)
     }
 
-    /** Runs [block], cut off at the remaining budget while START has not been accepted. */
-    suspend fun bounded(block: suspend () -> Unit) {
+    /** Runs [block], cut off at the remaining budget while START has not been accepted, and returns its result. */
+    suspend fun <T> bounded(block: suspend () -> T): T {
         check()
         if (started) return block()
-        withTimeoutOrNull(budget - entered.elapsedNow()) { block() } ?: throw DfuException.StartTimedOut(budget)
+        // Boxed so a block that returns null is not mistaken for the timeout.
+        val boxed =
+            withTimeoutOrNull(budget - entered.elapsedNow()) { Result.success(block()) }
+                ?: throw DfuException.StartTimedOut(budget)
+        return boxed.getOrThrow()
     }
 }

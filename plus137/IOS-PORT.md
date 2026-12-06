@@ -102,6 +102,34 @@ section to the change log at the end (newest first).
 
 ## Change log for the iOS port
 
+### 137.21 (firmware FW+137 13715): bootloader update over Bluetooth, OTA screen, FW+ defaults
+
+- Protocol: `DeviceMetadata` field 19 `bootloader_version` (packed `major << 16 | minor << 8 | patch`, the upstream
+  field), sent by FW+ 13715 on nRF52 (0 elsewhere). The OTA screen shows the installed bootloader from it.
+- Bootloader update over Bluetooth for nRF52 boards with a verified package (`maintenance_uf2.json`, now Meshtastic
+  nRF52 Bootloader 2.6.2; FW+ rows for Seeed Xiao and `rak_killer_v2` as an alias of the pro-micro package; every zip
+  pinned by SHA-256). Legacy DFU in two upload sessions (`SecureDfuHandler.upgradeBootloader`): the bootloader package,
+  then, after the bootloader swaps itself in, the application again, because staging the bootloader erases it.
+  - Xiao: the Sense bootloader is an alternative variant; the app reads the DIS model in the old bootloader and writes
+    the matching zip (`selectBootloaderVariant`).
+  - Stage two installs what the user chose: the selected release, or with "File" a local `…-ota.zip` picked after
+    confirming the bootloader update (nothing is written before the file is confirmed).
+  - The progress shows "Step 1/2" / "Step 2/2" (`ProgressState.stage`). From the first bootloader bytes onward the node
+    has no application, and the stop dialog says so (`ProgressState.noFirmwareIfStopped`).
+  - A bootloader that still reports its old version after the swap ends as Success with a note, not an error.
+  - **iOS:** all shared code, but it rests on Kable doing Legacy DFU writes over CoreBluetooth (write without response,
+    packet receipt notifications, reconnect to MAC+1, which iOS does not expose: match by name / service instead).
+    Test this on a real board before offering the bootloader update on iOS; hide it there until it works.
+- OTA screen: no firmware type is preselected ("Choose the firmware type"), FW+ is the last button with a warning that
+  it is for experienced Meshtastic network administrators, and a general warning that every OTA update carries risk.
+- OnDemand: a live "x/y" packet counter while a multi-part answer arrives; the wait is re-armed for every part.
+- FW+ settings: Broadcast Assist descriptions; the airtime extras card is collapsed behind an "experiments only"
+  warning (13715 defaults both extras to 0, the stock limits). Manual next hops help text says "up to 10 entries".
+- Settings search hides the FW+ screens the configured node does not offer (`ModuleRoute.unavailableFwPlusRoutes`),
+  also on desktop and iOS (`IosSettingsScreen.kt` passes `hiddenRoutes`).
+- Tested on Android 2026-12-06 (Seeed Xiao nRF52840 Sense, old Seeed bootloader): the bootloader update over BLE
+  installed 2.6.2; after 13715 the app shows that version.
+
 ### 137.20 (firmware FW+137 13714): manual next hops, card switching locked during firmware updates
 
 - Protocol: new `ManualRoutesConfig` (repeated `Route { fixed32 dest; fixed32 next_hop; bool permanent }`, at most 10)

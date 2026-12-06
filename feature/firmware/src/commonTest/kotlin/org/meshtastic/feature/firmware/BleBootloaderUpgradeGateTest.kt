@@ -24,11 +24,13 @@ import org.meshtastic.core.model.SoftDeviceVariant
 import org.meshtastic.feature.firmware.ota.dfu.BootloaderIdentity
 import org.meshtastic.feature.firmware.ota.dfu.DfuException
 import org.meshtastic.feature.firmware.ota.dfu.requireBootloaderMatches
+import org.meshtastic.feature.firmware.ota.dfu.selectBootloaderVariant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class BleBootloaderUpgradeGateTest {
 
@@ -161,5 +163,54 @@ class BleBootloaderUpgradeGateTest {
                 requireBootloaderMatches(identity, zip)
             }
         }
+    }
+
+    @Test
+    fun fwPlusXiaoOffersThePlainAndTheSenseBootloaderAndTheDisModelPicks() {
+        val upstream262 = manifest.copy(otafixReleaseTag = "2.6.2", otafixBase = "b")
+
+        val zip =
+            assertNotNull(bootloaderDfuZipFor(upstream262, "seeed_xiao_nrf52840_kit", SoftDeviceVariant.S140_7_3_0))
+        assertEquals("xiao_nrf52840_ble_bootloader-2.6.2_s140_7.3.0.zip", zip.fileName)
+        assertEquals("299bd1af94ac86be8828182e29771943db0a43b265a6bd96386130a2b4e77a30", zip.sha256)
+        val sense = zip.alternatives.single()
+        assertEquals("xiao_nrf52840_ble_sense_bootloader-2.6.2_s140_7.3.0.zip", sense.fileName)
+        assertEquals("05b672dc986ffba3f165877101c328271a1d2494a5a5493c65b8e39bf7f6ba71", sense.sha256)
+
+        assertEquals(zip, selectBootloaderVariant(BootloaderIdentity("XIAO nRF52840", "2.6.1 s140 7.3.0"), zip))
+        assertEquals(sense, selectBootloaderVariant(BootloaderIdentity("XIAO nRF52840 Sense", "2.6.1 s140 7.3.0"), zip))
+        assertFailsWith<DfuException.BootloaderMismatch> {
+            selectBootloaderVariant(BootloaderIdentity("XIAO nRF52840 Sense", "2.6.1 s140 6.1.1"), zip)
+        }
+        assertFailsWith<DfuException.BootloaderMismatch> {
+            selectBootloaderVariant(BootloaderIdentity("ProMicro NRF52840", "2.6.1 s140 7.3.0"), zip)
+        }
+
+        // The digest is pinned per release: another tag offers nothing rather than a package it cannot verify.
+        assertNull(bootloaderDfuZipFor(manifest, "seeed_xiao_nrf52840_kit", null))
+    }
+
+    @Test
+    fun aRowTheManifestCarriesWinsOverTheFwPlusOne() {
+        val row = OtafixBleDfuEntry("xiao_nrf52840_ble", "7.3.0", "XIAO nRF52840", "a".repeat(64))
+        val withXiao =
+            manifest.copy(otafixReleaseTag = "2.6.2", otafixBleDfuByTarget = mapOf("seeed_xiao_nrf52840_kit" to row))
+
+        assertEquals(row.sha256, bootloaderDfuZipFor(withXiao, "seeed_xiao_nrf52840_kit", null)?.sha256)
+    }
+
+    @Test
+    fun rakKillerV2UsesThePromicroRowAndTargetList() {
+        val promicro = OtafixBleDfuEntry("promicro_nrf52840", "6.1.1", "ProMicro NRF52840", "b".repeat(64))
+        val withPromicro =
+            manifest.copy(
+                otafixBleDfuByTarget = mapOf("nrf52_promicro_diy_tcxo" to promicro),
+                otafixSupportedTargets = listOf("nrf52_promicro_diy_tcxo"),
+            )
+
+        val zip = assertNotNull(bootloaderDfuZipFor(withPromicro, "rak_killer_v2", null))
+        assertEquals("promicro_nrf52840_bootloader-2.6.0_s140_6.1.1.zip", zip.fileName)
+        assertEquals("ProMicro NRF52840", zip.bleModel)
+        assertTrue(otafixSupportsTarget(withPromicro, "rak_killer_v2"))
     }
 }

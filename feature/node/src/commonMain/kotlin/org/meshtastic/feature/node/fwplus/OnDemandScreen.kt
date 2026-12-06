@@ -90,6 +90,7 @@ import org.meshtastic.core.resources.fwplus_od_not_authorized
 import org.meshtastic.core.resources.fwplus_od_not_supported
 import org.meshtastic.core.resources.fwplus_od_on_ignore_list
 import org.meshtastic.core.resources.fwplus_od_packet_log
+import org.meshtastic.core.resources.fwplus_od_packets_progress
 import org.meshtastic.core.resources.fwplus_od_partial
 import org.meshtastic.core.resources.fwplus_od_ping
 import org.meshtastic.core.resources.fwplus_od_ping_ack
@@ -99,6 +100,7 @@ import org.meshtastic.core.resources.fwplus_od_ping_how_we_see
 import org.meshtastic.core.resources.fwplus_od_ping_relayed
 import org.meshtastic.core.resources.fwplus_od_ping_result
 import org.meshtastic.core.resources.fwplus_od_port_counters
+import org.meshtastic.core.resources.fwplus_od_receiving
 import org.meshtastic.core.resources.fwplus_od_routing_errors
 import org.meshtastic.core.resources.fwplus_od_routing_table
 import org.meshtastic.core.resources.fwplus_od_rt_age
@@ -218,7 +220,8 @@ private fun QueryButton(
     modifier: Modifier = Modifier,
     showKey: Boolean = false,
 ) {
-    val waiting = state.results[query] is OnDemandResult.Waiting
+    val waitingResult = state.results[query] as? OnDemandResult.Waiting
+    val waiting = waitingResult != null
     val until = state.cooldownUntil[query] ?: 0L
     // Seconds until the query may be sent again; ticks once a second while the cooldown runs.
     var secondsLeft by remember(until) { mutableLongStateOf(secondsUntil(until)) }
@@ -242,7 +245,19 @@ private fun QueryButton(
                 modifier = Modifier.padding(start = 8.dp).size(18.dp),
             )
         }
-        if (waiting) {
+        if (waitingResult != null) {
+            // A multi-packet answer that has started shows how far it got, so a slow list is told from a lost request.
+            if (waitingResult.totalPackets > 0) {
+                Text(
+                    stringResource(
+                        Res.string.fwplus_od_packets_progress,
+                        waitingResult.receivedPackets,
+                        waitingResult.totalPackets,
+                    ),
+                    modifier = Modifier.padding(start = 8.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
             CircularProgressIndicator(modifier = Modifier.padding(start = 8.dp).size(18.dp), strokeWidth = 2.dp)
         } else if (secondsLeft > 0) {
             Text(
@@ -259,9 +274,16 @@ private fun ResultCard(query: OnDemandQuery, result: OnDemandResult?, nodes: Map
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             when (result) {
-                null,
-                OnDemandResult.Waiting,
-                -> Text(stringResource(Res.string.fwplus_od_waiting))
+                null -> Text(stringResource(Res.string.fwplus_od_waiting))
+
+                is OnDemandResult.Waiting ->
+                    if (result.totalPackets > 0) {
+                        Text(
+                            stringResource(Res.string.fwplus_od_receiving, result.receivedPackets, result.totalPackets),
+                        )
+                    } else {
+                        Text(stringResource(Res.string.fwplus_od_waiting))
+                    }
 
                 OnDemandResult.NoResponse -> Text(stringResource(Res.string.fwplus_od_no_response))
 

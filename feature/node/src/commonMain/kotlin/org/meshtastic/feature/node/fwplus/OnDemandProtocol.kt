@@ -145,6 +145,13 @@ class OnDemandAssembler {
         }
     }
 
+    /** How many parts of a response of [type] arrived so far and how many it has, or null before the first part. */
+    fun progress(type: OnDemandType): Pair<Int, Int>? {
+        val received = parts[type]?.size?.takeIf { it > 0 }
+        val total = totals[type]
+        return if (received != null && total != null) received to total else null
+    }
+
     private fun merge(received: Map<Int, ByteString>): OnDemandResponse {
         val merged = Buffer()
         received.entries.sortedBy { it.key }.forEach { merged.write(it.value) }

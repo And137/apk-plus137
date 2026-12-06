@@ -77,6 +77,23 @@ class OnDemandProtocolTest {
     }
 
     @Test
+    fun progressCountsTheDistinctPartsThatArrived() {
+        val assembler = OnDemandAssembler()
+        assertNull(assembler.progress(OnDemandType.RESPONSE_NODES_ONLINE))
+
+        assembler.accept(nodesPart(2, 4, 2))
+        assembler.accept(nodesPart(2, 4, 2))
+        assertEquals(1 to 4, assembler.progress(OnDemandType.RESPONSE_NODES_ONLINE))
+
+        assembler.accept(nodesPart(1, 4, 1))
+        assertEquals(2 to 4, assembler.progress(OnDemandType.RESPONSE_NODES_ONLINE))
+
+        assembler.accept(nodesPart(3, 4, 3))
+        assembler.accept(nodesPart(4, 4, 4))
+        assertNull(assembler.progress(OnDemandType.RESPONSE_NODES_ONLINE))
+    }
+
+    @Test
     fun resetDropsAHalfReceivedResponse() {
         val assembler = OnDemandAssembler()
         assembler.accept(nodesPart(1, 2, 1))

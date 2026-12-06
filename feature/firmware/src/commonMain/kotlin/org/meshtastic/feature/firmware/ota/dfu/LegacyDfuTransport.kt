@@ -73,8 +73,15 @@ internal constructor(
     private val address: String,
     dispatcher: CoroutineDispatcher,
     private val streamProfile: LegacyDfuStreamProfile = LegacyDfuStreamProfile.NORMAL,
-    private val image: DfuImage = DfuImage.Application,
+    image: DfuImage = DfuImage.Application,
 ) : DfuUploadTransport {
+    /** The image START_DFU announces; [useImage] swaps it before the init packet (bootloader variant chosen by DIS). */
+    private var image: DfuImage = image
+
+    fun useImage(replacement: DfuImage) {
+        image = replacement
+    }
+
     private val transportScope = CoroutineScope(SupervisorJob() + dispatcher)
     private val bleConnection = connectionFactory.create(transportScope, "Legacy DFU")
 

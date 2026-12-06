@@ -254,6 +254,12 @@ class FirmwareUpdateViewModel(
      */
     private var pendingFactoryResetAfterUpdate = false
 
+    /** Set when a BLE bootloader upgrade waits for the local file its second stage installs. */
+    private var bootloaderUpgradeAwaitsFile = false
+
+    /** A bootloader upgrade's note, carried from the handler's Success to the verified one. */
+    private var pendingBootloaderNote: UiText? = null
+
     // apk-plus137: the FW+ state is declared before init. init's first coroutine can run checkForUpdates() before the
     // constructor finishes (it starts at once on the main thread), and a property declared below init is not yet
     // initialised then; on iOS that write crashed the app with EXC_BAD_ACCESS.
@@ -262,8 +268,14 @@ class FirmwareUpdateViewModel(
     private val _isFwPlusNode = MutableStateFlow(false)
     val isFwPlusNode: StateFlow<Boolean> = _isFwPlusNode.asStateFlow()
 
-    /** Set once the user picks a release type; until then a FW+ node starts on the FW+ releases. */
-    private var releaseTypeChosen = false
+    /**
+     * Set once the user picks a release type (or a recovery record names one). Until then the screen preselects nothing
+     * and asks for a firmware type; the release fetched meanwhile is only a prefetch.
+     */
+    private val _releaseTypeChosen = MutableStateFlow(false)
+    val releaseTypeChosen: StateFlow<Boolean> = _releaseTypeChosen.asStateFlow()
+    private val releaseTypeChosenValue
+        get() = _releaseTypeChosen.value
 
     /**
      * FW+ releases for a board built twice (standard and with the Bluetooth -> UDP bridge): which build the update
@@ -325,7 +337,7 @@ class FirmwareUpdateViewModel(
     }
 
     fun setReleaseType(type: FirmwareReleaseType) {
-        releaseTypeChosen = true
+        _releaseTypeChosen.value = true
         _selectedReleaseType.value = type
         checkForUpdates()
     }
@@ -381,7 +393,9 @@ class FirmwareUpdateViewModel(
                     return@launch
                 }
                 _isFwPlusNode.value = fwPlusVersionOf(ourNode.firmwareVersion) != null
-                if (!releaseTypeChosen && _isFwPlusNode.value) _selectedReleaseType.value = FirmwareReleaseType.FWPLUS
+                if (!releaseTypeChosenValue && _isFwPlusNode.value) {
+                    _selectedReleaseType.value = FirmwareReleaseType.FWPLUS
+                }
                 val deviceHardware =
                     getDeviceHardware(ourNode)?.let { withChosenFwPlusVariant(it, ourNode.pioEnv) } ?: return@launch
                 _deviceHardware.value = deviceHardware
@@ -464,7 +478,9 @@ class FirmwareUpdateViewModel(
                                 manifest = maintenanceUf2Manifest,
                                 hardware = deviceHardware,
                                 updateMethod = firmwareUpdateMethod,
-                                hasRelease = release != null,
+                                // With "File" selected, the second stage installs the file picked after confirming.
+                                hasRelease =
+                                release != null || _selectedReleaseType.value == FirmwareReleaseType.LOCAL,
                                 bootloader = bootloader,
                             ),
                         )
@@ -519,6 +535,7 @@ class FirmwareUpdateViewModel(
             hiddenFeaturesUnlock.unlock()
         }
         _selectedReleaseType.value = type
+        _releaseTypeChosen.value = true
 
         firmwareReleaseRepository.getReleaseFlow(type).collectLatest { release ->
             _selectedRelease.value = release
@@ -584,12 +601,22 @@ class FirmwareUpdateViewModel(
         }
     }
 
-    /** Upgrades the bootloader over BLE with the Ready state's package, then reinstalls the selected release. */
+    /**
+     * Upgrades the bootloader over BLE with the Ready state's package, then reinstalls the selected release. With a
+     * local file selected nothing starts yet: returns true, and the caller opens the file picker; the upgrade starts
+     * once the picked file is confirmed and installs that file in its second stage.
+     */
     @Suppress("ReturnCount") // preconditions; each missing one must abort before the device is rebooted
-    fun startBleBootloaderUpgrade() {
-        val currentState = _state.value as? FirmwareUpdateState.Ready ?: return
-        val release = currentState.release ?: return
-        val bootloader = currentState.bleBootloaderUpgrade ?: return
+    fun startBleBootloaderUpgrade(): Boolean {
+        val currentState = _state.value as? FirmwareUpdateState.Ready ?: return false
+        if (currentState.bleBootloaderUpgrade == null) return false
+        if (_selectedReleaseType.value == FirmwareReleaseType.LOCAL) {
+            bootloaderUpgradeAwaitsFile = true
+            return true
+        }
+        bootloaderUpgradeAwaitsFile = false
+        val release = currentState.release ?: return false
+        val bootloader = currentState.bleBootloaderUpgrade
         pendingFactoryResetAfterUpdate = false
         _bootloaderFault.value = null
         trackUpdateStart(currentState, release.id, wipeDevice = false)
@@ -602,6 +629,12 @@ class FirmwareUpdateViewModel(
                 updateState = { _state.value = it },
             )
         }
+        return false
+    }
+
+    /** The file picker opened for anything but a bootloader upgrade, or closed without a file. */
+    fun clearBootloaderUpgradeFile() {
+        bootloaderUpgradeAwaitsFile = false
     }
 
     private fun startNormalUpdate(
@@ -647,13 +680,16 @@ class FirmwareUpdateViewModel(
         updateJob?.cancel()
         runStrandedBefore = strandedBefore
         runPersistedRecord = false
+        pendingBootloaderNote = null
         updateJob = viewModelScope.launch {
             val failed = FirmwareUpdateState.Error(UiText.Resource(Res.string.firmware_update_failed))
             try {
                 tempFirmwareFile = runUpdate()
                 when (val finalState = _state.value) {
-                    is FirmwareUpdateState.Success ->
+                    is FirmwareUpdateState.Success -> {
+                        pendingBootloaderNote = finalState.bootloaderNote
                         verifyUpdateResult(originalDeviceAddress, finalState.wasLowSpeedTransfer)
+                    }
 
                     // The USB path pauses for the user to pick a save location; saveDfuFile() resumes it.
                     is FirmwareUpdateState.AwaitingFileSave -> Unit
@@ -1157,6 +1193,7 @@ class FirmwareUpdateViewModel(
     }
 
     fun dismissLocalFirmwareFile() {
+        bootloaderUpgradeAwaitsFile = false
         clearPendingLocalFirmwareFile()
     }
 
@@ -1321,6 +1358,9 @@ class FirmwareUpdateViewModel(
         trackUpdateStart(currentState, LOCAL_RELEASE_ID)
         originalDeviceAddress = radioPrefs.devAddr.value
         expectedFirmwareVersion = null
+        val bootloader = currentState.bleBootloaderUpgrade?.takeIf { bootloaderUpgradeAwaitsFile }
+        bootloaderUpgradeAwaitsFile = false
+        val localRelease = FirmwareRelease(id = LOCAL_RELEASE_ID, zipUrl = "", releaseNotes = "")
 
         viewModelScope.launch {
             if (!checkBatteryLevel()) {
@@ -1331,13 +1371,24 @@ class FirmwareUpdateViewModel(
                 // Owned before the handler runs, so a throw still cleans it up.
                 tempFirmwareFile = pendingArtifact
                 val updateArtifact =
-                    firmwareUpdateManager.startUpdate(
-                        release = FirmwareRelease(id = LOCAL_RELEASE_ID, zipUrl = "", releaseNotes = ""),
-                        hardware = currentState.deviceHardware,
-                        address = currentState.address,
-                        updateState = { _state.value = it },
-                        firmwareUri = uri,
-                    )
+                    if (bootloader != null) {
+                        firmwareUpdateManager.upgradeBootloaderOverBle(
+                            release = localRelease,
+                            hardware = currentState.deviceHardware,
+                            address = currentState.address,
+                            bootloader = bootloader,
+                            firmwareUri = uri,
+                            updateState = { _state.value = it },
+                        )
+                    } else {
+                        firmwareUpdateManager.startUpdate(
+                            release = localRelease,
+                            hardware = currentState.deviceHardware,
+                            address = currentState.address,
+                            updateState = { _state.value = it },
+                            firmwareUri = uri,
+                        )
+                    }
                 val kept = updateArtifact?.takeIf { it.isTemporary } ?: pendingArtifact
                 // The handler made its own temp copy (e.g. ESP32 importFromUri), so the extracted bundle goes.
                 if (pendingArtifact != null && pendingArtifact != kept) {
@@ -1492,7 +1543,13 @@ class FirmwareUpdateViewModel(
             pendingRecovery = null
             firmwareRecoveryDataSource.clear()
             val wiped = factoryResetAfterVerify && sendPostUpdateFactoryReset()
-            _state.value = FirmwareUpdateState.Success(wasLowSpeedTransfer, deviceWasWiped = wiped, verified = true)
+            _state.value =
+                FirmwareUpdateState.Success(
+                    wasLowSpeedTransfer,
+                    deviceWasWiped = wiped,
+                    verified = true,
+                    bootloaderNote = pendingBootloaderNote,
+                )
         }
     }
 
@@ -1601,7 +1658,7 @@ class FirmwareUpdateViewModel(
 
 /**
  * The FW+ build an update installs on a board released twice: [bridge] = the "_bleudp" build with the Bluetooth -> UDP
- * bridge for a RecoveryGateway; [nodeHasBridge] = the build the node runs now.
+ * bridge for a Mesh Gateway 137; [nodeHasBridge] = the build the node runs now.
  */
 data class FwPlusVariantChoice(val bridge: Boolean, val nodeHasBridge: Boolean)
 

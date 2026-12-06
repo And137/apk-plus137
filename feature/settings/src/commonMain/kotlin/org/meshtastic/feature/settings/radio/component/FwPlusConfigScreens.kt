@@ -18,13 +18,17 @@
 
 package org.meshtastic.feature.settings.radio.component
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.KeyboardType
@@ -49,7 +54,11 @@ import org.meshtastic.core.fwplus.nodeMod
 import org.meshtastic.core.fwplus.nodeModAdmin
 import org.meshtastic.core.fwplus.withFwPlusRadioPower
 import org.meshtastic.core.resources.Res
+import org.meshtastic.core.resources.fwplus_airtime_experimental
+import org.meshtastic.core.resources.fwplus_airtime_hide
+import org.meshtastic.core.resources.fwplus_airtime_intro
 import org.meshtastic.core.resources.fwplus_airtime_limits
+import org.meshtastic.core.resources.fwplus_airtime_show
 import org.meshtastic.core.resources.fwplus_auto_chanutil_limiter
 import org.meshtastic.core.resources.fwplus_auto_chanutil_limiter_summary
 import org.meshtastic.core.resources.fwplus_auto_chanutil_threshold
@@ -68,12 +77,17 @@ import org.meshtastic.core.resources.fwplus_ba_dup_threshold
 import org.meshtastic.core.resources.fwplus_ba_dup_threshold_summary
 import org.meshtastic.core.resources.fwplus_ba_enabled
 import org.meshtastic.core.resources.fwplus_ba_jitter_ms
+import org.meshtastic.core.resources.fwplus_ba_jitter_ms_summary
 import org.meshtastic.core.resources.fwplus_ba_max_extra_hops
+import org.meshtastic.core.resources.fwplus_ba_max_extra_hops_summary
+import org.meshtastic.core.resources.fwplus_ba_ports_note
 import org.meshtastic.core.resources.fwplus_ba_window_ms
+import org.meshtastic.core.resources.fwplus_ba_window_ms_summary
 import org.meshtastic.core.resources.fwplus_broadcast_assist
 import org.meshtastic.core.resources.fwplus_bt_power
 import org.meshtastic.core.resources.fwplus_bt_power_summary
 import org.meshtastic.core.resources.fwplus_chutil_limit
+import org.meshtastic.core.resources.fwplus_chutil_limit_summary
 import org.meshtastic.core.resources.fwplus_configuration
 import org.meshtastic.core.resources.fwplus_current_limits
 import org.meshtastic.core.resources.fwplus_default
@@ -107,6 +121,7 @@ import org.meshtastic.core.resources.fwplus_opportunistic_hop_delay
 import org.meshtastic.core.resources.fwplus_opportunistic_jitter
 import org.meshtastic.core.resources.fwplus_opportunistic_snr_gain
 import org.meshtastic.core.resources.fwplus_polite_duty_cycle_limit
+import org.meshtastic.core.resources.fwplus_polite_duty_cycle_limit_summary
 import org.meshtastic.core.resources.fwplus_position_duplicate_window
 import org.meshtastic.core.resources.fwplus_position_limiter
 import org.meshtastic.core.resources.fwplus_position_limiter_enabled
@@ -126,6 +141,7 @@ import org.meshtastic.core.resources.fwplus_telemetry_limiter_enabled_summary
 import org.meshtastic.core.resources.fwplus_telemetry_limiter_summary
 import org.meshtastic.core.resources.fwplus_telemetry_packets_per_minute
 import org.meshtastic.core.resources.fwplus_tx_util_limit
+import org.meshtastic.core.resources.fwplus_tx_util_limit_summary
 import org.meshtastic.core.resources.fwplus_value_dbm
 import org.meshtastic.core.resources.fwplus_value_minutes
 import org.meshtastic.core.resources.fwplus_value_ms
@@ -145,6 +161,10 @@ import org.meshtastic.core.ui.component.EditTextPreference
 import org.meshtastic.core.ui.component.SliderPreference
 import org.meshtastic.core.ui.component.SwitchPreference
 import org.meshtastic.core.ui.component.TitledCard
+import org.meshtastic.core.ui.icon.ExpandLess
+import org.meshtastic.core.ui.icon.ExpandMore
+import org.meshtastic.core.ui.icon.MeshtasticIcons
+import org.meshtastic.core.ui.icon.Warning
 import org.meshtastic.feature.settings.radio.RadioConfigViewModel
 import org.meshtastic.feature.settings.radio.RebootBehavior
 import org.meshtastic.fwplus.proto.BroadcastAssistConfig
@@ -230,52 +250,70 @@ fun FwPlusBroadcastAssistScreen(viewModel: RadioConfigViewModel, onBack: () -> U
         onDismissPacketResponse = viewModel::clearPacketResponse,
         onSave = { viewModel.setModuleConfig(fwPlusModuleConfig(it)) },
     ) {
-        fieldItem(noSearchFields) {
-            val value = formState.value
-            TitledCard(title = stringResource(Res.string.fwplus_ba_config)) {
-                FwPlusSwitch(Res.string.fwplus_ba_enabled, null, value.enabled, enabled) {
-                    formState.value = value.copy(enabled = it)
-                }
-                HorizontalDivider()
-                FwPlusNumber(
-                    Res.string.fwplus_ba_degree_threshold,
-                    Res.string.fwplus_ba_degree_threshold_summary,
-                    value.degree_threshold,
-                    enabled,
-                ) {
-                    formState.value = value.copy(degree_threshold = it)
-                }
-                HorizontalDivider()
-                FwPlusNumber(
-                    Res.string.fwplus_ba_dup_threshold,
-                    Res.string.fwplus_ba_dup_threshold_summary,
-                    value.dup_threshold,
-                    enabled,
-                ) {
-                    formState.value = value.copy(dup_threshold = it)
-                }
-                HorizontalDivider()
-                FwPlusNumber(Res.string.fwplus_ba_window_ms, null, value.window_ms, enabled) {
-                    formState.value = value.copy(window_ms = it)
-                }
-                HorizontalDivider()
-                FwPlusNumber(Res.string.fwplus_ba_max_extra_hops, null, value.max_extra_hops, enabled) {
-                    formState.value = value.copy(max_extra_hops = it)
-                }
-                HorizontalDivider()
-                FwPlusNumber(Res.string.fwplus_ba_jitter_ms, null, value.jitter_ms, enabled) {
-                    formState.value = value.copy(jitter_ms = it)
-                }
-                HorizontalDivider()
-                FwPlusSwitch(
-                    Res.string.fwplus_ba_airtime_guard,
-                    Res.string.fwplus_ba_airtime_guard_summary,
-                    value.airtime_guard,
-                    enabled,
-                ) {
-                    formState.value = value.copy(airtime_guard = it)
-                }
-            }
+        fieldItem(noSearchFields) { BroadcastAssistCard(formState, enabled) }
+    }
+}
+
+@Composable
+private fun BroadcastAssistCard(formState: ConfigState<BroadcastAssistConfig>, enabled: Boolean) {
+    val value = formState.value
+    TitledCard(title = stringResource(Res.string.fwplus_ba_config)) {
+        FwPlusSwitch(Res.string.fwplus_ba_enabled, Res.string.fwplus_ba_ports_note, value.enabled, enabled) {
+            formState.value = value.copy(enabled = it)
+        }
+        HorizontalDivider()
+        FwPlusNumber(
+            Res.string.fwplus_ba_degree_threshold,
+            Res.string.fwplus_ba_degree_threshold_summary,
+            value.degree_threshold,
+            enabled,
+        ) {
+            formState.value = value.copy(degree_threshold = it)
+        }
+        HorizontalDivider()
+        FwPlusNumber(
+            Res.string.fwplus_ba_dup_threshold,
+            Res.string.fwplus_ba_dup_threshold_summary,
+            value.dup_threshold,
+            enabled,
+        ) {
+            formState.value = value.copy(dup_threshold = it)
+        }
+        HorizontalDivider()
+        FwPlusNumber(
+            Res.string.fwplus_ba_window_ms,
+            Res.string.fwplus_ba_window_ms_summary,
+            value.window_ms,
+            enabled,
+        ) {
+            formState.value = value.copy(window_ms = it)
+        }
+        HorizontalDivider()
+        FwPlusNumber(
+            Res.string.fwplus_ba_max_extra_hops,
+            Res.string.fwplus_ba_max_extra_hops_summary,
+            value.max_extra_hops,
+            enabled,
+        ) {
+            formState.value = value.copy(max_extra_hops = it)
+        }
+        HorizontalDivider()
+        FwPlusNumber(
+            Res.string.fwplus_ba_jitter_ms,
+            Res.string.fwplus_ba_jitter_ms_summary,
+            value.jitter_ms,
+            enabled,
+        ) {
+            formState.value = value.copy(jitter_ms = it)
+        }
+        HorizontalDivider()
+        FwPlusSwitch(
+            Res.string.fwplus_ba_airtime_guard,
+            Res.string.fwplus_ba_airtime_guard_summary,
+            value.airtime_guard,
+            enabled,
+        ) {
+            formState.value = value.copy(airtime_guard = it)
         }
     }
 }
@@ -449,8 +487,42 @@ internal fun parseNodeId(text: String): Int? {
 
 @Composable
 private fun FwPlusAirtimeCard(formState: ConfigState<NodeModAdminConfig>, enabled: Boolean) {
-    val value = formState.value
+    // Collapsed by default: these allowances are for experiments only and can break the legal duty cycle.
+    var expanded by remember { mutableStateOf(false) }
     TitledCard(title = stringResource(Res.string.fwplus_airtime_limits)) {
+        Row(
+            modifier =
+            Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                MeshtasticIcons.Warning,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                stringResource(Res.string.fwplus_airtime_experimental),
+                modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Icon(
+                if (expanded) MeshtasticIcons.ExpandLess else MeshtasticIcons.ExpandMore,
+                contentDescription =
+                stringResource(if (expanded) Res.string.fwplus_airtime_hide else Res.string.fwplus_airtime_show),
+            )
+        }
+        if (expanded) FwPlusAirtimeFields(formState, enabled)
+    }
+}
+
+@Composable
+private fun FwPlusAirtimeFields(formState: ConfigState<NodeModAdminConfig>, enabled: Boolean) {
+    val value = formState.value
+    Column {
+        HorizontalDivider()
+        FwPlusDescription(stringResource(Res.string.fwplus_airtime_intro))
         if (value.current_tx_util_limit > 0f) {
             val limit = NumberFormatter.format(value.current_tx_util_limit, 1)
             FwPlusDescription(stringResource(Res.string.fwplus_current_limits, limit))
@@ -465,6 +537,7 @@ private fun FwPlusAirtimeCard(formState: ConfigState<NodeModAdminConfig>, enable
         ) {
             formState.value = value.copy(additional_txutil = it.toFloat())
         }
+        FwPlusDescription(stringResource(Res.string.fwplus_tx_util_limit_summary))
         HorizontalDivider()
         FwPlusRangeSlider(
             Res.string.fwplus_chutil_limit,
@@ -476,6 +549,7 @@ private fun FwPlusAirtimeCard(formState: ConfigState<NodeModAdminConfig>, enable
         ) {
             formState.value = value.copy(additional_chutil = it)
         }
+        FwPlusDescription(stringResource(Res.string.fwplus_chutil_limit_summary))
         HorizontalDivider()
         FwPlusRangeSlider(
             Res.string.fwplus_polite_duty_cycle_limit,
@@ -487,6 +561,7 @@ private fun FwPlusAirtimeCard(formState: ConfigState<NodeModAdminConfig>, enable
         ) {
             formState.value = value.copy(additional_polite_duty_cycle_percent = it)
         }
+        FwPlusDescription(stringResource(Res.string.fwplus_polite_duty_cycle_limit_summary))
     }
 }
 

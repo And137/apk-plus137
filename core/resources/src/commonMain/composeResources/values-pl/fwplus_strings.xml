@@ -31,6 +31,12 @@
     <string name="fwplus_about_firmware">Firmware FW+</string>
     <string name="fwplus_about_upstream">Projekt źródłowy: Meshtastic-Android</string>
     <string name="fwplus_modified_notice">Mesh+ 137 to zmodyfikowana wersja Meshtastic-Android, zmieniana przez And137 od 2026 r. Niepowiązana z projektem Meshtastic ani przez niego nie popierana. Meshtastic® jest zarejestrowanym znakiem towarowym Meshtastic LLC.</string>
+    <string name="fwplus_update_experienced_warning">FW+137 to firmware dla doświadczonych administratorów sieci Meshtastic. Zmienia sposób routowania i przekazywania pakietów, a jego dodatkowe ustawienia zmieniane bez rozwagi mogą zaszkodzić sieci.</string>
+    <string name="firmware_update_choose_type">Wybierz rodzaj firmware</string>
+    <string name="firmware_update_ota_risk">Każda aktualizacja OTA wiąże się z ryzykiem: zerwane połączenie lub utrata zasilania w trakcie aktualizacji może zostawić node bez działającego firmware, dopóki nie zostanie wgrane ponownie. Zadbaj o zasilanie i trzymaj node blisko telefonu.</string>
+    <string name="firmware_update_stage_bootloader">Etap 1/2: wgrywanie bootloadera</string>
+    <string name="firmware_update_stage_firmware">Etap 2/2: wgrywanie firmware (wymagane po aktualizacji bootloadera)</string>
+    <string name="firmware_update_stop_text_no_firmware">Node nie ma teraz firmware. Przerwanie zostawi go w trybie DFU, dopóki firmware nie zostanie wgrane ponownie.</string>
     <string name="fwplus_update_stock_warning">Ten node ma firmware FW+. Wydanie stock Meshtastic je zastąpi i node straci funkcje FW+ (status FW+, statystyki na żądanie, ustawienia FW+). Wybierz FW+, aby zostać przy FW+.</string>
     <string name="fwplus_filter_known_only">Tylko znane węzły FW+</string>
     <string name="fwplus_version">Wersja FW+</string>
@@ -43,8 +49,8 @@
     <string name="fwplus_update_variant_title">Wersja dla tej płytki</string>
     <string name="fwplus_update_variant_standard">Standardowa</string>
     <string name="fwplus_update_variant_bridge">Z bramką Bluetooth</string>
-    <string name="fwplus_update_variant_to_bridge">Aktualizacja wgra wersję z mostem Bluetooth -> UDP dla bramki RecoveryGateway. Potem włącz Ustawienia -> Bluetooth -> UDP przez bramkę Bluetooth i ustaw stały PIN. Ustawienia zostają.</string>
-    <string name="fwplus_update_variant_to_standard">Aktualizacja wgra wersję standardową: most Bluetooth -> UDP zniknie i bramka RecoveryGateway nie połączy się już z tym węzłem. Ustawienia zostają.</string>
+    <string name="fwplus_update_variant_to_bridge">Aktualizacja wgra wersję z mostem Bluetooth -> UDP dla bramki Mesh Gateway 137. Potem włącz Ustawienia -> Bluetooth -> UDP przez bramkę Bluetooth i ustaw stały PIN. Ustawienia zostają.</string>
+    <string name="fwplus_update_variant_to_standard">Aktualizacja wgra wersję standardową: most Bluetooth -> UDP zniknie i bramka Mesh Gateway 137 nie połączy się już z tym węzłem. Ustawienia zostają.</string>
     <string name="fwplus_update_via_gateway">Ten węzeł nRF52 jest połączony przez sieć (TCP), a płytek nRF52 nie da się aktualizować przez takie połączenie.\n\nJeśli połączenie idzie przez bramkę Bluetooth (Mesh Gateway 137), zaktualizuj węzeł na stronie administracyjnej bramki: Network -> Meshtastic node over Bluetooth -> Update node firmware. Bramka pobierze wydanie FW+137 dla tej płytki, sprawdzi je i wyśle do węzła przez Bluetooth. Węzeł zachowa ustawienia.\n\nMożesz też połączyć telefon z węzłem bezpośrednio przez Bluetooth lub USB i zaktualizować go tutaj.</string>
     <string name="fwplus_update_available">Dostępna aktualizacja: %1$s. Dotknij, aby pobrać i zainstalować</string>
     <string name="fwplus_update_available_page">Dostępna aktualizacja: %1$s. Dotknij, aby otworzyć stronę pobierania</string>
@@ -69,7 +75,7 @@
     <string name="fwplus_reset_routing_table">Resetuj tablicę routingu (FW+)</string>
     <string name="fwplus_reset_routing_table_summary">FW+ 1377 i nowsze. Węzeł zapomina wszystkie poznane następne skoki i uczy się tras od nowa z ruchu; do tego czasu jego wiadomości prywatne idą floodem. Węzeł nie restartuje się.</string>
     <string name="fwplus_ble_udp_bridge">UDP przez bramkę Bluetooth</string>
-    <string name="fwplus_ble_udp_bridge_summary">Wersje FW+ bleudp. Bramka Bluetooth (np. RecoveryGateway z obrazem BLE) łączy się z tym węzłem i przenosi jego pakiety mesh na multicast UDP i z powrotem, jak UDP w węźle ESP32. Od wersji 1379 telefon może być połączony razem z bramką. Od 13710 bramka może też udostępnić węzeł aplikacji przez TCP; telefon połączony przez Bluetooth ma wtedy pierwszeństwo. Zapis restartuje węzeł.</string>
+    <string name="fwplus_ble_udp_bridge_summary">Wersje FW+ bleudp. Bramka Bluetooth (np. Mesh Gateway 137 z obrazem BLE) łączy się z tym węzłem i przenosi jego pakiety mesh na multicast UDP i z powrotem, jak UDP w węźle ESP32. Od wersji 1379 telefon może być połączony razem z bramką. Od 13710 bramka może też udostępnić węzeł aplikacji przez TCP; telefon połączony przez Bluetooth ma wtedy pierwszeństwo. Zapis restartuje węzeł.</string>
     <string name="fwplus_flood_guard">Ochrona przed floodem</string>
     <string name="fwplus_flood_guard_summary">FW+ 1377 i nowsze. Węzeł, który w oknie czasowym wyśle więcej własnych pakietów niż limit, jest ignorowany przez czas kary: ten węzeł nie przekazuje ani nie pokazuje jego pakietów. Każde powtórzenie w ciągu 6 godzin podwaja karę, maksymalnie do 60 minut. Ulubione nigdy nie są ograniczane.</string>
     <string name="fwplus_flood_guard_enabled">Włącz ochronę przed floodem</string>
@@ -108,7 +114,7 @@
     <string name="fwplus_ba_degree_threshold">Próg liczby sąsiadów</string>
     <string name="fwplus_ba_degree_threshold_summary">Rozgłasza ponownie tylko wtedy, gdy węzeł ma co najwyżej tylu sąsiadów. 0 oznacza tryb automatyczny.</string>
     <string name="fwplus_ba_dup_threshold">Próg tłumienia duplikatów</string>
-    <string name="fwplus_ba_dup_threshold_summary">Pomija ponowne rozgłoszenie po usłyszeniu tylu duplikatów w oknie czasowym. 0 wyłącza sprawdzanie.</string>
+    <string name="fwplus_ba_dup_threshold_summary">Pomija ponowne rozgłoszenie po usłyszeniu więcej niż tylu kopii w oknie czasowym. 0 działa jak 1 (domyślnie).</string>
     <string name="fwplus_ba_enabled">Włączone</string>
     <string name="fwplus_ba_jitter_ms">Losowe opóźnienie (ms)</string>
     <string name="fwplus_ba_max_extra_hops">Maks. dodatkowych skoków</string>
@@ -295,7 +301,7 @@
     <string name="fwplus_yes">Tak</string>
     <string name="fwplus_manual_routes">Ręczne next hop</string>
     <string name="fwplus_mr_entries">Przypisane next hop</string>
-    <string name="fwplus_mr_summary">Next hop przypisane ręcznie, najwyżej 10. Stały wpis zostaje pierwszym wyborem dla swojego celu: gdy przestaje odpowiadać, węzeł używa next hop, którego nauczył się sam, i po 10 minutach znów próbuje stałego. Wpis niestały jest ustawiany raz, jak wyuczony next hop, tylko dla celu, który węzeł zna, i zwykłe zasady mogą go zastąpić. Zapis bez restartu.</string>
+    <string name="fwplus_mr_summary">Next hop przypisane ręcznie (do 10 wpisów). Stały wpis zostaje pierwszym wyborem dla swojego celu: gdy przestaje odpowiadać, węzeł używa next hop, którego nauczył się sam, i po 10 minutach znów próbuje stałego. Wpis niestały jest ustawiany raz, jak wyuczony next hop, tylko dla celu, który węzeł zna, i zwykłe zasady mogą go zastąpić. Zapis bez restartu.</string>
     <string name="fwplus_mr_fetch">Pobierz przypisane next hop</string>
     <string name="fwplus_mr_empty">Brak węzłów przypisanych ręcznie.</string>
     <string name="fwplus_mr_next_hop_value">Next hop: %1$s</string>
@@ -319,4 +325,17 @@
     <string name="fwplus_mr_neighbor_signal">SNR %1$s dB · RSSI %2$d dBm</string>
     <string name="fwplus_od_rt_manual">ręczny</string>
     <string name="fwplus_slot_locked_update">Zaczekaj na koniec aktualizacji firmware: przełączenie karty teraz by ją przerwało.</string>
+    <string name="fwplus_od_receiving">Odbieranie: %1$d z %2$d pakietów…</string>
+    <string name="fwplus_od_packets_progress">%1$d/%2$d</string>
+    <string name="fwplus_ba_window_ms_summary">Czas, w którym liczone są kopie jednego rozgłoszenia. Domyślnie 600 ms; 0 działa jak 600.</string>
+    <string name="fwplus_ba_jitter_ms_summary">Losowe opóźnienie do tej wartości przed ponownym rozgłoszeniem, aby sąsiedzi nie nadawali naraz. Domyślnie 400 ms; 0 działa jak 400.</string>
+    <string name="fwplus_ba_max_extra_hops_summary">Domyślnie 1. FW+137 jeszcze tego nie używa: ponowne rozgłoszenie nigdy nie zwiększa limitu skoków.</string>
+    <string name="fwplus_ba_ports_note">Rozgłasza ponownie tylko wiadomości tekstowe (oraz zaszyfrowane rozgłoszenia, których nie może odczytać).</string>
+    <string name="fwplus_airtime_intro">Dodatkowe zapasy ponad limity stock Meshtastic. Same zera oznaczają, że węzeł trzyma się dokładnie limitów stock (domyślnie od FW+137 13715). Podniesienie pozwala węzłowi nadawać więcej, co może przekroczyć prawny limit cyklu pracy w Twoim regionie.</string>
+    <string name="fwplus_tx_util_limit_summary">Dodawany do limitu cyklu pracy regionu: części ostatniej godziny, przez którą węzeł może nadawać (np. 10% w EU 868). Po jej przekroczeniu węzeł przestaje wysyłać, aż czas nadawania spadnie. Stock: +0.</string>
+    <string name="fwplus_chutil_limit_summary">Przed wysłaniem ruchu „niegrzecznego” (informacje o węźle, a w rolach tracker i sensor także pozycja i telemetria) węzeł sprawdza zajętość kanału i w stock Meshtastic wstrzymuje pakiet powyżej 40%. Ta wartość dodaje punkty procentowe do tych 40% (najwyżej do 100%), więc węzeł nadaje dalej na bardziej zajętym kanale. Ruch „grzeczny” nadal zatrzymuje się przy 25%. Wymaga FW+137 13715; stock: +0.</string>
+    <string name="fwplus_polite_duty_cycle_limit_summary">Ruch „grzeczny” (telemetria, pozycja, informacje o węźle) może w stock Meshtastic zająć tylko połowę limitu cyklu pracy; ta wartość dodaje punkty procentowe do tej połowy. Stock: +0.</string>
+    <string name="fwplus_airtime_experimental">Tylko do eksperymentów. Przy normalnym użyciu zostaw 0: wyższe wartości mogą przekroczyć prawny limit cyklu pracy w Twoim regionie. Dotknij, aby pokazać.</string>
+    <string name="fwplus_airtime_show">Pokaż limity czasu nadawania</string>
+    <string name="fwplus_airtime_hide">Ukryj limity czasu nadawania</string>
 </resources>

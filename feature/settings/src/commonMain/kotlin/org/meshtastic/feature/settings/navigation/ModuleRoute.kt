@@ -266,5 +266,15 @@ enum class ModuleRoute(
                     route.isApplicable(role)
             }
         }
+
+        /**
+         * The screens of FW+ modules the configured node does not offer (stock firmware, or a FW+ build too old for
+         * them), so settings search does not lead to them either. Read from that node's metadata, so remote admin of a
+         * stock node hides them too.
+         */
+        fun unavailableFwPlusRoutes(metadata: DeviceMetadata?, role: Config.DeviceConfig.Role?): Set<Route> {
+            val offered = filterExcludedFrom(metadata, role).toSet()
+            return entries.filter { it.requiresFwPlus && it !in offered }.map { it.route }.toSet()
+        }
     }
 }

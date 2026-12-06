@@ -221,8 +221,8 @@ internal fun usbMaintenanceGate(
 
 /**
  * The package a BLE bootloader upgrade would install, or `null` when none is offered: only an nRF52 node on BLE, with a
- * release selected to reinstall, whose `DeviceMetadata.bootloader_version` reports a bootloader older than the latest.
- * A node that reports no version gets no BLE offer; USB still serves it.
+ * release (or a local file) selected to reinstall, whose `DeviceMetadata.bootloader_version` reports a bootloader older
+ * than the latest. A node that reports no version gets no BLE offer; USB still serves it.
  */
 internal fun bleBootloaderUpgradeFor(
     manifest: MaintenanceUf2Manifest,

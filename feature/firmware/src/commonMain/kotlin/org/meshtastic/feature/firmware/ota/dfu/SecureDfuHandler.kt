@@ -49,6 +49,8 @@ import org.meshtastic.core.resources.firmware_update_ota_failed
 import org.meshtastic.core.resources.firmware_update_preparing_flash
 import org.meshtastic.core.resources.firmware_update_retrying_upload
 import org.meshtastic.core.resources.firmware_update_slow_bootloader_hint
+import org.meshtastic.core.resources.firmware_update_stage_bootloader
+import org.meshtastic.core.resources.firmware_update_stage_firmware
 import org.meshtastic.core.resources.firmware_update_start_timed_out
 import org.meshtastic.core.resources.firmware_update_starting_dfu
 import org.meshtastic.core.resources.firmware_update_uploading
@@ -69,6 +71,7 @@ import org.meshtastic.feature.firmware.ota.formatTransferProgress
 import org.meshtastic.feature.firmware.ota.retryWithDelay
 import org.meshtastic.feature.firmware.ota.scanForBleDevice
 import org.meshtastic.feature.firmware.wireValue
+import org.meshtastic.feature.firmware.withStage
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -484,11 +487,12 @@ internal suspend fun cleanupDfuSessionTransport(
  * Per-run hooks on [SecureDfuHandler]'s upload session.
  *
  * @property beforeUpload Runs on the connected transport before anything is written; throwing
- *   [DfuException.BootloaderMismatch] ends the run instead of retrying it.
+ *   [DfuException.BootloaderMismatch] ends the run instead of retrying it. A package it returns is written instead of
+ *   the session's own (the bootloader variant the DIS names); null keeps the session's package.
  * @property reportSuccess False when the caller has more to do after this upload and reports the outcome itself.
  */
 internal data class UploadSessionOptions(
-    val beforeUpload: (suspend (DfuUploadTransport) -> Unit)? = null,
+    val beforeUpload: (suspend (DfuUploadTransport) -> DfuZipPackage?)? = null,
     val reportSuccess: Boolean = true,
     val uploadMessage: UiText? = null,
 )
@@ -676,13 +680,16 @@ class SecureDfuHandler(
         hardware: DeviceHardware,
         target: String,
         asset: BootloaderDfuZip,
+        firmwareUri: CommonUri? = null,
         updateState: (FirmwareUpdateState) -> Unit,
     ): FirmwareArtifact? {
         var appZip: FirmwareArtifact? = null
         var bootloaderZip: FirmwareArtifact? = null
+        val variantZips = mutableListOf<FirmwareArtifact>()
         return try {
             withContext(ioDispatcher) {
-                appZip = obtainZipFile(release, hardware, null, updateState)
+                // Stage two installs what the user chose: the selected release, or the picked local file.
+                appZip = obtainZipFile(release, hardware, firmwareUri, updateState)
                 val appArtifact = appZip ?: return@withContext null
                 val appPkg = parseDfuZipEntries(firmwareFileHandler.extractPackageEntries(appArtifact))
 
@@ -706,6 +713,26 @@ class SecureDfuHandler(
                         }
                 val bootloaderPkg =
                     parseBootloaderDfuZipEntries(firmwareFileHandler.extractPackageEntries(bootloaderArtifact))
+                // The other variants (e.g. Xiao Sense) are verified too, before the device leaves its application.
+                val packages = mutableMapOf(asset to bootloaderPkg)
+                for (variant in asset.alternatives) {
+                    val zip =
+                        firmwareRetriever.retrieveBootloaderDfuZip(variant, onProgress = {})
+                            ?: run {
+                                updateState(
+                                    FirmwareUpdateState.Error(
+                                        UiText.Resource(
+                                            Res.string.firmware_update_bootloader_unverified,
+                                            variant.fileName,
+                                        ),
+                                        nothingWritten = true,
+                                    ),
+                                )
+                                return@withContext appArtifact
+                            }
+                    variantZips += zip
+                    packages[variant] = parseBootloaderDfuZipEntries(firmwareFileHandler.extractPackageEntries(zip))
+                }
 
                 val preStart =
                     enterDfuMode(target, radioController, bleScanner, bleConnectionFactory, dispatchers, updateState)
@@ -721,17 +748,35 @@ class SecureDfuHandler(
                     throw DfuException.BootloaderNotLegacy()
                 }
                 val budget = DfuAttemptBudget(LEGACY_SESSION_ATTEMPTS, LEGACY_SESSION_ATTEMPTS)
+                // Staging the bootloader overwrites the application, so once its first bytes are written stopping
+                // leaves the node with no firmware: the stop dialog warns from then on.
+                val stageOne = UiText.Resource(Res.string.firmware_update_stage_bootloader)
+                var appErased = false
+                val stageOneState: (FirmwareUpdateState) -> Unit = { state ->
+                    if (state is FirmwareUpdateState.Updating) appErased = true
+                    updateState(state.withStage(stageOne, appErased))
+                }
+                val stageTwo = UiText.Resource(Res.string.firmware_update_stage_firmware)
+                val stageTwoState: (FirmwareUpdateState) -> Unit = { state ->
+                    updateState(state.withStage(stageTwo, noFirmwareIfStopped = true))
+                }
                 runDfuUploadWithRetry(
                     protocol = DfuProtocolKind.LEGACY,
                     target = target,
                     pkg = bootloaderPkg,
                     budget = budget,
                     preStart = preStart,
-                    updateState = updateState,
+                    updateState = stageOneState,
                     session =
                     UploadSessionOptions(
                         beforeUpload = { transport ->
-                            requireBootloaderMatches(readIdentity(transport), asset)
+                            val variant = selectBootloaderVariant(readIdentity(transport), asset)
+                            if (variant != asset) {
+                                Logger.i {
+                                    "Bootloader DFU: writing ${variant.fileName} for ${variant.bleModel}"
+                                }
+                            }
+                            packages.getValue(variant)
                         },
                         reportSuccess = false,
                         uploadMessage = UiText.Resource(Res.string.firmware_update_bootloader_uploading),
@@ -739,7 +784,7 @@ class SecureDfuHandler(
                 )
                     .throwOnFailure()
 
-                updateState(
+                stageOneState(
                     FirmwareUpdateState.Processing(
                         ProgressState(UiText.Resource(Res.string.firmware_update_bootloader_installing)),
                     ),
@@ -754,12 +799,13 @@ class SecureDfuHandler(
                     pkg = appPkg,
                     budget = budget,
                     preStart = PreStartBudget(PRE_START_BUDGET),
-                    updateState = updateState,
+                    updateState = stageTwoState,
                     session =
                     UploadSessionOptions(
                         beforeUpload = { transport ->
                             after = readIdentity(transport)
                             lowSpeed = transport.isLowSpeedTransfer
+                            null
                         },
                         reportSuccess = false,
                         uploadMessage = UiText.Resource(Res.string.firmware_update_uploading_after_bootloader),
@@ -767,21 +813,22 @@ class SecureDfuHandler(
                 )
                     .throwOnFailure()
 
-                val installed = after?.version
-                Logger.i { "Bootloader DFU: after upgrade the bootloader reports ${after?.firmwareRevision}" }
-                if (installed != null && installed.toString() != asset.version) {
-                    updateState(
-                        FirmwareUpdateState.Error(
-                            UiText.Resource(
-                                Res.string.firmware_update_bootloader_not_upgraded,
-                                installed.toString(),
-                                asset.version,
-                            ),
-                        ),
-                    )
-                } else {
-                    updateState(FirmwareUpdateState.Success(wasLowSpeedTransfer = lowSpeed))
-                }
+                val identity = after
+                val installed = identity?.version
+                Logger.i { "Bootloader DFU: after upgrade the bootloader reports ${identity?.firmwareRevision}" }
+                // The firmware is back in place either way, so this ends in Success: an Error here kept the recovery
+                // record (and its "continue the update" notification) and skipped the reconnect for a node that runs.
+                val note =
+                    if (identity != null && installed != null && installed.toString() != asset.version) {
+                        UiText.Resource(
+                            Res.string.firmware_update_bootloader_not_upgraded,
+                            identity.firmwareRevision ?: installed.toString(),
+                            asset.version,
+                        )
+                    } else {
+                        null
+                    }
+                updateState(FirmwareUpdateState.Success(wasLowSpeedTransfer = lowSpeed, bootloaderNote = note))
                 appArtifact
             }
         } catch (e: CancellationException) {
@@ -792,6 +839,7 @@ class SecureDfuHandler(
             appZip
         } finally {
             bootloaderZip?.let { withContext(NonCancellable) { firmwareFileHandler.deleteFile(it) } }
+            variantZips.forEach { withContext(NonCancellable) { firmwareFileHandler.deleteFile(it) } }
         }
     }
 
@@ -1002,16 +1050,18 @@ class SecureDfuHandler(
         try {
             preStart.bounded { connectWithRetry(transport, protocol, updateState) }
             protocolEngaged = true
-            session.beforeUpload?.let { check -> preStart.bounded { check(transport) } }
+            val chosen = session.beforeUpload?.let { check -> preStart.bounded { check(transport) } }
+
+            val written = transport.writePackage(pkg, chosen)
 
             updateState(
                 FirmwareUpdateState.Processing(ProgressState(UiText.Resource(Res.string.firmware_update_starting_dfu))),
             )
             Logger.i {
-                "DFU: Sending init packet (${pkg.initPacket.size} bytes) and firmware " +
-                    "(${pkg.firmware.size} bytes) via $protocol"
+                "DFU: Sending init packet (${written.initPacket.size} bytes) and firmware " +
+                    "(${written.firmware.size} bytes) via $protocol"
             }
-            transport.transferInitPacket(pkg.initPacket).getOrThrow()
+            transport.transferInitPacket(written.initPacket).getOrThrow()
 
             val uploadMsg = session.uploadMessage ?: UiText.Resource(Res.string.firmware_update_uploading)
             val slowHint =
@@ -1022,11 +1072,11 @@ class SecureDfuHandler(
                 }
             updateState(FirmwareUpdateState.Updating(ProgressState(uploadMsg, 0f, hint = slowHint)))
 
-            val firmwareSize = pkg.firmware.size
+            val firmwareSize = written.firmware.size
             val throughputTracker = ThroughputTracker()
             transport
                 .transferFirmware(
-                    pkg.firmware,
+                    written.firmware,
                     onPhase = { phase ->
                         if (phase != DfuUploadPhase.PREPARING) preStart.markStarted()
                         updateState(dfuUploadPhaseState(phase, uploadMsg, slowHint))

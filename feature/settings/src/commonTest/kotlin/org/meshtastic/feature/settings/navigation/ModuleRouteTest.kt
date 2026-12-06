@@ -72,6 +72,15 @@ class ModuleRouteTest {
         assertEquals(fwPlusRoutes, listedOn("2.8.3.13714Xn"))
         // Manual next hops need build 13714; an older FW+ node gets the other FW+ screens.
         assertEquals(fwPlusRoutes - ModuleRoute.FW_PLUS_MANUAL_ROUTES, listedOn("2.8.3.13713Xn"))
+
+        // Settings search hides exactly the FW+ screens the node does not list.
+        val role = Config.DeviceConfig.Role.TAK
+        assertEquals(fwPlusRoutes.map { it.route }.toSet(), ModuleRoute.unavailableFwPlusRoutes(metadata(), role))
+        assertEquals(emptySet(), ModuleRoute.unavailableFwPlusRoutes(fwPlusMetadata("2.8.3.13714Xn"), role))
+        assertEquals(
+            setOf(ModuleRoute.FW_PLUS_MANUAL_ROUTES.route),
+            ModuleRoute.unavailableFwPlusRoutes(fwPlusMetadata("2.8.3.13713Xn"), role),
+        )
     }
 
     @Test

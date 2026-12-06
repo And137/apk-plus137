@@ -115,6 +115,7 @@ import org.meshtastic.core.resources.firmware_update_bootloader_installed
 import org.meshtastic.core.resources.firmware_update_bootloader_latest
 import org.meshtastic.core.resources.firmware_update_bootloader_older_than
 import org.meshtastic.core.resources.firmware_update_checking
+import org.meshtastic.core.resources.firmware_update_choose_type
 import org.meshtastic.core.resources.firmware_update_confirm_file_button
 import org.meshtastic.core.resources.firmware_update_confirm_file_message
 import org.meshtastic.core.resources.firmware_update_confirm_file_title
@@ -133,6 +134,7 @@ import org.meshtastic.core.resources.firmware_update_keep_going
 import org.meshtastic.core.resources.firmware_update_latest
 import org.meshtastic.core.resources.firmware_update_method_detail
 import org.meshtastic.core.resources.firmware_update_nightly
+import org.meshtastic.core.resources.firmware_update_ota_risk
 import org.meshtastic.core.resources.firmware_update_rak4631_bootloader_hint
 import org.meshtastic.core.resources.firmware_update_release_notes
 import org.meshtastic.core.resources.firmware_update_retry
@@ -143,6 +145,7 @@ import org.meshtastic.core.resources.firmware_update_source_local
 import org.meshtastic.core.resources.firmware_update_stable
 import org.meshtastic.core.resources.firmware_update_stop
 import org.meshtastic.core.resources.firmware_update_stop_text
+import org.meshtastic.core.resources.firmware_update_stop_text_no_firmware
 import org.meshtastic.core.resources.firmware_update_stop_title
 import org.meshtastic.core.resources.firmware_update_success
 import org.meshtastic.core.resources.firmware_update_success_wiped
@@ -162,6 +165,7 @@ import org.meshtastic.core.resources.firmware_update_wipe_confirm_warning
 import org.meshtastic.core.resources.firmware_update_wipe_label
 import org.meshtastic.core.resources.firmware_update_wipe_usb_detail
 import org.meshtastic.core.resources.fwplus_update_channel
+import org.meshtastic.core.resources.fwplus_update_experienced_warning
 import org.meshtastic.core.resources.fwplus_update_local
 import org.meshtastic.core.resources.fwplus_update_stock_warning
 import org.meshtastic.core.resources.fwplus_update_variant_bridge
@@ -224,13 +228,14 @@ fun FirmwareUpdateScreen(onNavigateUp: () -> Unit, viewModel: FirmwareUpdateView
     val nightlyUnlocked by viewModel.nightlyUnlocked.collectAsStateWithLifecycle()
     val isFwPlusNode by viewModel.isFwPlusNode.collectAsStateWithLifecycle()
     val fwPlusVariant by viewModel.fwPlusVariant.collectAsStateWithLifecycle()
+    val releaseTypeChosen by viewModel.releaseTypeChosen.collectAsStateWithLifecycle()
 
     var showExitConfirmation by remember { mutableStateOf(false) }
     var showChirpyHop by rememberSaveable { mutableStateOf(false) }
     val chirpyHopBestScore by viewModel.chirpyHopBestScore.collectAsStateWithLifecycle()
 
     val filePickerLauncher = rememberOpenFileLauncher { uri: CommonUri? ->
-        uri?.let { viewModel.prepareLocalFirmwareFile(it) }
+        if (uri == null) viewModel.clearBootloaderUpgradeFile() else viewModel.prepareLocalFirmwareFile(uri)
     }
 
     val saveFileLauncher = rememberSaveFileLauncher { uri -> viewModel.saveDfuFile(uri) }
@@ -248,6 +253,7 @@ fun FirmwareUpdateScreen(onNavigateUp: () -> Unit, viewModel: FirmwareUpdateView
                 onStartUpdate = viewModel::startUpdate,
                 onPickFile = {
                     if (state is FirmwareUpdateState.Ready) {
+                        viewModel.clearBootloaderUpgradeFile()
                         filePickerLauncher("*/*")
                     }
                 },
@@ -256,7 +262,10 @@ fun FirmwareUpdateScreen(onNavigateUp: () -> Unit, viewModel: FirmwareUpdateView
                 },
                 onPickVolume = volumePickerLauncher,
                 onBootloaderUpgrade = viewModel::startBootloaderUpgrade,
-                onBleBootloaderUpgrade = viewModel::startBleBootloaderUpgrade,
+                // With a local file selected, the upgrade waits for the file its second stage installs.
+                onBleBootloaderUpgrade = {
+                    if (viewModel.startBleBootloaderUpgrade()) filePickerLauncher("*/*")
+                },
                 onConfirmBootloaderUpgrade = viewModel::confirmBootloaderUpgrade,
                 onSkipBootloaderUpgrade = viewModel::skipBootloaderUpgrade,
                 onConfirmLocalFile = viewModel::confirmLocalFirmwareFile,
@@ -283,7 +292,14 @@ fun FirmwareUpdateScreen(onNavigateUp: () -> Unit, viewModel: FirmwareUpdateView
         MeshtasticDialog(
             onDismiss = { showExitConfirmation = false },
             title = stringResource(Res.string.firmware_update_stop_title),
-            message = stringResource(Res.string.firmware_update_stop_text),
+            message =
+            stringResource(
+                if (state.progressStateOrNull?.noFirmwareIfStopped == true) {
+                    Res.string.firmware_update_stop_text_no_firmware
+                } else {
+                    Res.string.firmware_update_stop_text
+                },
+            ),
             confirmText = stringResource(Res.string.firmware_update_stop),
             onConfirm = {
                 showExitConfirmation = false
@@ -320,7 +336,7 @@ fun FirmwareUpdateScreen(onNavigateUp: () -> Unit, viewModel: FirmwareUpdateView
         modifier = modifier,
         onNavigateUp = onNavigateUp,
         state = state,
-        selectedReleaseType = selectedReleaseType,
+        chosenReleaseType = selectedReleaseType.takeIf { releaseTypeChosen },
         showNightly = nightlyUnlocked,
         isFwPlusNode = isFwPlusNode,
         fwPlusVariant = fwPlusVariant,
@@ -381,7 +397,8 @@ private fun LocalFirmwareFileConfirmationDialog(
 private fun FirmwareUpdateScaffold(
     onNavigateUp: () -> Unit,
     state: FirmwareUpdateState,
-    selectedReleaseType: FirmwareReleaseType,
+    /** Null until the user picks a release type: nothing is preselected and the screen asks for one. */
+    chosenReleaseType: FirmwareReleaseType?,
     showNightly: Boolean,
     actions: FirmwareUpdateActions,
     deviceHardware: DeviceHardware?,
@@ -415,27 +432,33 @@ private fun FirmwareUpdateScaffold(
                 .animateContentSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (deviceHardware != null) {
-                Spacer(Modifier.height(16.dp))
-                // Recovery flashes the stored channel's current release, so the channel picker would mislead.
-                val showReleaseSelector =
+            // Only the states shown before a pick (errors, recovery) read this fallback; an update needs a pick first.
+            val selectedReleaseType = chosenReleaseType ?: FirmwareReleaseType.STABLE
+            // Recovery flashes the stored channel's current release, so the channel picker would mislead.
+            val showReleaseSelector =
+                deviceHardware != null &&
                     (
                         state is FirmwareUpdateState.Ready ||
                             state is FirmwareUpdateState.Idle ||
                             state is FirmwareUpdateState.Checking
                         ) &&
-                        (state as? FirmwareUpdateState.Ready)?.isRecovery != true
+                    (state as? FirmwareUpdateState.Ready)?.isRecovery != true
+            if (deviceHardware != null) {
+                Spacer(Modifier.height(16.dp))
                 AnimatedVisibility(visible = showReleaseSelector) {
                     Column {
-                        ReleaseTypeSelector(selectedReleaseType, showNightly, actions.onReleaseTypeSelect)
-                        StockOnFwPlusWarning(isFwPlusNode, selectedReleaseType)
-                        fwPlusVariant?.let { FwPlusVariantSelector(it, onFwPlusVariantSelect) }
+                        ReleaseTypeSelector(chosenReleaseType, showNightly, actions.onReleaseTypeSelect)
+                        ReleaseTypeNotice(isFwPlusNode, chosenReleaseType)
+                        OtaRiskNotice()
+                        if (chosenReleaseType != null) {
+                            fwPlusVariant?.let { FwPlusVariantSelector(it, onFwPlusVariantSelect) }
+                        }
                         Spacer(Modifier.height(16.dp))
                     }
                 }
                 DeviceInfoCard(
                     deviceHardware = deviceHardware,
-                    release = selectedRelease,
+                    release = selectedRelease.takeIf { chosenReleaseType != null },
                     currentFirmwareVersion = currentVersion,
                     selectedReleaseType = selectedReleaseType,
                     bootloader = (state as? FirmwareUpdateState.Ready)?.bootloader,
@@ -443,8 +466,11 @@ private fun FirmwareUpdateScaffold(
                 Spacer(Modifier.height(16.dp))
             }
 
-            Box(contentAlignment = Alignment.TopCenter) {
-                FirmwareUpdateContent(state = state, selectedReleaseType = selectedReleaseType, actions = actions)
+            // apk-plus137: until a release type is picked the selector's prompt stands in for the update content.
+            if (chosenReleaseType != null || !showReleaseSelector) {
+                Box(contentAlignment = Alignment.TopCenter) {
+                    FirmwareUpdateContent(state = state, selectedReleaseType = selectedReleaseType, actions = actions)
+                }
             }
             bootloaderFault
                 ?.takeUnless {
@@ -530,6 +556,7 @@ private fun FirmwareUpdateContent(
                     onDone = actions.onDone,
                     wasLowSpeedTransfer = state.wasLowSpeedTransfer,
                     deviceWasWiped = state.deviceWasWiped,
+                    bootloaderNote = state.bootloaderNote,
                 )
 
             is FirmwareUpdateState.ReviewingBootloader ->
@@ -1218,6 +1245,44 @@ private fun BootloaderWarningCard(deviceHardware: DeviceHardware, onDismissForDe
     }
 }
 
+/**
+ * apk-plus137: below the release type buttons. Nothing picked yet: ask for a firmware type. FW+ picked: it is meant for
+ * experienced network administrators. A stock release on a FW+ node: it replaces FW+.
+ */
+@Composable
+private fun ReleaseTypeNotice(isFwPlusNode: Boolean, selectedReleaseType: FirmwareReleaseType?) {
+    when (selectedReleaseType) {
+        null ->
+            Text(
+                text = stringResource(Res.string.firmware_update_choose_type),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+            )
+
+        FirmwareReleaseType.FWPLUS ->
+            Text(
+                text = stringResource(Res.string.fwplus_update_experienced_warning),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+
+        else -> StockOnFwPlusWarning(isFwPlusNode, selectedReleaseType)
+    }
+}
+
+/** Every OTA update can leave the node without working firmware: say so before the user starts one. */
+@Composable
+private fun OtaRiskNotice() {
+    Text(
+        text = stringResource(Res.string.firmware_update_ota_risk),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
 /** On a FW+ node, a stock release replaces FW+: say so before the user starts the update. */
 @Composable
 private fun StockOnFwPlusWarning(isFwPlusNode: Boolean, selectedReleaseType: FirmwareReleaseType) {
@@ -1235,7 +1300,7 @@ private fun StockOnFwPlusWarning(isFwPlusNode: Boolean, selectedReleaseType: Fir
     }
 }
 
-/** FW+ boards released twice: standard build or the one with the Bluetooth -> UDP bridge for a RecoveryGateway. */
+/** FW+ boards released twice: standard build or the one with the Bluetooth -> UDP bridge for a Mesh Gateway 137. */
 @Composable
 private fun FwPlusVariantSelector(choice: FwPlusVariantChoice, onSelect: (Boolean) -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
@@ -1277,19 +1342,19 @@ private fun FwPlusVariantSelector(choice: FwPlusVariantChoice, onSelect: (Boolea
 
 @Composable
 private fun ReleaseTypeSelector(
-    selectedReleaseType: FirmwareReleaseType,
+    selectedReleaseType: FirmwareReleaseType?,
     showNightly: Boolean,
     onReleaseTypeSelect: (FirmwareReleaseType) -> Unit,
 ) {
     val types = buildList {
-        // apk-plus137: FW+ releases first; for a FW+ node they are the default.
-        add(FirmwareReleaseType.FWPLUS to Res.string.fwplus_update_channel)
         add(FirmwareReleaseType.STABLE to Res.string.firmware_update_stable)
         add(FirmwareReleaseType.ALPHA to Res.string.firmware_update_alpha)
         // Hidden behind the hidden-features unlock, mirroring the web flasher's konami-gated nightly.
         if (showNightly) add(FirmwareReleaseType.NIGHTLY to Res.string.firmware_update_nightly)
         // apk-plus137: a short label so FW+, Stable, Alpha and Local fit on one line on a phone.
         add(FirmwareReleaseType.LOCAL to Res.string.fwplus_update_local)
+        // apk-plus137: FW+ last, with a warning once picked; nothing is preselected.
+        add(FirmwareReleaseType.FWPLUS to Res.string.fwplus_update_channel)
     }
     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
         types.forEachIndexed { index, (type, label) ->
@@ -1332,6 +1397,16 @@ private fun ProgressContent(
         }
 
         Spacer(Modifier.height(24.dp))
+
+        progressState.stage?.let { stage ->
+            Text(
+                stage.asString(),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(4.dp))
+        }
 
         Text(
             progressState.message.asString(),
@@ -1520,7 +1595,12 @@ internal fun ErrorState(error: UiText, onRetry: () -> Unit) {
 }
 
 @Composable
-internal fun SuccessState(wasLowSpeedTransfer: Boolean = false, deviceWasWiped: Boolean = false, onDone: () -> Unit) {
+internal fun SuccessState(
+    wasLowSpeedTransfer: Boolean = false,
+    deviceWasWiped: Boolean = false,
+    bootloaderNote: UiText? = null,
+    onDone: () -> Unit,
+) {
     val haptic = LocalHapticFeedback.current
     val openUrl = rememberOpenUrl()
     LaunchedEffect(Unit) { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
@@ -1545,6 +1625,15 @@ internal fun SuccessState(wasLowSpeedTransfer: Boolean = false, deviceWasWiped: 
                 text = stringResource(Res.string.firmware_update_success_wiped),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+        bootloaderNote?.let {
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = it.asString(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.tertiary,
                 textAlign = TextAlign.Center,
             )
         }

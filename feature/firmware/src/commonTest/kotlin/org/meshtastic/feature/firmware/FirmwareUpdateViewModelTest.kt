@@ -1008,8 +1008,8 @@ class FirmwareUpdateViewModelTest {
         assertFalse(after.maintenance.showBootloaderUpgrade)
     }
 
-    @Test
-    fun `the BLE bootloader upgrade action hands the offered package to the manager`() = runTest {
+    /** A RAK4631 on BLE with bootloader 0.9.2, which is offered a BLE bootloader upgrade. */
+    private fun givenBleBootloaderUpgradeOffer() {
         val hardware =
             DeviceHardware(
                 hwModel = 1,
@@ -1040,8 +1040,13 @@ class FirmwareUpdateViewModelTest {
             TestDataFactory.createTestNode(num = 123, userId = "!1234abcd")
                 .copy(metadata = DeviceMetadata.Builder().bootloader_version(0x000902).build()),
         )
+    }
+
+    @Test
+    fun `the BLE bootloader upgrade action hands the offered package to the manager`() = runTest {
+        givenBleBootloaderUpgradeOffer()
         var requested: BootloaderDfuZip? = null
-        everySuspend { firmwareUpdateManager.upgradeBootloaderOverBle(any(), any(), any(), any(), any()) }
+        everySuspend { firmwareUpdateManager.upgradeBootloaderOverBle(any(), any(), any(), any(), any(), any()) }
             .calls {
                 requested = it.args[3] as BootloaderDfuZip
                 null
@@ -1055,6 +1060,27 @@ class FirmwareUpdateViewModelTest {
 
         assertEquals(offered, requested, "state after start: ${viewModel.state.value}")
         assertEquals("wiscore_rak4631_board_bootloader-2.6.0_s140_6.1.1.zip", requested?.fileName)
+    }
+
+    @Test
+    fun `with a local file selected the BLE bootloader upgrade waits for the file`() = runTest {
+        givenBleBootloaderUpgradeOffer()
+        var started = false
+        everySuspend { firmwareUpdateManager.upgradeBootloaderOverBle(any(), any(), any(), any(), any(), any()) }
+            .calls {
+                started = true
+                null
+            }
+        viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.setReleaseType(FirmwareReleaseType.LOCAL)
+        advanceUntilIdle()
+        assertNotNull((viewModel.state.value as FirmwareUpdateState.Ready).bleBootloaderUpgrade)
+
+        assertTrue(viewModel.startBleBootloaderUpgrade(), "the caller must open the file picker")
+        advanceUntilIdle()
+
+        assertFalse(started, "nothing is written before a file is picked")
     }
 
     @Test

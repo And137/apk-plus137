@@ -49,9 +49,15 @@ class SettingsSearchViewModel(private val fieldFocus: SettingsFieldFocus) : View
      */
     private val includeAppLocal = MutableStateFlow(true)
 
+    /** Screens the configured node does not offer (FW+ modules on a stock node); their entries are left out. */
+    private val hiddenRoutes = MutableStateFlow<Set<Route>>(emptySet())
+
     val results: StateFlow<List<ResolvedSettingsEntry>> =
-        combine(resolved, _query, includeAppLocal) { entries, query, includeLocal ->
-            SettingsSearchMatcher.rank(entries.filter { includeLocal || !it.isAppLocal }, query)
+        combine(resolved, _query, includeAppLocal, hiddenRoutes) { entries, query, includeLocal, hidden ->
+            SettingsSearchMatcher.rank(
+                entries.filter { (includeLocal || !it.isAppLocal) && it.route !in hidden },
+                query,
+            )
         }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
 
@@ -85,6 +91,10 @@ class SettingsSearchViewModel(private val fieldFocus: SettingsFieldFocus) : View
 
     fun setIncludeAppLocal(include: Boolean) {
         includeAppLocal.value = include
+    }
+
+    fun setHiddenRoutes(routes: Set<Route>) {
+        hiddenRoutes.value = routes
     }
 
     private companion object {

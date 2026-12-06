@@ -31,12 +31,17 @@ import kotlin.math.roundToInt
  * @property progress A value between 0.0 and 1.0 representing completion percentage.
  * @property details Optional high-frequency detail text (e.g., "45% (12.60 kB/s, ETA: 5s)").
  * @property hint Optional persistent advisory shown alongside the progress (e.g. a slow-bootloader tip).
+ * @property stage Optional step of a multi-step update (e.g. "Step 2/2"), shown above [message].
+ * @property noFirmwareIfStopped True while the node has no application to return to, so stopping now leaves it in its
+ *   bootloader until firmware is uploaded again; the stop dialog says so.
  */
 data class ProgressState(
     val message: UiText = UiText.DynamicString(""),
     val progress: Float = 0f,
     val details: UiText? = null,
     val hint: UiText? = null,
+    val stage: UiText? = null,
+    val noFirmwareIfStopped: Boolean = false,
 )
 
 /** State machine for the firmware update flow, observed by [FirmwareUpdateScreen]. */
@@ -108,11 +113,14 @@ sealed interface FirmwareUpdateState {
      *   Success screen can offer a one-time OTAFIX upgrade tip for faster future updates.
      * @property verified False when a transfer handler reports the flash done, which is followed by [Verifying]; true
      *   once the device has reconnected and the update is final.
+     * @property bootloaderNote Set when a bootloader upgrade reinstalled the firmware but the bootloader reports
+     *   another version than the package's: the node runs, so this is a note on the success, not a failure.
      */
     data class Success(
         val wasLowSpeedTransfer: Boolean = false,
         val deviceWasWiped: Boolean = false,
         val verified: Boolean = false,
+        val bootloaderNote: UiText? = null,
     ) : FirmwareUpdateState
 
     /**
@@ -171,6 +179,28 @@ internal fun FirmwareUpdateState.toUpdateProgress(): FirmwareUpdateProgress? = w
     is FirmwareUpdateState.ReviewingBootloader,
     -> null
 }
+
+/** This state with [stage] shown on its progress; states without progress pass through unchanged. */
+internal fun FirmwareUpdateState.withStage(stage: UiText, noFirmwareIfStopped: Boolean): FirmwareUpdateState =
+    when (this) {
+        is FirmwareUpdateState.Processing ->
+            copy(progressState = progressState.copy(stage = stage, noFirmwareIfStopped = noFirmwareIfStopped))
+
+        is FirmwareUpdateState.Updating ->
+            copy(progressState = progressState.copy(stage = stage, noFirmwareIfStopped = noFirmwareIfStopped))
+
+        else -> this
+    }
+
+/** The progress this state shows, or null when it shows none. */
+internal val FirmwareUpdateState.progressStateOrNull: ProgressState?
+    get() =
+        when (this) {
+            is FirmwareUpdateState.Downloading -> progressState
+            is FirmwareUpdateState.Processing -> progressState
+            is FirmwareUpdateState.Updating -> progressState
+            else -> null
+        }
 
 private const val PERCENT = 100
 

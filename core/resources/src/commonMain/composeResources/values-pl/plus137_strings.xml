@@ -957,7 +957,7 @@
     <string name="firmware_event_ended_button">Zaktualizuj firmware</string>
     <string name="firmware_gate_message">Firmware tego radia (%1$s) jest starszy niż minimalny obsługiwany przez aplikację (%2$s). Zaktualizuj firmware, aby dalej korzystać z aplikacji. Najnowsza stabilna wersja firmware: %3$s</string>
     <string name="firmware_gate_update">Zaktualizuj firmware</string>
-    <string name="firmware_maintenance_ble_upgrade_text">Aktualizuje bootloader na %1$s przez Bluetooth, a potem ponownie instaluje firmware. Trwa około dziesięciu minut. Najpierw odłącz USB: z podłączonym kablem nowy bootloader czeka na USB.</string>
+    <string name="firmware_maintenance_ble_upgrade_text">Aktualizuje bootloader na %1$s przez Bluetooth, a potem instaluje wybrane firmware: wybrane wydanie albo, przy wybranej opcji Plik, lokalny plik wskazany w następnym kroku. Trwa około dziesięciu minut. Najpierw odłącz USB: z podłączonym kablem nowy bootloader czeka na USB.</string>
     <string name="firmware_maintenance_bootloader_available">Najnowszy: %1$s</string>
     <string name="firmware_maintenance_bootloader_installed">Zainstalowany: %1$s</string>
     <string name="firmware_maintenance_bootloader_last_fault">Bootloader zgłosił błąd: %1$s</string>

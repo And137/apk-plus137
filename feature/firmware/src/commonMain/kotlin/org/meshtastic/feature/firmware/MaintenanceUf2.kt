@@ -21,6 +21,7 @@ package org.meshtastic.feature.firmware
 import org.meshtastic.core.model.DeviceHardware
 import org.meshtastic.core.model.EraseImageEntry
 import org.meshtastic.core.model.MaintenanceUf2Manifest
+import org.meshtastic.core.model.OtafixBleDfuEntry
 import org.meshtastic.core.model.SoftDeviceVariant
 import org.meshtastic.core.network.HttpClientDefaults
 
@@ -134,20 +135,82 @@ data class BootloaderDfuZip(
     val version: String,
     val softDevice: SoftDeviceVariant,
     val bleModel: String,
+    /**
+     * Other packages for the same board, told apart only by the bootloader's DIS model (Seeed Xiao nRF52840 runs the
+     * plain or the Sense bootloader): all are downloaded and checked first, and the one whose [bleModel] the bootloader
+     * reports is written.
+     */
+    val alternatives: List<BootloaderDfuZip> = emptyList(),
 ) {
     init {
         require(SAFE_DFU_ZIP_FILE_NAME.matches(fileName)) { "Unsafe bootloader package filename: $fileName" }
     }
+
+    /** This package and its [alternatives]. */
+    val variants: List<BootloaderDfuZip>
+        get() = listOf(this) + alternatives
 }
 
 private val SAFE_DFU_ZIP_FILE_NAME = Regex("""[A-Za-z0-9._-]+\.zip""")
+
+/**
+ * FW+ BLE bootloader rows the upstream manifest lacks, pinned per bootloader release because each release's package has
+ * its own digest. The fetched manifest replaces the bundled one wholesale, so these live in code; a row the manifest
+ * carries itself always wins. Seeed Xiao nRF52840: the plain BLE bootloader, with the Sense one as an alternative in
+ * [FW_PLUS_BLE_DFU_ALTERNATIVES] (many Xiao boards run the Sense bootloader; the DIS model picks the package).
+ */
+private val FW_PLUS_BLE_DFU_ROWS: Map<String, Map<String, OtafixBleDfuEntry>> =
+    mapOf(
+        "2.6.2" to
+            mapOf(
+                "seeed_xiao_nrf52840_kit" to
+                    OtafixBleDfuEntry(
+                        otafixBoardSlug = "xiao_nrf52840_ble",
+                        softDevice = "7.3.0",
+                        bleModel = "XIAO nRF52840",
+                        sha256 = "299bd1af94ac86be8828182e29771943db0a43b265a6bd96386130a2b4e77a30",
+                    ),
+            ),
+    )
+
+/** Further packages per release and board, written instead when the bootloader's DIS model names them. */
+private val FW_PLUS_BLE_DFU_ALTERNATIVES: Map<String, Map<String, List<OtafixBleDfuEntry>>> =
+    mapOf(
+        "2.6.2" to
+            mapOf(
+                "seeed_xiao_nrf52840_kit" to
+                    listOf(
+                        OtafixBleDfuEntry(
+                            otafixBoardSlug = "xiao_nrf52840_ble_sense",
+                            softDevice = "7.3.0",
+                            bleModel = "XIAO nRF52840 Sense",
+                            sha256 = "05b672dc986ffba3f165877101c328271a1d2494a5a5493c65b8e39bf7f6ba71",
+                        ),
+                    ),
+            ),
+    )
+
+/** FW+ boards built on another board's PlatformIO board and bootloader: RAK Killer v2 is a SuperMini (Pro-micro). */
+private val FW_PLUS_BOOTLOADER_TARGET_ALIASES = mapOf("rak_killer_v2" to "nrf52_promicro_diy_tcxo")
+
+private fun bootloaderTargetOf(platformioTarget: String): String =
+    FW_PLUS_BOOTLOADER_TARGET_ALIASES[platformioTarget.lowercase()] ?: platformioTarget
+
+/** A FW+ row for [platformioTarget]: the aliased board's manifest row, else a pinned row for [releaseTag]. */
+private fun MaintenanceUf2Manifest.fwPlusBleDfuRowFor(platformioTarget: String): OtafixBleDfuEntry? {
+    val target = bootloaderTargetOf(platformioTarget)
+    return otafixBleDfuByTarget.entries.firstOrNull { it.key.equals(target, ignoreCase = true) }?.value
+        ?: FW_PLUS_BLE_DFU_ROWS[otafixReleaseTag]
+            ?.entries
+            ?.firstOrNull { it.key.equals(target, ignoreCase = true) }
+            ?.value
+}
 
 /**
  * The SoftDevice+bootloader package [platformioTarget] takes over BLE, or `null` when [manifest] maps none, names an
  * unsafe file or an unknown SoftDevice, or disagrees with [mappedSoftDevice] (the bootloader-quirks hint). `null`
  * refuses the upgrade; there is no default row.
  */
-@Suppress("ReturnCount")
 internal fun bootloaderDfuZipFor(
     manifest: MaintenanceUf2Manifest,
     platformioTarget: String,
@@ -155,17 +218,34 @@ internal fun bootloaderDfuZipFor(
 ): BootloaderDfuZip? {
     val row =
         manifest.otafixBleDfuByTarget.entries.firstOrNull { it.key.equals(platformioTarget, ignoreCase = true) }?.value
-            ?: return null
+            ?: manifest.fwPlusBleDfuRowFor(platformioTarget)
+    val target = bootloaderTargetOf(platformioTarget)
+    val alternatives =
+        FW_PLUS_BLE_DFU_ALTERNATIVES[manifest.otafixReleaseTag]
+            ?.entries
+            ?.firstOrNull { it.key.equals(target, ignoreCase = true) }
+            ?.value
+            .orEmpty()
+            .mapNotNull { manifest.bootloaderDfuZipOf(it, mappedSoftDevice) }
+    return row?.let { manifest.bootloaderDfuZipOf(it, mappedSoftDevice) }?.copy(alternatives = alternatives)
+}
+
+/** [row]'s package, or null for an unsafe file, an unknown SoftDevice or one that disagrees with [mappedSoftDevice]. */
+@Suppress("ReturnCount")
+private fun MaintenanceUf2Manifest.bootloaderDfuZipOf(
+    row: OtafixBleDfuEntry,
+    mappedSoftDevice: SoftDeviceVariant?,
+): BootloaderDfuZip? {
     val softDevice = SoftDeviceVariant.fromWire(row.softDevice) ?: return null
     if (mappedSoftDevice != null && mappedSoftDevice != softDevice) return null
-    if (manifest.otafixReleaseTag.isBlank() || row.bleModel.isBlank()) return null
-    val name = "${row.otafixBoardSlug}_bootloader-${manifest.otafixReleaseTag}_s140_${row.softDevice}.zip"
+    if (otafixReleaseTag.isBlank() || row.bleModel.isBlank()) return null
+    val name = "${row.otafixBoardSlug}_bootloader-${otafixReleaseTag}_s140_${row.softDevice}.zip"
     if (!SAFE_DFU_ZIP_FILE_NAME.matches(name)) return null
     return BootloaderDfuZip(
-        url = "${manifest.otafixBase}/$name",
+        url = "$otafixBase/$name",
         fileName = name,
         sha256 = row.sha256,
-        version = manifest.otafixReleaseTag,
+        version = otafixReleaseTag,
         softDevice = softDevice,
         bleModel = row.bleModel,
     )
@@ -207,7 +287,7 @@ internal fun eraseUf2For(manifest: MaintenanceUf2Manifest, hardware: DeviceHardw
  * [MaintenanceUf2Manifest.otafixSupportedTargets]'s own doc in the source data.
  */
 internal fun otafixSupportsTarget(manifest: MaintenanceUf2Manifest, platformioTarget: String): Boolean =
-    platformioTarget in manifest.otafixSupportedTargets
+    bootloaderTargetOf(platformioTarget) in manifest.otafixSupportedTargets
 
 /**
  * The OTAFIX image matching the [boardId] a device reported in its `INFO_UF2.TXT`, or `null` when unrecognized.

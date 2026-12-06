@@ -61,13 +61,14 @@ interface FirmwareUpdateManager {
 
     /**
      * Upgrade an nRF52 node's SoftDevice and bootloader over BLE with [bootloader], then reinstall [release], which the
-     * upgrade erases.
+     * upgrade erases; with [firmwareUri] that local file is reinstalled instead of [release].
      */
     suspend fun upgradeBootloaderOverBle(
         release: FirmwareRelease,
         hardware: DeviceHardware,
         address: String,
         bootloader: BootloaderDfuZip,
+        firmwareUri: CommonUri? = null,
         updateState: (FirmwareUpdateState) -> Unit,
     ): FirmwareArtifact?
 }
