@@ -213,4 +213,26 @@ class BleBootloaderUpgradeGateTest {
         assertEquals("ProMicro NRF52840", zip.bleModel)
         assertTrue(otafixSupportsTarget(withPromicro, "rak_killer_v2"))
     }
+
+    @Test
+    fun bleUdpBridgeBuildsTakeTheBootloaderOfTheirBoard() {
+        val promicro = OtafixBleDfuEntry("promicro_nrf52840", "6.1.1", "ProMicro NRF52840", "b".repeat(64))
+        val rak = OtafixBleDfuEntry("wiscore_rak4631_board", "6.1.1", "WisBlock RAK4631", "c".repeat(64))
+        val upstream =
+            manifest.copy(
+                otafixReleaseTag = "2.6.2",
+                otafixBleDfuByTarget = mapOf("nrf52_promicro_diy_tcxo" to promicro, "rak4631" to rak),
+                otafixSupportedTargets = listOf("nrf52_promicro_diy_tcxo", "rak4631"),
+            )
+
+        assertEquals(rak.sha256, bootloaderDfuZipFor(upstream, "rak4631_bleudp", null)?.sha256)
+        assertEquals(promicro.sha256, bootloaderDfuZipFor(upstream, "nrf52_promicro_diy_tcxo_bleudp", null)?.sha256)
+        assertEquals(promicro.sha256, bootloaderDfuZipFor(upstream, "rak_killer_v2_bleudp", null)?.sha256)
+        assertTrue(otafixSupportsTarget(upstream, "rak4631_bleudp"))
+        assertTrue(otafixSupportsTarget(upstream, "rak_killer_v2_bleudp"))
+
+        val xiao = assertNotNull(bootloaderDfuZipFor(upstream, "seeed_xiao_nrf52840_kit_bleudp", null))
+        assertEquals("xiao_nrf52840_ble_bootloader-2.6.2_s140_7.3.0.zip", xiao.fileName)
+        assertEquals("xiao_nrf52840_ble_sense_bootloader-2.6.2_s140_7.3.0.zip", xiao.alternatives.single().fileName)
+    }
 }

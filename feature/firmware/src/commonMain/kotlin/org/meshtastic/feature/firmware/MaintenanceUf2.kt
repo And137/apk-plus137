@@ -23,6 +23,7 @@ import org.meshtastic.core.model.EraseImageEntry
 import org.meshtastic.core.model.MaintenanceUf2Manifest
 import org.meshtastic.core.model.OtafixBleDfuEntry
 import org.meshtastic.core.model.SoftDeviceVariant
+import org.meshtastic.core.model.fwPlusBaseEnv
 import org.meshtastic.core.network.HttpClientDefaults
 
 /**
@@ -193,8 +194,11 @@ private val FW_PLUS_BLE_DFU_ALTERNATIVES: Map<String, Map<String, List<OtafixBle
 /** FW+ boards built on another board's PlatformIO board and bootloader: RAK Killer v2 is a SuperMini (Pro-micro). */
 private val FW_PLUS_BOOTLOADER_TARGET_ALIASES = mapOf("rak_killer_v2" to "nrf52_promicro_diy_tcxo")
 
-private fun bootloaderTargetOf(platformioTarget: String): String =
-    FW_PLUS_BOOTLOADER_TARGET_ALIASES[platformioTarget.lowercase()] ?: platformioTarget
+/** The board whose bootloader [platformioTarget] takes: a "_bleudp" build is its board, and aliases resolve. */
+private fun bootloaderTargetOf(platformioTarget: String): String {
+    val board = fwPlusBaseEnv(platformioTarget) ?: platformioTarget
+    return FW_PLUS_BOOTLOADER_TARGET_ALIASES[board.lowercase()] ?: board
+}
 
 /** A FW+ row for [platformioTarget]: the aliased board's manifest row, else a pinned row for [releaseTag]. */
 private fun MaintenanceUf2Manifest.fwPlusBleDfuRowFor(platformioTarget: String): OtafixBleDfuEntry? {
