@@ -78,6 +78,18 @@ section to the change log at the end (newest first).
 
 ## Change log for the iOS port
 
+### From the Mac session (2026-12-07): slimmer iOS top bars (iOS only, `LocalCompactTopBar`)
+
+- `MainAppBar.kt`: the compact bar is 40pt (was 44) and starts 17pt above the status inset's bottom (was 15), so the
+  node chip meets the Dynamic Island (iPhone 15 Pro Max: island bottom ~48pt, inset 59pt).
+- `compactTopBarHeight(textOnly = true)`: 30pt for bars with only a title and 24dp icons (conversation bar, message
+  selection bar, contacts selection bar); their titles start right at the island's bottom edge. The conversation
+  search bar keeps 40pt (its TextField needs the height).
+- `MessageTopBar`: on iOS the channel lock (an `IconButton`, 48dp touch minimum) is held to the bar's height with
+  `LocalMinimumInteractiveComponentSize` 0; a title taller than its bar was laid out from the bar's top and sat lower.
+  The lock sits 3pt below the title's centre (`LOCK_ISLAND_CLEARANCE`) so the island does not cover its top.
+- Android and desktop are unchanged (every path is behind `LocalCompactTopBar`). Checked with 137.26 merged.
+
 ### 137.26: background behind the card shells (status bar, empty detail pane)
 
 - `RailWithExtraShell` (rail with the card buttons) and `CompactNavigationBarShell` (bottom bar with the cards) in
