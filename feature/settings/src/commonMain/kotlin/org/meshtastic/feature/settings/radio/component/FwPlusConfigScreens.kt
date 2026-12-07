@@ -58,6 +58,7 @@ import org.meshtastic.core.resources.fwplus_airtime_experimental
 import org.meshtastic.core.resources.fwplus_airtime_hide
 import org.meshtastic.core.resources.fwplus_airtime_intro
 import org.meshtastic.core.resources.fwplus_airtime_limits
+import org.meshtastic.core.resources.fwplus_airtime_no_duty_cycle
 import org.meshtastic.core.resources.fwplus_airtime_show
 import org.meshtastic.core.resources.fwplus_auto_chanutil_limiter
 import org.meshtastic.core.resources.fwplus_auto_chanutil_limiter_summary
@@ -172,6 +173,7 @@ import org.meshtastic.fwplus.proto.NodeModAdminConfig
 import org.meshtastic.fwplus.proto.NodeModConfig
 import org.meshtastic.proto.Config
 import org.meshtastic.proto.DeviceMetadata
+import kotlin.math.ceil
 
 // FW+ fields have no schema labels, so these screens carry no search field anchors; search finds the screens by title.
 private val noSearchFields = emptyList<String>()
@@ -517,9 +519,26 @@ private fun FwPlusAirtimeCard(formState: ConfigState<NodeModAdminConfig>, enable
     }
 }
 
+// Stock gates the extra allowances add to (firmware airtime.h); beyond these the allowance changes nothing.
+private const val FULL_AIRTIME_PERCENT = 100
+private const val STOCK_CHUTIL_LIMIT_PERCENT = 40
+private const val STOCK_POLITE_SHARE_PERCENT = 50
+
+/**
+ * The largest TX allowance that still changes anything: the region's duty cycle plus the allowance reaches 100% of the
+ * hour there. Null when the region has no duty cycle (100%), where the node skips the TX and polite gates, and 100 when
+ * the node did not report its region limit.
+ */
+internal fun maxUsefulTxUtilAllowance(regionDutyCycle: Float): Int? = when {
+    regionDutyCycle <= 0f -> FULL_AIRTIME_PERCENT
+    regionDutyCycle >= FULL_AIRTIME_PERCENT -> null
+    else -> ceil(FULL_AIRTIME_PERCENT - regionDutyCycle).toInt()
+}
+
 @Composable
 private fun FwPlusAirtimeFields(formState: ConfigState<NodeModAdminConfig>, enabled: Boolean) {
     val value = formState.value
+    val maxTxUtil = maxUsefulTxUtilAllowance(value.current_tx_util_limit)
     Column {
         HorizontalDivider()
         FwPlusDescription(stringResource(Res.string.fwplus_airtime_intro))
@@ -527,10 +546,35 @@ private fun FwPlusAirtimeFields(formState: ConfigState<NodeModAdminConfig>, enab
             val limit = NumberFormatter.format(value.current_tx_util_limit, 1)
             FwPlusDescription(stringResource(Res.string.fwplus_current_limits, limit))
         }
+        if (maxTxUtil == null) {
+            FwPlusDescription(stringResource(Res.string.fwplus_airtime_no_duty_cycle))
+        } else {
+            FwPlusTxUtilFields(formState, enabled, maxTxUtil)
+        }
+        HorizontalDivider()
+        val maxChUtil = FULL_AIRTIME_PERCENT - STOCK_CHUTIL_LIMIT_PERCENT
+        FwPlusRangeSlider(
+            Res.string.fwplus_chutil_limit,
+            value.additional_chutil.coerceAtMost(maxChUtil),
+            0..maxChUtil,
+            1,
+            Res.string.fwplus_value_percent,
+            enabled,
+        ) {
+            formState.value = value.copy(additional_chutil = it)
+        }
+        FwPlusDescription(stringResource(Res.string.fwplus_chutil_limit_summary))
+    }
+}
+
+@Composable
+private fun FwPlusTxUtilFields(formState: ConfigState<NodeModAdminConfig>, enabled: Boolean, maxTxUtil: Int) {
+    val value = formState.value
+    Column {
         FwPlusRangeSlider(
             Res.string.fwplus_tx_util_limit,
-            value.additional_txutil.toInt(),
-            0..100,
+            value.additional_txutil.toInt().coerceAtMost(maxTxUtil),
+            0..maxTxUtil,
             1,
             Res.string.fwplus_value_percent,
             enabled,
@@ -539,22 +583,11 @@ private fun FwPlusAirtimeFields(formState: ConfigState<NodeModAdminConfig>, enab
         }
         FwPlusDescription(stringResource(Res.string.fwplus_tx_util_limit_summary))
         HorizontalDivider()
-        FwPlusRangeSlider(
-            Res.string.fwplus_chutil_limit,
-            value.additional_chutil,
-            0..100,
-            1,
-            Res.string.fwplus_value_percent,
-            enabled,
-        ) {
-            formState.value = value.copy(additional_chutil = it)
-        }
-        FwPlusDescription(stringResource(Res.string.fwplus_chutil_limit_summary))
-        HorizontalDivider()
+        val maxPolite = FULL_AIRTIME_PERCENT - STOCK_POLITE_SHARE_PERCENT
         FwPlusRangeSlider(
             Res.string.fwplus_polite_duty_cycle_limit,
-            value.additional_polite_duty_cycle_percent,
-            0..100,
+            value.additional_polite_duty_cycle_percent.coerceAtMost(maxPolite),
+            0..maxPolite,
             1,
             Res.string.fwplus_value_percent,
             enabled,

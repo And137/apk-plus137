@@ -78,6 +78,38 @@ section to the change log at the end (newest first).
 
 ## Change log for the iOS port
 
+### 137.23 (firmware FW+137 13716): Favorites and ignored screen, airtime sliders trimmed
+
+Shared code, so iOS gets it with the build; check the screen on iOS (text field suggestions, buttons wrapping).
+
+- New module settings screen **Favorites and ignored** (`ModuleRoute.FW_PLUS_FAVORITES_IGNORED`,
+  `SettingsRoute.FwPlusFavoritesIgnored`, `FwPlusFavoritesIgnoredScreen.kt`, `FavoritesIgnoredViewModel.kt`). Offered
+  for every node, stock too: changes are the stock admin messages `set/remove_favorite_node` and
+  `set/remove_ignored_node`, sent with `sendAdminAwait` (the status line says whether the node confirmed). Opening it
+  reads only `SESSIONKEY_CONFIG` (remote admin needs the session key), not a module config.
+- Whole lists: FW+ 13716 answers OnDemand `REQUEST_NODE_ID_LISTS` (30) with `RESPONSE_NODE_ID_LISTS` (31) and the new
+  `NodeIdLists` (`OnDemandResponse` field 16: `favorite_ids`, `ignored_ids` as fixed32, `flood_penalties` as
+  `FloodPenalty` node / seconds left / strikes), about 40 ids per packet, joined by `packet_index`. Admin key needed for
+  another node (otherwise `RESPONSE_NOT_AUTHORIZED`, shown as such); cooldown 60 s remote, 5 s own node, which is read
+  on opening. Older FW+ and stock: the "Read lists" button is replaced by a note; for the connected node the screen shows
+  the lists from the app's node database (favorite / ignored flags sent at connection, `localNodeLists`).
+- Typing a node: one field takes `!id`, 8 hex digits or a name; known nodes matching it (names, short names, ids;
+  prefix matches first, then most recently heard) are listed right under the field, a tap fills `Name (!id)`
+  (`NodeSuggestions.kt`: `resolveNodeInput`, `nodeSuggestions`, `nodeInputText`). Add and remove buttons for both lists,
+  so a remote stock node can be edited without its lists.
+- The old 20-node favorite and ignored lists (1377: types 30-33, `NodeEntry` fields 10-12) are gone from the app, the
+  firmware and both protos; 30/31 now carry the new lists. The OnDemand screen no longer offers them; flood guard
+  penalties are shown on the new screen, each with an "Add to ignored" button (hidden once the node is ignored) that
+  makes the passing penalty a lasting ignore.
+- FW+ Configuration, airtime limits: slider ranges stop where a higher value changes nothing. TX allowance up to
+  `100 - region duty cycle` (from `current_tx_util_limit`, rounded up; EU 868: 90), hidden with a note in regions
+  without a duty cycle (100%), where the TX and polite gates are off; ChUtil up to 60 (40 + 60 = 100); polite up to 50
+  (the polite share reaches the whole TX limit). A stored value above the range shows as the maximum.
+- Desktop only, nothing for iOS: the desktop app bundles Noto Color Emoji (`desktopApp/src/main/resources/fonts`, SIL
+  OFL 1.1) and registers it with each window's font resolver (`BundledEmojiFallback`), so emoji the system font lacks
+  (Windows 10 stops at Emoji 12 and has no flags) no longer draw as boxes. Skipped on macOS; iOS uses Apple Color
+  Emoji.
+
 ### 137.22: bootloader update on iOS, Bluetooth -> UDP bridge builds, OnDemand admin nodes remembered
 
 Shared code, so Android gets it too. All but the first entry come from the Mac session (2026-12-06).

@@ -99,6 +99,7 @@
     <string name="fwplus_offline_terrain_title">Teren offline</string>
     <string name="fwplus_offline_terrain_description">Zapisuje dane wysokości obszaru widocznego na ekranie, dzięki czemu cieniowanie i poziomice działają bez internetu. Ustaw mapę na ten obszar i naciśnij „Rozpocznij pobieranie”.</string>
     <string name="fwplus_airtime_limits">Limity czasu nadawania</string>
+    <string name="fwplus_airtime_no_duty_cycle">Ten region nie ma limitu cyklu pracy (100%), więc węzeł nie pilnuje czasu nadawania: dodatki do limitu AirUtilTX i ruchu „grzecznego” niczego by tu nie zmieniły.</string>
     <string name="fwplus_auto_chanutil_limiter">Automatyczny ogranicznik wykorzystania kanału</string>
     <string name="fwplus_auto_chanutil_limiter_summary">Włącza ogranicznik tylko wtedy, gdy wykorzystanie kanału przekracza próg.</string>
     <string name="fwplus_auto_chanutil_threshold">Próg automatycznego ogranicznika wykorzystania kanału</string>
@@ -191,7 +192,6 @@
     <string name="fwplus_od_ns_reboots">Restarty</string>
     <string name="fwplus_od_ns_relays">Przekazane / anulowane przekazania</string>
     <string name="fwplus_od_ns_uptime">Czas pracy</string>
-    <string name="fwplus_od_on_ignore_list">Na liście ignorowanych</string>
     <string name="fwplus_od_packet_log">Dziennik ostatnich pakietów</string>
     <string name="fwplus_od_ping">Ping bez ACK</string>
     <string name="fwplus_od_ping_ack">Ping z ACK</string>
@@ -338,4 +338,31 @@
     <string name="fwplus_airtime_experimental">Tylko do eksperymentów. Przy normalnym użyciu zostaw 0: wyższe wartości mogą przekroczyć prawny limit cyklu pracy w Twoim regionie. Dotknij, aby pokazać.</string>
     <string name="fwplus_airtime_show">Pokaż limity czasu nadawania</string>
     <string name="fwplus_airtime_hide">Ukryj limity czasu nadawania</string>
+    <string name="fwplus_favorites_ignored">Ulubione i ignorowane</string>
+    <string name="fwplus_fi_lists">Listy na węźle</string>
+    <string name="fwplus_fi_summary">Pełne listy ulubionych i ignorowanych, odczytane z samego węzła. Ulubione zostają na liście nodów węzła, gdy ta się zapełni; ignorowane nie są ani pokazywane, ani przekazywane dalej. Inny węzeł udostępnia swoje listy tylko węzłowi, którego klucz jest wśród jego kluczy admina.</string>
+    <string name="fwplus_fi_fetch">Wczytaj listy</string>
+    <string name="fwplus_fi_waiting">Czekam na węzeł…</string>
+    <string name="fwplus_fi_waiting_parts">Czekam na węzeł… %1$d/%2$d</string>
+    <string name="fwplus_fi_no_response">Brak odpowiedzi z węzła.</string>
+    <string name="fwplus_fi_partial">Część odpowiedzi nie dotarła: listy mogą być niepełne.</string>
+    <string name="fwplus_fi_not_authorized">Węzeł odmówił: naszego klucza nie ma wśród jego kluczy admina.</string>
+    <string name="fwplus_fi_not_read">Wczytaj listy, aby zobaczyć, które nody węzeł ma na nich.</string>
+    <string name="fwplus_fi_flood_guard">Ukarane przez flood guard</string>
+    <string name="fwplus_fi_remove">Usuń</string>
+    <string name="fwplus_fi_add">Dodaj lub usuń noda</string>
+    <string name="fwplus_fi_node">Node ID lub nazwa</string>
+    <string name="fwplus_fi_node_hint">Wpisz nazwę lub !id i wybierz noda z podpowiedzi.</string>
+    <string name="fwplus_fi_resolved">Node: %1$s</string>
+    <string name="fwplus_fi_unknown">Żaden znany node nie ma tej nazwy. Wpisz jego ID (!abcd1234).</string>
+    <string name="fwplus_fi_add_favorite">Fav</string>
+    <string name="fwplus_fi_add_ignored">Ignore</string>
+    <string name="fwplus_fi_favorite_note">Węzeł oznacza jako ulubione tylko nody ze swojej listy nodów; zignorować może każdego, także takiego, którego jeszcze nie słyszał.</string>
+    <string name="fwplus_fi_sending">Wysyłam zmianę dla %1$s…</string>
+    <string name="fwplus_fi_confirmed">Węzeł potwierdził zmianę dla %1$s.</string>
+    <string name="fwplus_fi_not_confirmed">Węzeł nie potwierdził zmiany dla %1$s.</string>
+    <string name="fwplus_fi_lists_unsupported">Firmware tego węzła nie potrafi wysłać tych list: potrafi to FW+137 od 13716. Dodawanie i usuwanie nodów poniżej działa na każdym firmware.</string>
+    <string name="fwplus_fi_lists_local">Listy poniżej pochodzą z listy nodów, którą podłączony węzeł wysłał aplikacji przy połączeniu.</string>
+    <string name="fwplus_fi_remove_favorite">Usuń z fav</string>
+    <string name="fwplus_fi_remove_ignored">Usuń z ignore</string>
 </resources>

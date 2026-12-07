@@ -125,6 +125,7 @@ import org.meshtastic.desktop.tray.TRAY_ICON_DARK
 import org.meshtastic.desktop.tray.TRAY_ICON_LIGHT
 import org.meshtastic.desktop.tray.TrayMenuItem
 import org.meshtastic.desktop.tray.canHideToTray
+import org.meshtastic.desktop.ui.BundledEmojiFallback
 import org.meshtastic.desktop.ui.DesktopMainScreen
 import org.meshtastic.feature.map.MapScreen
 import org.meshtastic.feature.map.SharedMapViewModel
@@ -471,6 +472,7 @@ private fun ApplicationScope.MeshtasticWindow(
         val eventEdition by uiViewModel.eventEdition.collectAsStateWithLifecycle()
 
         CoilImageLoaderSetup()
+        BundledEmojiFallback()
         // Each window hands MapLibre its own GPU context; the map composites into Compose from there.
         ProvideMapPresentationHost(host = rememberAwtComposeMapPresentationHost(window)) {
             CompositionLocalProvider(

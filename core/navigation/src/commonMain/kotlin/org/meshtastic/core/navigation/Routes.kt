@@ -199,6 +199,9 @@ sealed interface SettingsRoute : Route {
     /** FW+ 13714: next hops assigned by hand. */
     @Serializable data object FwPlusManualRoutes : SettingsRoute
 
+    /** FW+ 13716: the node's favorite and ignored nodes, read whole and edited one by one. */
+    @Serializable data object FwPlusFavoritesIgnored : SettingsRoute
+
     /** FW+ sniffer: received packets, including transit packets a sniffing FW+ radio forwards. */
     @Serializable data object FwPlusSniffer : SettingsRoute
 

@@ -975,6 +975,13 @@ open class RadioConfigViewModel(
     }
 
     private fun loadModuleRoute(destNum: Int, route: ModuleRoute) {
+        if (route == ModuleRoute.FW_PLUS_FAVORITES_IGNORED) {
+            // No module config behind it; the session key config opens remote admin for the screen's changes.
+            safeLaunch(tag = "getSessionKeyConfig") {
+                radioConfigUseCase.getConfig(destNum, route.type, onRequestId = ::registerReadRequestId)
+            }
+            return
+        }
         if (route == ModuleRoute.CANNED_MESSAGE) {
             safeLaunch(tag = "getCannedMessages") {
                 radioConfigUseCase.getCannedMessages(destNum, onRequestId = ::registerReadRequestId)

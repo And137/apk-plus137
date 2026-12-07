@@ -29,6 +29,7 @@ import org.meshtastic.fwplus.proto.RxPacketHistory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class OnDemandProtocolTest {
 
@@ -250,17 +251,9 @@ class OnDemandProtocolTest {
     }
 
     @Test
-    fun ignoredAndFavoriteListsNeedFwPlus1377AndHaveTheirOwnResponses() {
-        listOf(
-            Triple(OnDemandQuery.NODES_IGNORED, 30, 31),
-            Triple(OnDemandQuery.NODES_FAVORITE, 32, 33),
-        )
-            .forEach { (query, request, response) ->
-                assertEquals(request, OnDemand.ADAPTER.decode(query.requestPayload()).request?.request_type?.value)
-                assertEquals(response, query.response.value)
-                assertEquals(1377, query.minFwPlusVersion)
-                assertEquals(60_000L, query.cooldownMillis(toOwnNode = false))
-            }
+    fun favoriteAndIgnoredListsAreNoLongerOnDemandQueries() {
+        // They are read by the Favorites and ignored settings screen (whole lists, FW+ 13716).
+        assertTrue(OnDemandQuery.entries.none { it.request == OnDemandType.REQUEST_NODE_ID_LISTS })
         // No two queries may wait on the same response, except the two online node lists.
         val shared = OnDemandQuery.entries.groupBy { it.response }.filterValues { it.size > 1 }.keys
         assertEquals(setOf(OnDemandType.RESPONSE_NODES_ONLINE), shared)

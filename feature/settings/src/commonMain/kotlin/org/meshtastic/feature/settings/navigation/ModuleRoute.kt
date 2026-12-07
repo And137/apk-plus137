@@ -34,6 +34,7 @@ import org.meshtastic.core.resources.detection_sensor
 import org.meshtastic.core.resources.external_notification
 import org.meshtastic.core.resources.fwplus_broadcast_assist
 import org.meshtastic.core.resources.fwplus_configuration
+import org.meshtastic.core.resources.fwplus_favorites_ignored
 import org.meshtastic.core.resources.fwplus_manual_routes
 import org.meshtastic.core.resources.fwplus_node_status
 import org.meshtastic.core.resources.ic_admin_panel_settings
@@ -50,6 +51,7 @@ import org.meshtastic.core.resources.ic_perm_scan_wifi
 import org.meshtastic.core.resources.ic_sensors
 import org.meshtastic.core.resources.ic_settings_remote
 import org.meshtastic.core.resources.ic_speed
+import org.meshtastic.core.resources.ic_star
 import org.meshtastic.core.resources.ic_terminal
 import org.meshtastic.core.resources.ic_usb
 import org.meshtastic.core.resources.ic_volume_up
@@ -206,6 +208,16 @@ enum class ModuleRoute(
         requiresFwPlus = true,
         minFwPlusVersion = FW_PLUS_MANUAL_ROUTES_MIN_VERSION,
     ),
+
+    // Not a module config: each change is its own stock admin message, so every node gets the screen; only FW+ 13716
+    // and newer also sends its whole lists (OnDemand). Opening it reads only the session key config, which a remote
+    // node needs before it takes admin messages.
+    FW_PLUS_FAVORITES_IGNORED(
+        Res.string.fwplus_favorites_ignored,
+        SettingsRoute.FwPlusFavoritesIgnored,
+        Res.drawable.ic_star,
+        AdminMessage.ConfigType.SESSIONKEY_CONFIG.value,
+    ),
     ;
 
     /**
@@ -249,6 +261,7 @@ enum class ModuleRoute(
                 FW_PLUS_NODE_STATUS,
                 FW_PLUS_CONFIG,
                 FW_PLUS_MANUAL_ROUTES,
+                FW_PLUS_FAVORITES_IGNORED,
                 -> null
             }
 
