@@ -218,7 +218,9 @@ internal fun RailWithExtraShell(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Row(modifier.fillMaxSize()) {
+    // The background NavigationSuiteScaffold draws in the stock layout: screens sit inside the safe drawing area, so
+    // without it the window showed through under the status bar and in an empty detail pane.
+    Row(modifier.fillMaxSize().background(NavigationSuiteScaffoldDefaults.containerColor)) {
         NavigationRail {
             TopLevelDestination.entries.forEach { destination ->
                 val isSelected = destination == selected
@@ -251,7 +253,7 @@ private fun CompactNavigationBarShell(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Column(modifier.fillMaxSize()) {
+    Column(modifier.fillMaxSize().background(NavigationSuiteScaffoldDefaults.containerColor)) {
         Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) { Row { content() } }
         if (!showBar) return@Column
         val extraFillsBottomInset = LocalBottomBarExtraFillsBottomInset.current

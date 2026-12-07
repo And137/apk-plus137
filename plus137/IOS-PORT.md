@@ -78,6 +78,16 @@ section to the change log at the end (newest first).
 
 ## Change log for the iOS port
 
+### 137.26: background behind the card shells (status bar, empty detail pane)
+
+- `RailWithExtraShell` (rail with the card buttons) and `CompactNavigationBarShell` (bottom bar with the cards) in
+  `MeshtasticNavigationSuite.kt` now draw `NavigationSuiteScaffoldDefaults.containerColor` behind everything, as the
+  stock `NavigationSuiteScaffold` does. Screens sit inside the safe drawing area, so without it the window showed
+  through under the status bar and in an empty list-detail pane (grey on Android tablets and phones). Shared code: iOS
+  uses these shells too (`IosCardButtons` as the extra), so check the area under the Dynamic Island and an empty detail
+  pane on the iPad; they should now be the app background.
+- The 137.25 attempt (Android window background set in `MainActivity`) did not help and is reverted.
+
 ### 137.25: node suggestions in manual next hops, Android status bar colour
 
 - Manual next hops (FW+ Configuration): the destination and next hop fields take a `!id` or a name and list matching

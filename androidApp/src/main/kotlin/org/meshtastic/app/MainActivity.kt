@@ -31,12 +31,10 @@ import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -176,10 +174,6 @@ open class MainActivity : AppCompatActivity() {
 
             AppCompositionLocals {
                 AppTheme(dynamicColor = dynamic, darkTheme = dark) {
-                    // apk-plus137: the window shows through the transparent status bar wherever a screen draws
-                    // nothing under it; give it the app's background instead of the theme's own window colour.
-                    val windowBackground = MaterialTheme.colorScheme.background.toArgb()
-                    androidx.compose.runtime.SideEffect { window.decorView.setBackgroundColor(windowBackground) }
                     val appIntroCompleted by model.appIntroCompleted.collectAsStateWithLifecycle()
 
                     // Signal to the system that the initial UI is "fully drawn"
