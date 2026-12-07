@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -41,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
@@ -79,7 +76,6 @@ import org.meshtastic.core.resources.fwplus_mr_not_permanent
 import org.meshtastic.core.resources.fwplus_mr_permanent
 import org.meshtastic.core.resources.fwplus_mr_permanent_summary
 import org.meshtastic.core.resources.fwplus_mr_summary
-import org.meshtastic.core.ui.component.EditTextPreference
 import org.meshtastic.core.ui.component.SwitchPreference
 import org.meshtastic.core.ui.component.TitledCard
 import org.meshtastic.core.ui.icon.Delete
@@ -157,6 +153,8 @@ fun FwPlusManualRoutesScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit
                 hopText = hopText,
                 permanent = permanent,
                 full = formState.value.routes.size >= MANUAL_ROUTES_MAX,
+                nodes = nodes,
+                targetNum = targetNum,
                 enabled = enabled,
                 onDestText = { destText = it },
                 onHopText = { hopText = it },
@@ -171,7 +169,7 @@ fun FwPlusManualRoutesScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit
             )
         }
         fieldItem(noManualRouteFields) {
-            ManualRouteNeighborsCard(neighborsViewModel, enabled, onPick = { hopText = formatNodeId(it) })
+            ManualRouteNeighborsCard(neighborsViewModel, enabled, onPick = { hopText = nodeInputText(it, nodes) })
         }
     }
 }
@@ -249,6 +247,8 @@ private fun ManualRouteAddCard(
     hopText: String,
     permanent: Boolean,
     full: Boolean,
+    nodes: Map<Int, Node>,
+    targetNum: Int,
     enabled: Boolean,
     onDestText: (String) -> Unit,
     onHopText: (String) -> Unit,
@@ -256,28 +256,29 @@ private fun ManualRouteAddCard(
     onAdd: (ManualRoutesConfig.Route) -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
-    val dest = parseNodeId(destText)?.takeIf { it != 0 }
-    val hop = parseNodeId(hopText)?.takeIf { it != 0 }
+    // The app's own node database suggests both nodes; the target's NodeDB is not fetched for this.
+    val dest = resolveNodeInput(destText, nodes)
+    val hop = resolveNodeInput(hopText, nodes)
+    val exclude = setOf(targetNum)
     TitledCard(title = stringResource(Res.string.fwplus_mr_add)) {
-        EditTextPreference(
-            title = stringResource(Res.string.fwplus_mr_destination),
-            value = destText,
-            enabled = enabled,
-            isError = destText.isNotEmpty() && dest == null,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-            onValueChanged = onDestText,
-        )
-        HorizontalDivider()
-        EditTextPreference(
-            title = stringResource(Res.string.fwplus_mr_next_hop),
-            value = hopText,
-            enabled = enabled,
-            isError = hopText.isNotEmpty() && hop == null,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-            onValueChanged = onHopText,
-        )
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            NodeInputField(
+                text = destText,
+                onTextChange = onDestText,
+                label = stringResource(Res.string.fwplus_mr_destination),
+                nodes = nodes,
+                enabled = enabled,
+                exclude = exclude,
+            )
+            NodeInputField(
+                text = hopText,
+                onTextChange = onHopText,
+                label = stringResource(Res.string.fwplus_mr_next_hop),
+                nodes = nodes,
+                enabled = enabled,
+                exclude = exclude,
+            )
+        }
         HorizontalDivider()
         SwitchPreference(
             title = stringResource(Res.string.fwplus_mr_permanent),

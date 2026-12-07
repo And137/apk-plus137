@@ -310,8 +310,8 @@
     <string name="fwplus_mr_not_permanent">Niestały</string>
     <string name="fwplus_mr_delete">Usuń wpis</string>
     <string name="fwplus_mr_add">Nowy wpis</string>
-    <string name="fwplus_mr_destination">Węzeł docelowy (!id)</string>
-    <string name="fwplus_mr_next_hop">Węzeł next hop (!id)</string>
+    <string name="fwplus_mr_destination">Węzeł docelowy (!id lub nazwa)</string>
+    <string name="fwplus_mr_next_hop">Węzeł next hop (!id lub nazwa)</string>
     <string name="fwplus_mr_add_button">Dodaj do listy</string>
     <string name="fwplus_mr_full">Lista jest pełna (10 wpisów). Najpierw usuń wpis.</string>
     <string name="fwplus_mr_neighbors">Bezpośredni sąsiedzi (OnDemand)</string>

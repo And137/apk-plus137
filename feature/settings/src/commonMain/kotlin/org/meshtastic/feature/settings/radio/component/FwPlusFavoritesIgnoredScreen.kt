@@ -16,21 +16,17 @@
  */
 package org.meshtastic.feature.settings.radio.component
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,8 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
@@ -69,7 +63,6 @@ import org.meshtastic.core.resources.fwplus_fi_lists_local
 import org.meshtastic.core.resources.fwplus_fi_lists_unsupported
 import org.meshtastic.core.resources.fwplus_fi_no_response
 import org.meshtastic.core.resources.fwplus_fi_node
-import org.meshtastic.core.resources.fwplus_fi_node_hint
 import org.meshtastic.core.resources.fwplus_fi_not_authorized
 import org.meshtastic.core.resources.fwplus_fi_not_confirmed
 import org.meshtastic.core.resources.fwplus_fi_not_read
@@ -77,10 +70,8 @@ import org.meshtastic.core.resources.fwplus_fi_partial
 import org.meshtastic.core.resources.fwplus_fi_remove
 import org.meshtastic.core.resources.fwplus_fi_remove_favorite
 import org.meshtastic.core.resources.fwplus_fi_remove_ignored
-import org.meshtastic.core.resources.fwplus_fi_resolved
 import org.meshtastic.core.resources.fwplus_fi_sending
 import org.meshtastic.core.resources.fwplus_fi_summary
-import org.meshtastic.core.resources.fwplus_fi_unknown
 import org.meshtastic.core.resources.fwplus_fi_waiting
 import org.meshtastic.core.resources.fwplus_fi_waiting_parts
 import org.meshtastic.core.resources.fwplus_mr_neighbors_wait
@@ -339,51 +330,17 @@ private fun AddNodeCard(viewModel: FavoritesIgnoredViewModel, enabled: Boolean, 
     val focusManager = LocalFocusManager.current
     var text by rememberSaveable { mutableStateOf("") }
     val resolved = resolveNodeInput(text, nodes)
-    val suggestions = nodeSuggestions(text, nodes, exclude = setOf(exclude))
     val busy = change != null && change?.confirmed == null
     TitledCard(title = stringResource(Res.string.fwplus_fi_add)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                modifier = Modifier.fillMaxWidth(),
+            NodeInputField(
+                text = text,
+                onTextChange = { text = it },
+                label = stringResource(Res.string.fwplus_fi_node),
+                nodes = nodes,
                 enabled = enabled,
-                singleLine = true,
-                label = { Text(stringResource(Res.string.fwplus_fi_node)) },
-                supportingText = { Text(stringResource(Res.string.fwplus_fi_node_hint)) },
-                isError = text.isNotBlank() && resolved == null && suggestions.isEmpty(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                exclude = setOf(exclude),
             )
-            // Right under the field, so a match is one tap away while typing.
-            suggestions.forEach { node ->
-                Text(
-                    listNodeLabel(node.num, nodes),
-                    modifier =
-                    Modifier.fillMaxWidth()
-                        .clickable(enabled = enabled) {
-                            text = nodeInputText(node.num, nodes)
-                            focusManager.clearFocus()
-                        }
-                        .padding(vertical = 8.dp),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            when {
-                resolved != null ->
-                    Text(
-                        stringResource(Res.string.fwplus_fi_resolved, listNodeLabel(resolved, nodes)),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-
-                text.isNotBlank() && suggestions.isEmpty() ->
-                    Text(
-                        stringResource(Res.string.fwplus_fi_unknown),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-            }
             MemberButtons(enabled = enabled && !busy && resolved != null) { kind, member ->
                 focusManager.clearFocus()
                 viewModel.setMember(kind, checkNotNull(resolved), member)

@@ -994,7 +994,7 @@
     <string name="fwplus_mr_add">New entry</string>
     <string name="fwplus_mr_add_button">Add to the list</string>
     <string name="fwplus_mr_delete">Delete entry</string>
-    <string name="fwplus_mr_destination">Destination node (!id)</string>
+    <string name="fwplus_mr_destination">Destination node (!id or name)</string>
     <string name="fwplus_mr_empty">No manually assigned nodes.</string>
     <string name="fwplus_mr_entries">Assigned next hops</string>
     <string name="fwplus_mr_fetch">Fetch assigned next hops</string>
@@ -1008,7 +1008,7 @@
     <string name="fwplus_mr_neighbors_summary">Asks the node for its direct neighbours. Tap a neighbour to use it as the next hop of the new entry; the list stays while you edit.</string>
     <string name="fwplus_mr_neighbors_wait">You can ask again in %1$d s.</string>
     <string name="fwplus_mr_neighbors_waiting">Waiting for the answer…</string>
-    <string name="fwplus_mr_next_hop">Next hop node (!id)</string>
+    <string name="fwplus_mr_next_hop">Next hop node (!id or name)</string>
     <string name="fwplus_mr_next_hop_value">Next hop: %1$s</string>
     <string name="fwplus_mr_not_permanent">Not permanent</string>
     <string name="fwplus_mr_permanent">Permanent entry</string>

@@ -78,6 +78,16 @@ section to the change log at the end (newest first).
 
 ## Change log for the iOS port
 
+### 137.25: node suggestions in manual next hops, Android status bar colour
+
+- Manual next hops (FW+ Configuration): the destination and next hop fields take a `!id` or a name and list matching
+  nodes from the app's own node database right under them, as on the Favorites and ignored screen (new shared
+  `NodeInputField.kt`, used by both screens; the target node's NodeDB is not fetched). Picking a neighbour from the
+  neighbour list fills the next hop as `Name (!id)`. Shared code, so iOS gets it; check the fields on iOS.
+- Android only: `MainActivity` sets the window background to `colorScheme.background`, so the transparent status bar
+  (network icons, notch) shows the app's background and not the theme's window colour (#1B1B1F in dark mode). Ask the
+  user whether iOS shows a different shade there too.
+
 ### 137.24: desktop crash at connect fixed, node filter header colour
 
 Shared code; check the top bar on iOS (it should look the same as in 137.23).
