@@ -78,6 +78,18 @@ section to the change log at the end (newest first).
 
 ## Change log for the iOS port
 
+### 137.24: desktop crash at connect fixed, node filter header colour
+
+Shared code; check the top bar on iOS (it should look the same as in 137.23).
+
+- `MainAppBar` calls `TopAppBar` with `expandedHeight` / `windowInsets` only when `LocalCompactTopBar` is true (iOS).
+  Elsewhere it is the stock call again: passing them, even at their default values, made the desktop app crash at
+  connect from 137.20 on ("visitSubtreeIf called on an unattached node": a `windowInsetsPadding` node updated while
+  Navigation 3 moved the node list entry between scenes). The other `compactTopBarInsets()` callers (conversation and
+  contacts bars) are unchanged; watch them if a similar crash shows up there.
+- Node list: the sticky header with the counts and the filter field uses `colorScheme.background` (was `surfaceDim`,
+  darker than the screen in the dark theme).
+
 ### 137.23 (firmware FW+137 13716): Favorites and ignored screen, airtime sliders trimmed
 
 Shared code, so iOS gets it with the build; check the screen on iOS (text field suggestions, buttons wrapping).

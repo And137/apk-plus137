@@ -20,6 +20,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -112,55 +113,66 @@ fun MainAppBar(
         } else {
             TopAppBarDefaults.topAppBarColors()
         }
-    Column(modifier = modifier) {
-        TopAppBar(
-            // apk-plus137: iOS asks for a slimmer bar that starts right under the Dynamic Island (LocalCompactTopBar).
-            expandedHeight = compactTopBarHeight(),
-            windowInsets = compactTopBarInsets(),
-            colors = colors,
-            title = {
-                Text(
-                    text = title,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                )
-            },
-            subtitle = {
-                subtitle?.let {
-                    Text(
-                        text = it,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    val titleSlot: @Composable () -> Unit = {
+        Text(
+            text = title,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.titleLargeEmphasized,
+        )
+    }
+    val subtitleSlot: @Composable () -> Unit = {
+        subtitle?.let {
+            Text(
+                text = it,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    val navigationIconSlot: @Composable () -> Unit =
+        if (canNavigateUp) {
+            {
+                IconButton(onClick = onNavigateUp) {
+                    Icon(
+                        imageVector = MeshtasticIcons.ArrowBack,
+                        contentDescription = stringResource(Res.string.navigate_back),
                     )
                 }
-            },
-            navigationIcon =
-            if (canNavigateUp) {
-                {
-                    IconButton(onClick = onNavigateUp) {
-                        Icon(
-                            imageVector = MeshtasticIcons.ArrowBack,
-                            contentDescription = stringResource(Res.string.navigate_back),
-                        )
-                    }
-                }
-            } else {
-                // The Meshtastic logo is never swapped for event branding — the app's identity stays put. Event
-                // firmware is surfaced on the Connections screen instead (EventFirmwareCard).
-                { Icon(imageVector = vectorResource(Res.drawable.ic_meshtastic), contentDescription = null) }
-            },
-            actions = {
-                TopBarActions(
-                    ourNode = ourNode,
-                    showNodeChip = showNodeChip,
-                    actions = actions,
-                    onClickChip = onClickChip,
-                )
-            },
-        )
+            }
+        } else {
+            // The Meshtastic logo is never swapped for event branding — the app's identity stays put. Event
+            // firmware is surfaced on the Connections screen instead (EventFirmwareCard).
+            { Icon(imageVector = vectorResource(Res.drawable.ic_meshtastic), contentDescription = null) }
+        }
+    val actionsSlot: @Composable RowScope.() -> Unit = {
+        TopBarActions(ourNode = ourNode, showNodeChip = showNodeChip, actions = actions, onClickChip = onClickChip)
+    }
+    Column(modifier = modifier) {
+        if (LocalCompactTopBar.current) {
+            // apk-plus137: iOS asks for a slimmer bar that starts right under the Dynamic Island.
+            TopAppBar(
+                title = titleSlot,
+                subtitle = subtitleSlot,
+                navigationIcon = navigationIconSlot,
+                actions = actionsSlot,
+                expandedHeight = compactTopBarHeight(),
+                windowInsets = compactTopBarInsets(),
+                colors = colors,
+            )
+        } else {
+            // The stock call, without expandedHeight and windowInsets: passing them (even at their default values)
+            // made desktop crash at connect with "visitSubtreeIf called on an unattached node" (from 137.20 on).
+            TopAppBar(
+                title = titleSlot,
+                subtitle = subtitleSlot,
+                navigationIcon = navigationIconSlot,
+                actions = actionsSlot,
+                colors = colors,
+            )
+        }
         EventPaletteStrip(palette = eventTheme?.palette.orEmpty(), height = EVENT_BRAND_RULE_HEIGHT)
     }
 }
