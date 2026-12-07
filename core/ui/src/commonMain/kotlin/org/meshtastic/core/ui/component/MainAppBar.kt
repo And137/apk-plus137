@@ -59,20 +59,27 @@ private const val EVENT_ACCENT_ALPHA = 0.12f
 private val EVENT_BRAND_RULE_HEIGHT = 3.dp
 
 /**
- * apk-plus137: true asks [MainAppBar] for a slimmer bar: [COMPACT_BAR_HEIGHT] (the iOS navigation bar's 44pt) instead
- * of 64dp, starting [COMPACT_STATUS_TRIM] above the bottom of the status bar inset. iOS sets it: an iPhone's top inset
- * (59pt with a Dynamic Island) includes a margin under the island, so the bar's content can start right under it. False
- * keeps the stock bar.
+ * apk-plus137: true asks [MainAppBar] for a slimmer bar: [COMPACT_BAR_HEIGHT] (below the iOS navigation bar's 44pt)
+ * instead of 64dp, starting [COMPACT_STATUS_TRIM] above the bottom of the status bar inset. iOS sets it: an iPhone's
+ * top inset (59pt with a Dynamic Island) includes a margin under the island, so the bar's content can start right under
+ * it. False keeps the stock bar.
  */
 @Suppress("CompositionLocalAllowlist")
 val LocalCompactTopBar = staticCompositionLocalOf { false }
 
-/** apk-plus137: the height for a screen's own [TopAppBar], slimmer when [LocalCompactTopBar] asks for it. */
+/**
+ * apk-plus137: the height for a screen's own [TopAppBar], slimmer when [LocalCompactTopBar] asks for it. [textOnly] is
+ * for bars that hold only a title and 24dp icons (the conversation bars): without the taller node chip they can be
+ * slimmer still, so their icons reach the island's bottom edge as the chip does.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 @ReadOnlyComposable
-fun compactTopBarHeight(): Dp =
-    if (LocalCompactTopBar.current) COMPACT_BAR_HEIGHT else TopAppBarDefaults.TopAppBarExpandedHeight
+fun compactTopBarHeight(textOnly: Boolean = false): Dp = when {
+    !LocalCompactTopBar.current -> TopAppBarDefaults.TopAppBarExpandedHeight
+    textOnly -> COMPACT_TEXT_BAR_HEIGHT
+    else -> COMPACT_BAR_HEIGHT
+}
 
 /** apk-plus137: the window insets for a screen's own [TopAppBar], starting higher when [LocalCompactTopBar] asks. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,8 +90,12 @@ fun compactTopBarInsets(): WindowInsets {
     return WindowInsets(top = (statusTop - COMPACT_STATUS_TRIM).coerceAtLeast(0.dp))
 }
 
-private val COMPACT_BAR_HEIGHT = 44.dp
-private val COMPACT_STATUS_TRIM = 15.dp
+private val COMPACT_BAR_HEIGHT = 40.dp
+private val COMPACT_STATUS_TRIM = 17.dp
+
+// A title and 24dp icons centred in 30pt from 42pt (centre 57pt): the title's capitals start right at the island's
+// bottom edge, as the node chip does in the 40pt bar (checked on an iPhone 15 Pro Max).
+private val COMPACT_TEXT_BAR_HEIGHT = 30.dp
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable

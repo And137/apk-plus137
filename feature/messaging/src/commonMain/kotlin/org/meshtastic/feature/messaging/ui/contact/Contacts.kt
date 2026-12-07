@@ -501,7 +501,7 @@ private fun SelectionToolbar(
     isAllPinned: Boolean,
 ) {
     TopAppBar(
-        expandedHeight = compactTopBarHeight(),
+        expandedHeight = compactTopBarHeight(textOnly = true),
         windowInsets = compactTopBarInsets(),
         title = { Text(text = "$selectedCount") },
         navigationIcon = {

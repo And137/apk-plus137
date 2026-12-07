@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,6 +47,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
@@ -53,6 +55,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -108,6 +111,7 @@ import org.meshtastic.core.resources.translation_download_message
 import org.meshtastic.core.resources.translation_download_title
 import org.meshtastic.core.resources.translation_downloading
 import org.meshtastic.core.resources.unknown
+import org.meshtastic.core.ui.component.LocalCompactTopBar
 import org.meshtastic.core.ui.component.MeshtasticDialog
 import org.meshtastic.core.ui.component.MeshtasticTextDialog
 import org.meshtastic.core.ui.component.NodeKeyStatusIcon
@@ -137,6 +141,9 @@ import org.meshtastic.core.ui.icon.VisibilityOff
 import org.meshtastic.feature.messaging.DeliveryInfo
 import org.meshtastic.feature.messaging.TranslationDialogState
 import org.meshtastic.proto.ChannelSet
+
+/** apk-plus137 (iOS): how far the channel lock sits below the title's centre, so the island does not cover its top. */
+private val LOCK_ISLAND_CLEARANCE = 3.dp
 
 // region ── ScrollToBottomFab ──
 
@@ -347,7 +354,7 @@ sealed class MessageMenuAction {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActionModeTopBar(selectedCount: Int, onAction: (MessageMenuAction) -> Unit) = TopAppBar(
-    expandedHeight = compactTopBarHeight(),
+    expandedHeight = compactTopBarHeight(textOnly = true),
     windowInsets = compactTopBarInsets(),
     title = { Text(text = selectedCount.toString()) },
     navigationIcon = {
@@ -409,7 +416,7 @@ fun MessageTopBar(
     onNavigateToFilterSettings: () -> Unit = {},
     onSearchClick: () -> Unit = {},
 ) = TopAppBar(
-    expandedHeight = compactTopBarHeight(),
+    expandedHeight = compactTopBarHeight(textOnly = true),
     windowInsets = compactTopBarInsets(),
     title = {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -417,7 +424,23 @@ fun MessageTopBar(
             Spacer(modifier = Modifier.width(10.dp))
 
             if (channels != null && channelIndexParam != null) {
-                SecurityIcon(channels, channelIndexParam)
+                if (LocalCompactTopBar.current) {
+                    // apk-plus137 (iOS): the lock is an IconButton with a 48dp touch minimum, taller than the slim
+                    // bar, and a title taller than its bar is laid out from the bar's top, so the channel title sat
+                    // lower than a direct message's. Kept to the bar's height, it still opens the security help. It
+                    // sits under the island's span, so it goes a little lower than the title to keep its top in
+                    // view.
+                    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+                        Box(
+                            Modifier.size(compactTopBarHeight(textOnly = true)).offset(y = LOCK_ISLAND_CLEARANCE),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            SecurityIcon(channels, channelIndexParam)
+                        }
+                    }
+                } else {
+                    SecurityIcon(channels, channelIndexParam)
+                }
             }
         }
     },
