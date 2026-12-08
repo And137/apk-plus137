@@ -20,6 +20,7 @@ import org.meshtastic.core.fwplus.fwPlusModuleConfig
 import org.meshtastic.core.fwplus.hasFwPlusPayload
 import org.meshtastic.core.fwplus.manualRoutes
 import org.meshtastic.feature.settings.radio.component.MANUAL_ROUTES_MAX
+import org.meshtastic.feature.settings.radio.component.capacity
 import org.meshtastic.feature.settings.radio.component.withRoute
 import org.meshtastic.feature.settings.radio.component.withoutRoute
 import org.meshtastic.fwplus.proto.ManualRoutesConfig
@@ -67,5 +68,14 @@ class ManualRoutesTest {
         val config = ManualRoutesConfig(routes = listOf(route(1, 2), route(3, 4)))
 
         assertEquals(listOf(route(3, 4)), config.withoutRoute(1).routes)
+    }
+
+    @Test
+    fun theReportedLimitReplacesTheDefault() {
+        val reported = ManualRoutesConfig(routes = (1..MANUAL_ROUTES_MAX).map { route(it, 100 + it) }, max_routes = 32)
+
+        assertEquals(32, reported.capacity)
+        assertEquals(MANUAL_ROUTES_MAX + 1, reported.withRoute(route(99, 1))?.routes?.size)
+        assertEquals(MANUAL_ROUTES_MAX, ManualRoutesConfig().capacity)
     }
 }

@@ -35,6 +35,13 @@ sealed class DeviceListEntry(
     val address: String
         get() = fullAddress.substring(1)
 
+    /**
+     * The address as the lists show it. iOS identifies a Bluetooth radio by a per-phone 36-character UUID instead of a
+     * MAC; its first 8 characters tell radios apart without filling the line.
+     */
+    val displayAddress: String
+        get() = displayDeviceAddress(address)
+
     abstract fun copy(node: Node?): DeviceListEntry
 
     override fun toString(): String =
@@ -44,13 +51,16 @@ sealed class DeviceListEntry(
         val device: BleDevice,
         override val bonded: Boolean = device.isBonded,
         override val node: Node? = null,
+        /** The name this radio advertised before, for an advertisement that came without one. */
+        val rememberedName: String? = null,
     ) : DeviceListEntry(
-        name = device.name ?: "unnamed-${device.address}",
+        name = device.name ?: rememberedName ?: "unnamed-${device.address.take(SHORT_ID_LENGTH)}",
         fullAddress = "${InterfaceId.BLUETOOTH.id}${device.address}",
         bonded = bonded,
         node = node,
     ) {
-        override fun copy(node: Node?): Ble = copy(device = device, bonded = bonded, node = node)
+        override fun copy(node: Node?): Ble =
+            copy(device = device, bonded = bonded, node = node, rememberedName = rememberedName)
     }
 
     data class Usb(
@@ -86,3 +96,13 @@ private val bleNameRegex = Regex(BLE_NAME_PATTERN)
 
 /** Returns the short name of the device if it's a Meshtastic device, otherwise null. */
 fun BleDevice.getMeshtasticShortName(): String? = name?.let { bleNameRegex.find(it)?.groupValues?.get(1) }
+
+/**
+ * [address] as the connection screens show it: an iOS peripheral UUID cut to its first 8 characters, anything else
+ * whole.
+ */
+internal fun displayDeviceAddress(address: String): String =
+    if (IOS_PERIPHERAL_ID.matches(address)) "${address.take(SHORT_ID_LENGTH)}…" else address
+
+private val IOS_PERIPHERAL_ID = Regex("[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}")
+private const val SHORT_ID_LENGTH = 8

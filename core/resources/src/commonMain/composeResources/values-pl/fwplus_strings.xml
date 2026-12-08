@@ -301,7 +301,7 @@
     <string name="fwplus_yes">Tak</string>
     <string name="fwplus_manual_routes">Ręczne next hop</string>
     <string name="fwplus_mr_entries">Przypisane next hop</string>
-    <string name="fwplus_mr_summary">Next hop przypisane ręcznie (do 10 wpisów). Stały wpis zostaje pierwszym wyborem dla swojego celu: gdy przestaje odpowiadać, węzeł używa next hop, którego nauczył się sam, i po 10 minutach znów próbuje stałego. Wpis niestały jest ustawiany raz, jak wyuczony next hop, tylko dla celu, który węzeł zna, i zwykłe zasady mogą go zastąpić. Zapis bez restartu.</string>
+    <string name="fwplus_mr_summary">Next hop przypisane ręcznie. Stały wpis zostaje pierwszym wyborem dla swojego celu: gdy przestaje odpowiadać, węzeł używa next hop, którego nauczył się sam, i po 10 minutach znów próbuje stałego. Wpis niestały jest ustawiany raz, jak wyuczony next hop, tylko dla celu, który węzeł zna, i zwykłe zasady mogą go zastąpić. Zapis bez restartu.</string>
     <string name="fwplus_mr_fetch">Pobierz przypisane next hop</string>
     <string name="fwplus_mr_empty">Brak węzłów przypisanych ręcznie.</string>
     <string name="fwplus_mr_next_hop_value">Next hop: %1$s</string>
@@ -313,7 +313,13 @@
     <string name="fwplus_mr_destination">Węzeł docelowy (!id lub nazwa)</string>
     <string name="fwplus_mr_next_hop">Węzeł next hop (!id lub nazwa)</string>
     <string name="fwplus_mr_add_button">Dodaj do listy</string>
-    <string name="fwplus_mr_full">Lista jest pełna (10 wpisów). Najpierw usuń wpis.</string>
+    <string name="fwplus_mr_full">Lista jest pełna. Najpierw usuń wpis.</string>
+    <plurals name="fwplus_mr_capacity">
+        <item quantity="one">Ten węzeł mieści do %1$d wpisu.</item>
+        <item quantity="few">Ten węzeł mieści do %1$d wpisów.</item>
+        <item quantity="many">Ten węzeł mieści do %1$d wpisów.</item>
+        <item quantity="other">Ten węzeł mieści do %1$d wpisu.</item>
+    </plurals>
     <string name="fwplus_mr_neighbors">Bezpośredni sąsiedzi (OnDemand)</string>
     <string name="fwplus_mr_neighbors_summary">Pyta węzeł o bezpośrednich sąsiadów. Dotknij sąsiada, aby wstawić go jako next hop nowego wpisu; lista zostaje podczas edycji.</string>
     <string name="fwplus_mr_neighbors_fetch">Pobierz sąsiadów</string>

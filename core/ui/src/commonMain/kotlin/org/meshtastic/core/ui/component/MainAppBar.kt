@@ -163,13 +163,15 @@ fun MainAppBar(
     }
     Column(modifier = modifier) {
         if (LocalCompactTopBar.current) {
-            // apk-plus137: iOS asks for a slimmer bar that starts right under the Dynamic Island.
+            // apk-plus137: iOS asks for a slimmer bar that starts right under the Dynamic Island. Without the node
+            // chip and a subtitle (settings screens) it holds only a title and icons, so it takes the text-only
+            // height, as the conversation bars do, and its title reaches the island's bottom edge too.
             TopAppBar(
                 title = titleSlot,
                 subtitle = subtitleSlot,
                 navigationIcon = navigationIconSlot,
                 actions = actionsSlot,
-                expandedHeight = compactTopBarHeight(),
+                expandedHeight = compactTopBarHeight(textOnly = !showNodeChip && subtitle == null),
                 windowInsets = compactTopBarInsets(),
                 colors = colors,
             )

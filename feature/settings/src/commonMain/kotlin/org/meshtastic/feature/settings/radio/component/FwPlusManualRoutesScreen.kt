@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -55,6 +56,7 @@ import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.fwplus_manual_routes
 import org.meshtastic.core.resources.fwplus_mr_add
 import org.meshtastic.core.resources.fwplus_mr_add_button
+import org.meshtastic.core.resources.fwplus_mr_capacity
 import org.meshtastic.core.resources.fwplus_mr_delete
 import org.meshtastic.core.resources.fwplus_mr_destination
 import org.meshtastic.core.resources.fwplus_mr_empty
@@ -85,8 +87,12 @@ import org.meshtastic.feature.settings.radio.RadioConfigViewModel
 import org.meshtastic.feature.settings.radio.RebootBehavior
 import org.meshtastic.fwplus.proto.ManualRoutesConfig
 
-/** The firmware keeps at most this many entries (nanopb max_count). */
+/** Entries a node keeps when it does not report its own limit (builds 13714-13717: nanopb max_count 10). */
 internal const val MANUAL_ROUTES_MAX = 10
+
+/** How many entries the node keeps: its reported [ManualRoutesConfig.max_routes], else [MANUAL_ROUTES_MAX]. */
+internal val ManualRoutesConfig.capacity: Int
+    get() = max_routes.takeIf { it > 0 } ?: MANUAL_ROUTES_MAX
 
 private const val MILLIS_PER_SECOND = 1_000L
 
@@ -98,7 +104,7 @@ internal fun ManualRoutesConfig.withRoute(route: ManualRoutesConfig.Route): Manu
     val index = routes.indexOfFirst { it.dest == route.dest }
     return when {
         index >= 0 -> copy(routes = routes.toMutableList().also { it[index] = route })
-        routes.size >= MANUAL_ROUTES_MAX -> null
+        routes.size >= capacity -> null
         else -> copy(routes = routes + route)
     }
 }
@@ -152,7 +158,7 @@ fun FwPlusManualRoutesScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit
                 destText = destText,
                 hopText = hopText,
                 permanent = permanent,
-                full = formState.value.routes.size >= MANUAL_ROUTES_MAX,
+                full = formState.value.routes.size >= formState.value.capacity,
                 nodes = nodes,
                 targetNum = targetNum,
                 enabled = enabled,
@@ -197,6 +203,14 @@ private fun ManualRoutesListCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            // Only a node that reports its limit gets one shown: the limit differs per build and per board (PSRAM).
+            if (config.max_routes > 0) {
+                Text(
+                    pluralStringResource(Res.plurals.fwplus_mr_capacity, config.max_routes, config.max_routes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             OutlinedButton(onClick = onFetch, enabled = enabled) { Text(stringResource(Res.string.fwplus_mr_fetch)) }
         }
         HorizontalDivider()

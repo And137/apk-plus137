@@ -131,6 +131,25 @@ class UiPrefsImpl(private val dataStore: UiDataStore, dispatchers: CoroutineDisp
         scope.launch { dataStore.edit { if (trimmed.isEmpty()) it.remove(key) else it[key] = trimmed } }
     }
 
+    override val rememberedBleNames: StateFlow<Map<String, String>> =
+        dataStore.data
+            .map { prefs ->
+                prefs
+                    .asMap()
+                    .entries
+                    .mapNotNull { (key, value) ->
+                        val address = key.name.removePrefix(BLE_NAME_PREFIX)
+                        if (address != key.name && value is String) address to value else null
+                    }
+                    .toMap()
+            }
+            .stateIn(scope, SharingStarted.Eagerly, emptyMap())
+
+    override fun rememberBleName(address: String, name: String) {
+        if (name.isBlank() || rememberedBleNames.value[address] == name) return
+        scope.launch { dataStore.edit { it[stringPreferencesKey(BLE_NAME_PREFIX + address)] = name } }
+    }
+
     override val showQuickChat: StateFlow<Boolean> =
         dataStore.data
             .map { it[KEY_SHOW_QUICK_CHAT_PREF] ?: SHOW_QUICK_CHAT_BY_DEFAULT }
@@ -403,6 +422,7 @@ class UiPrefsImpl(private val dataStore: UiDataStore, dispatchers: CoroutineDisp
         val KEY_SHOW_QUICK_CHAT_PREF = booleanPreferencesKey("show-quick-chat")
         val KEY_SHOW_REMEMBERED_DEVICES = booleanPreferencesKey("show-remembered-devices")
         const val DEVICE_LABEL_PREFIX = "device-label:"
+        const val BLE_NAME_PREFIX = "ble-name:"
         val KEY_SHOW_FULL_MESSAGE_TIMESTAMPS = booleanPreferencesKey("show-full-message-timestamps")
         val KEY_EVENT_THEME_ENABLED = booleanPreferencesKey("event-theme-enabled")
         val KEY_RADIO_SETUP_OFFERED = stringSetPreferencesKey("radio-setup-offered-nodes")

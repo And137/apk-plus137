@@ -127,6 +127,9 @@ message ManualRoutesConfig {
     bool permanent = 3;
   }
   repeated Route routes = 1;
+  // How many entries this node can keep, reported by the node (more with PSRAM than without). 0: not reported (builds
+  // before it, which keep 10). Read-only: the node ignores it in a set_module_config.
+  uint32 max_routes = 2;
 }
 
 // Telemetry.local_stats_extended (20)

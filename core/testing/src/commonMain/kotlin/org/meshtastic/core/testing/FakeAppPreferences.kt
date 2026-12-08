@@ -155,6 +155,12 @@ class FakeUiPrefs : UiPrefs {
             if (trimmed.isEmpty()) deviceLabels.value - fullAddress else deviceLabels.value + (fullAddress to trimmed)
     }
 
+    override val rememberedBleNames = MutableStateFlow<Map<String, String>>(emptyMap())
+
+    override fun rememberBleName(address: String, name: String) {
+        if (name.isNotBlank()) rememberedBleNames.value += (address to name)
+    }
+
     override val showQuickChat = MutableStateFlow(true)
 
     override fun toggleShowQuickChat() {

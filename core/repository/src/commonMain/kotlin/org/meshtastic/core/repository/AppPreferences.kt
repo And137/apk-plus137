@@ -152,6 +152,15 @@ interface UiPrefs {
     /** Sets the name shown for [fullAddress]; null or blank removes it. */
     fun setDeviceLabel(fullAddress: String, label: String?)
 
+    /**
+     * apk-plus137: the last name each Bluetooth radio advertised, keyed by its address. iOS often gets an advertisement
+     * without the name (it comes in the scan response) and lists no system-bonded devices, so without this a known
+     * radio showed up as "unnamed-<36-character identifier>".
+     */
+    val rememberedBleNames: StateFlow<Map<String, String>>
+
+    fun rememberBleName(address: String, name: String)
+
     val showQuickChat: StateFlow<Boolean>
 
     /** Flips the stored value, not [showQuickChat]'s snapshot, which lags a pending write. */

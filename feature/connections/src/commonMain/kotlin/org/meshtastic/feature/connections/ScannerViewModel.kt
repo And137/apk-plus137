@@ -362,6 +362,16 @@ open class ScannerViewModel(
 
             bondedForUi + unbondedScanned
         }
+            // An advertisement without its name falls back to the name the radio advertised before.
+            .combine(uiPrefs.rememberedBleNames) { entries, names ->
+                entries.map { entry ->
+                    if (entry is DeviceListEntry.Ble && entry.device.name == null) {
+                        entry.copy(rememberedName = names[entry.address])
+                    } else {
+                        entry
+                    }
+                }
+            }
             .flowOn(dispatchers.default)
             .distinctUntilChanged()
             .stateInWhileSubscribed(initialValue = emptyList())
@@ -527,6 +537,7 @@ open class ScannerViewModel(
                         .scan(timeout = Duration.INFINITE, serviceUuid = MeshtasticBleConstants.SERVICE_UUID)
                         .flowOn(dispatchers.io)
                         .collect { device ->
+                            device.name?.let { uiPrefs.rememberBleName(device.address, it) }
                             scannedBleDevices.update { current ->
                                 val existing = current[device.address]
                                 // Replace if RSSI changed so the UI reflects the latest advertisement. Keep the same

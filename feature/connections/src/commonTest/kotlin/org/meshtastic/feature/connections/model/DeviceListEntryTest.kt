@@ -34,4 +34,20 @@ class DeviceListEntryTest {
 
         assertEquals(InterfaceId.REPLAY.id.toString(), entry.fullAddress)
     }
+
+    @Test
+    fun an_ios_peripheral_id_is_shortened_for_display() {
+        val entry = DeviceListEntry.Tcp(name = "Radio", fullAddress = "x3F2A9C1E-5B7D-4E08-9A6F-0C1D2E3F4A5B")
+
+        assertEquals("3F2A9C1E…", entry.displayAddress)
+    }
+
+    @Test
+    fun a_mac_and_an_ip_address_stay_whole() {
+        assertEquals(
+            "E8:FB:12:3C:9F:FE",
+            DeviceListEntry.Tcp(name = "a", fullAddress = "xE8:FB:12:3C:9F:FE").displayAddress,
+        )
+        assertEquals("192.168.4.2", DeviceListEntry.Tcp(name = "b", fullAddress = "t192.168.4.2").displayAddress)
+    }
 }

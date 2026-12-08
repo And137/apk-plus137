@@ -40,6 +40,7 @@ import org.meshtastic.core.resources.not_connected
 import org.meshtastic.core.resources.reconnecting
 import org.meshtastic.core.resources.stop_connecting
 import org.meshtastic.core.ui.viewmodel.ConnectionStatus
+import org.meshtastic.feature.connections.model.displayDeviceAddress
 
 /**
  * Displays the currently connecting (or connected) device with its name, address, connection status, and a disconnect
@@ -89,7 +90,7 @@ fun ConnectingDeviceInfo(
 
             Column {
                 Text(text = deviceName, style = MaterialTheme.typography.headlineSmall)
-                Text(text = deviceAddress, style = MaterialTheme.typography.bodyLarge)
+                Text(text = displayDeviceAddress(deviceAddress), style = MaterialTheme.typography.bodyLarge)
                 Text(
                     text = statusLabel,
                     style = MaterialTheme.typography.labelLarge,

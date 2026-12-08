@@ -998,7 +998,11 @@
     <string name="fwplus_mr_empty">No manually assigned nodes.</string>
     <string name="fwplus_mr_entries">Assigned next hops</string>
     <string name="fwplus_mr_fetch">Fetch assigned next hops</string>
-    <string name="fwplus_mr_full">The list is full (10 entries). Delete an entry first.</string>
+    <string name="fwplus_mr_full">The list is full. Delete an entry first.</string>
+    <plurals name="fwplus_mr_capacity">
+        <item quantity="one">This node keeps up to %1$d entry.</item>
+        <item quantity="other">This node keeps up to %1$d entries.</item>
+    </plurals>
     <string name="fwplus_mr_neighbor_signal">SNR %1$s dB · RSSI %2$d dBm</string>
     <string name="fwplus_mr_neighbors">Direct neighbours (OnDemand)</string>
     <string name="fwplus_mr_neighbors_fetch">Fetch neighbours</string>
@@ -1013,7 +1017,7 @@
     <string name="fwplus_mr_not_permanent">Not permanent</string>
     <string name="fwplus_mr_permanent">Permanent entry</string>
     <string name="fwplus_mr_permanent_summary">Stays the first choice even when it stops answering</string>
-    <string name="fwplus_mr_summary">Next hops assigned by hand (up to 10 entries). A permanent entry stays the first choice for its destination: when it stops answering, the node uses the next hop it learned itself and tries the permanent one again after 10 minutes. An entry that is not permanent is set once, like a learned next hop, only for a destination the node knows, and the usual rules may replace it. Saved without a reboot.</string>
+    <string name="fwplus_mr_summary">Next hops assigned by hand. A permanent entry stays the first choice for its destination: when it stops answering, the node uses the next hop it learned itself and tries the permanent one again after 10 minutes. An entry that is not permanent is set once, like a learned next hop, only for a destination the node knows, and the usual rules may replace it. Saved without a reboot.</string>
     <string name="fwplus_ni_broadcast">Broadcast received</string>
     <string name="fwplus_ni_received">Received (not requested by us)</string>
     <string name="fwplus_no">No</string>
