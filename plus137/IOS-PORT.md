@@ -73,10 +73,31 @@ section to the change log at the end (newest first).
 
 ## Open items (shared code, do them together with the iOS work)
 
-- None. The nRF52 bootloader update over Bluetooth is done on both platforms (137.21; iOS tested 2026-12-06). The
-  ESP32 OTA loader update was dropped from the plans by the user on 2026-12-06: do not start it.
+- **Firmware: report the manual next hop limit.** The app's `fwplus.proto` has `ManualRoutesConfig.max_routes = 2`
+  (uint32, read-only, from the Mac session 2026-12-08). Wanted in firmware-plus137: fill it in every
+  `get_module_config` answer for section 137 with how many entries this build keeps (more with PSRAM than without;
+  the user plans to raise the count), and ignore it in `set_module_config`. The app then shows "This node keeps up to
+  N entries" and lets the list grow to N (`ManualRoutesConfig.capacity` in `FwPlusManualRoutesScreen.kt`); a node that
+  sends 0 / nothing keeps the old cap of 10 (`MANUAL_ROUTES_MAX`, builds 13714-13717) and shows no number. Copy the
+  field into the firmware's own proto with the same number.
+- The ESP32 OTA loader update was dropped from the plans by the user on 2026-12-06: do not start it. (The nRF52
+  bootloader update over Bluetooth is done on both platforms: 137.21, iOS tested 2026-12-06.)
 
 ## Change log for the iOS port
+
+### From the Mac session (2026-12-08), for the next release
+
+- Manual next hops: "up to 10 entries" is gone from the description and "(10 entries)" from the full-list message;
+  the number now comes from the node (`max_routes`, see the open item). Strings EN and PL, new plural
+  `fwplus_mr_capacity`.
+- Connections list, Bluetooth (shared code; Android looks the same as before):
+  - The last advertised name of each radio is remembered (`UiPrefs.rememberedBleNames`, "ble-name:<address>"), so an
+    advertisement without its name (common on iOS, where the name comes in the scan response) shows that name instead
+    of "unnamed-<address>". The fallback is now "unnamed-" + 8 characters.
+  - `DeviceListEntry.displayAddress` / `displayDeviceAddress()`: an iOS peripheral UUID (36 characters) shows as its
+    first 8 characters + "…" in the list and in the connecting card. MAC and IP addresses are unchanged.
+- iOS: `MainAppBar` without the node chip and without a subtitle (settings screens) takes the 30pt text-only height,
+  so all chipless bars match and their titles meet the Dynamic Island.
 
 ### From the Mac session (2026-12-07): slimmer iOS top bars (iOS only, `LocalCompactTopBar`)
 
