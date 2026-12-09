@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.useContents
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -72,10 +73,10 @@ import org.meshtastic.core.resources.fwplus_slot_card
 import org.meshtastic.core.resources.fwplus_slot_close
 import org.meshtastic.core.resources.fwplus_slot_locked_update
 import org.meshtastic.core.ui.util.rememberShowToast
-import platform.Foundation.NSNumber
-import platform.Foundation.NSSelectorFromString
-import platform.Foundation.valueForKey
+import platform.UIKit.UIApplication
+import platform.UIKit.UIDevice
 import platform.UIKit.UIScreen
+import platform.UIKit.UIUserInterfaceIdiomPad
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.sqrt
@@ -246,17 +247,45 @@ private const val RADIANS_TO_DEGREES = 180f / PI.toFloat()
 
 /**
  * The radius of the screen's rounded corners, in points (= dp in Compose on iOS); 0 on a screen with square corners.
- * UIKit has no public API for it, so this reads the private `_displayCornerRadius` that UIScreen has had since iOS 13
- * (fine for a sideloaded app; App Review rejects private keys), only after checking that it still exists.
+ * UIKit has no public API for it (the private `_displayCornerRadius` would get the app rejected by App Review), so this
+ * looks the model up by its native screen size in pixels. A model the table does not know yet still gets a typical
+ * radius when it has a home indicator, and square corners otherwise.
  */
 @OptIn(ExperimentalForeignApi::class)
 private fun screenCornerRadius(): Dp {
     val screen = UIScreen.mainScreen
-    if (!screen.respondsToSelector(NSSelectorFromString(CORNER_RADIUS_KEY))) return 0.dp
-    return ((screen.valueForKey(CORNER_RADIUS_KEY) as? NSNumber)?.doubleValue ?: 0.0).dp
+    val (width, height) = screen.nativeBounds.useContents { size.width.toInt() to size.height.toInt() }
+    val portrait = minOf(width, height) to maxOf(width, height)
+    KNOWN_CORNER_RADII[portrait]?.let {
+        return it.dp
+    }
+    val window = UIApplication.sharedApplication.keyWindow
+    val hasHomeIndicator = (window?.safeAreaInsets?.useContents { bottom } ?: 0.0) > 0.0
+    return when {
+        !hasHomeIndicator -> 0.dp
+        UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad -> IPAD_CORNER_RADIUS.dp
+        else -> IPHONE_CORNER_RADIUS.dp
+    }
 }
 
-private const val CORNER_RADIUS_KEY = "_displayCornerRadius"
+/** Corner radii in points by native screen size in pixels (portrait), for the iPhones with rounded corners. */
+private val KNOWN_CORNER_RADII =
+    mapOf(
+        (1125 to 2436) to 39.0, // X, XS, 11 Pro
+        (1242 to 2688) to 39.0, // XS Max, 11 Pro Max
+        (828 to 1792) to 41.5, // XR, 11
+        (1080 to 2340) to 44.0, // 12 mini, 13 mini
+        (1170 to 2532) to 47.33, // 12, 12 Pro, 13, 13 Pro, 14, 16e
+        (1284 to 2778) to 53.33, // 12 Pro Max, 13 Pro Max, 14 Plus
+        (1179 to 2556) to 55.0, // 14 Pro, 15, 15 Pro, 16
+        (1290 to 2796) to 55.0, // 14 Pro Max, 15 Plus, 15 Pro Max, 16 Plus
+        (1206 to 2622) to 62.0, // 16 Pro, 17, 17 Pro
+        (1260 to 2736) to 62.0, // Air
+        (1320 to 2868) to 62.0, // 16 Pro Max, 17 Pro Max
+    )
+
+private const val IPHONE_CORNER_RADIUS = 47.33
+private const val IPAD_CORNER_RADIUS = 18.0
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
