@@ -87,11 +87,19 @@ fun compactTopBarHeight(textOnly: Boolean = false): Dp = when {
 fun compactTopBarInsets(): WindowInsets {
     if (!LocalCompactTopBar.current) return TopAppBarDefaults.windowInsets
     val statusTop = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
-    return WindowInsets(top = (statusTop - COMPACT_STATUS_TRIM).coerceAtLeast(0.dp))
+    // Only a tall inset (notch or Dynamic Island) has room under the cut-out to start the bar higher. An iPad's or an
+    // iPhone SE's 20-24pt inset is the status text itself, so trimming it put the title over the clock.
+    val trim = if (statusTop >= CUTOUT_STATUS_INSET) COMPACT_STATUS_TRIM else 0.dp
+    return WindowInsets(top = statusTop - trim)
 }
 
 private val COMPACT_BAR_HEIGHT = 40.dp
 private val COMPACT_STATUS_TRIM = 17.dp
+
+/**
+ * Status bar insets from this height up belong to a notch or Dynamic Island (44-62pt); below it, iPad and iPhone SE.
+ */
+private val CUTOUT_STATUS_INSET = 40.dp
 
 // A title and 24dp icons centred in 30pt from 42pt (centre 57pt): the title's capitals start right at the island's
 // bottom edge, as the node chip does in the 40pt bar (checked on an iPhone 15 Pro Max).
