@@ -26,12 +26,11 @@ import okio.Path
 import okio.Path.Companion.toPath
 import okio.buffer
 import okio.use
+import org.meshtastic.ios.IosBuildConfig
 import org.meshtastic.ios.iosDataDir
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSLock
-import kotlin.experimental.ExperimentalNativeApi
-import kotlin.native.Platform
 
 /**
  * Appends background and reconnect events to Documents/background-refresh.txt, besides the console log.
@@ -50,9 +49,12 @@ object IosLinkJournal {
     private val formatter by lazy { NSDateFormatter().apply { dateFormat = "yyyy-MM-dd HH:mm:ss" } }
     private val lock = NSLock()
 
-    /** Debug builds only: a release build never writes the file, so it cannot ship by accident. */
-    @OptIn(ExperimentalNativeApi::class)
-    private val enabled = Platform.isDebugBinary
+    /**
+     * Debug builds only: a release build never writes the file, so it cannot ship by accident. Keyed on the Xcode
+     * configuration (IS_DEBUG), not on how the Kotlin framework was compiled: an App Store archive links a
+     * debug-compiled framework (see compile-kotlin-framework.sh) and must still keep the journal off.
+     */
+    private val enabled = IosBuildConfig.IS_DEBUG
 
     fun log(message: String) {
         Logger.i { "IosLinkJournal: $message" }

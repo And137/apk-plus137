@@ -41,5 +41,17 @@ if [ "$CONFIGURATION" = "Release" ]; then
 fi
 
 cd "$(dirname "$0")/.."
-# shellcheck disable=SC2086 # GRADLE_FLAGS is a list of separate arguments.
-./gradlew :iosApp:embedAndSignAppleFrameworkForXcode $GRADLE_FLAGS
+if [ "$CONFIGURATION" = "Release" ]; then
+    # A release-optimised Kotlin/Native link of this app (whole-program devirtualization) needs more memory than an
+    # 8 GB Mac has: it ran out of heap, then was killed by the system. The archive links the debug-compiled framework
+    # instead (the build the app is tested with); -Pios.release=true above still makes it a release build
+    # (IosBuildConfig.IS_DEBUG = false). Gradle writes it under Debug/, where the Release link step does not look.
+    # shellcheck disable=SC2086 # GRADLE_FLAGS is a list of separate arguments.
+    CONFIGURATION=Debug ./gradlew :iosApp:embedAndSignAppleFrameworkForXcode $GRADLE_FLAGS
+    mkdir -p "iosApp/build/xcode-frameworks/Release"
+    rm -rf "iosApp/build/xcode-frameworks/Release/$SDK_NAME"
+    cp -R "iosApp/build/xcode-frameworks/Debug/$SDK_NAME" "iosApp/build/xcode-frameworks/Release/$SDK_NAME"
+else
+    # shellcheck disable=SC2086 # GRADLE_FLAGS is a list of separate arguments.
+    ./gradlew :iosApp:embedAndSignAppleFrameworkForXcode $GRADLE_FLAGS
+fi
