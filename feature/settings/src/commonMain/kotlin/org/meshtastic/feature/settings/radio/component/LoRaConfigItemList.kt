@@ -273,6 +273,7 @@ fun LoRaConfigScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit) {
                                 }
                                 .build()
                                 .withCodingRateOverrideFor(capabilities)
+                                .withSlotAfter(before = formState.value, radio = loraConfig)
                     },
                 )
                 HorizontalDivider()
@@ -283,7 +284,12 @@ fun LoRaConfigScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit) {
                     checked = formState.value.use_preset,
                     enabled = state.connected,
                     onCheckedChange = {
-                        formState.value = formState.value.newBuilder().also { wb -> wb.use_preset = it }.build()
+                        formState.value =
+                            formState.value
+                                .newBuilder()
+                                .also { wb -> wb.use_preset = it }
+                                .build()
+                                .withSlotAfter(before = formState.value, radio = loraConfig)
                     },
                     containerColor = CardDefaults.cardColors().containerColor,
                 )
@@ -332,6 +338,7 @@ fun LoRaConfigScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit) {
                                     .also { wb -> wb.modem_preset = it }
                                     .build()
                                     .withCodingRateOverrideFor(capabilities)
+                                    .withSlotAfter(before = formState.value, radio = loraConfig)
                         },
                     )
                     if (capabilities.supportsCodingRateOverride) {
@@ -348,7 +355,9 @@ fun LoRaConfigScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit) {
                         bandwidthSelection = bandwidthSelection,
                         enabled = state.connected,
                         focusManager = focusManager,
-                        onConfigChange = { formState.value = it },
+                        onConfigChange = {
+                            formState.value = it.withSlotAfter(before = formState.value, radio = loraConfig)
+                        },
                     )
                 }
             }
