@@ -161,6 +161,7 @@ fun NodeListScreen(
     val unfilteredNodes by viewModel.unfilteredNodeList.collectAsStateWithLifecycle()
     val deviceImageUrls by viewModel.deviceImageUrls.collectAsStateWithLifecycle()
     val ignoredNodeCount = unfilteredNodes.count { it.isIgnored }
+    val missingFromList by viewModel.nodesMissingFromList.collectAsStateWithLifecycle()
     var searchResetKey by remember { mutableIntStateOf(0) }
 
     // No cache window here: this pane renders inside ThreePaneScaffold's LookaheadScope, where a
@@ -373,6 +374,18 @@ fun NodeListScreen(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                         )
                         val filterPrefs = viewModel.nodeFilterPreferences
+                        // TEMPORARY diagnostic, remove once the missing-node report is solved.
+                        if (missingFromList.isNotEmpty()) {
+                            Text(
+                                text =
+                                "DIAG: list query skips ${missingFromList.size}: ${missingFromList.take(
+                                    DIAG_MAX_LISTED,
+                                )}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                            )
+                        }
                         // apk-plus137: a filter left on (e.g. "only FW+" or a search) hid most nodes with nothing but
                         // the shown count to say so, while the map still had them. Say it, with a one-tap way back.
                         // Ignored nodes have their own view (showIgnored), so they do not count as hidden by filters.
@@ -511,3 +524,6 @@ private fun HiddenByFiltersRow(hiddenCount: Int, onShowAll: () -> Unit, modifier
         TextButton(onClick = onShowAll) { Text(stringResource(Res.string.fwplus_filters_show_all)) }
     }
 }
+
+/** TEMPORARY, with the missing-node diagnostic line: how many node names it lists. */
+private const val DIAG_MAX_LISTED = 6

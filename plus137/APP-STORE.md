@@ -17,7 +17,7 @@ say "Meshtastic®-compatible" with the disclaimer.
 | Marketing URL | https://github.com/And137/apk-plus137 |
 | Privacy Policy URL | https://github.com/And137/apk-plus137/blob/main/plus137/PRIVACY.md |
 | Copyright | 2026 And137 (GPL v3; based on Meshtastic-Android) |
-| Version / build | 1.0 (1) |
+| Version / build | 1.0 (2) |
 
 ## App Privacy (nutrition label)
 
