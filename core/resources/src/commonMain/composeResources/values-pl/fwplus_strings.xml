@@ -330,6 +330,14 @@
     <string name="fwplus_mr_neighbors_wait">Ponowne zapytanie za %1$d s.</string>
     <string name="fwplus_mr_neighbor_signal">SNR %1$s dB · RSSI %2$d dBm</string>
     <string name="fwplus_od_rt_manual">ręczny</string>
+    <plurals name="fwplus_filters_hiding">
+        <item quantity="one">Filtry ukrywają %1$d węzeł</item>
+        <item quantity="few">Filtry ukrywają %1$d węzły</item>
+        <item quantity="many">Filtry ukrywają %1$d węzłów</item>
+        <item quantity="other">Filtry ukrywają %1$d węzła</item>
+    </plurals>
+    <string name="fwplus_filters_show_all">Pokaż wszystkie</string>
+    <string name="fwplus_traceroute_round_trip_definition">Czas od wysłania zapytania do odpowiedzi, w sekundach</string>
     <string name="fwplus_slot_locked_update">Zaczekaj na koniec aktualizacji firmware: przełączenie karty teraz by ją przerwało.</string>
     <string name="fwplus_od_receiving">Odbieranie: %1$d z %2$d pakietów…</string>
     <string name="fwplus_od_packets_progress">%1$d/%2$d</string>

@@ -89,12 +89,15 @@ fun NodeFilterSearchBar(
     onSortSelect: (NodeSortOption) -> Unit,
     toggles: NodeFilterToggles,
     modifier: Modifier = Modifier,
+    /** A new value replaces the field's text with [filterText] (the field otherwise keeps what was typed). */
+    resetKey: Any? = Unit,
     searchResults: @Composable ColumnScope.() -> Unit = {},
 ) {
     Column(modifier = modifier) {
         MeshtasticSearchBar(
             query = filterText,
             onQueryChange = onTextChange,
+            resetKey = resetKey,
             placeholder = stringResource(Res.string.node_filter_placeholder),
             inputFieldTag = NODE_FILTER_SEARCH_BAR_INPUT_FIELD_TAG,
             trailingActions = {

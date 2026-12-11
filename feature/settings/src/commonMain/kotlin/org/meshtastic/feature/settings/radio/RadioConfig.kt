@@ -93,6 +93,8 @@ fun RadioConfigItemList(
     state: RadioConfigState,
     isManaged: Boolean,
     isOtaCapable: Boolean = false,
+    // apk-plus137: iOS lists Local Mesh Discovery in its own section, so it hides the second entry under Advanced.
+    showDiscoveryLink: Boolean = true,
     onRouteClick: (Enum<*>) -> Unit = {},
     onImport: () -> Unit = {},
     onExport: () -> Unit = {},
@@ -133,7 +135,7 @@ fun RadioConfigItemList(
                 onBackupDatabase = onBackupDatabase,
                 onRestoreDatabase = onRestoreDatabase,
             )
-            AdvancedSection(isManaged, isOtaCapable, enabled, onNavigate)
+            AdvancedSection(isManaged, isOtaCapable, showDiscoveryLink, enabled, onNavigate)
         }
     }
 }
@@ -266,7 +268,13 @@ private fun ColumnScope.AdministrationContent(enabled: Boolean, onNavigate: (Rou
 }
 
 @Composable
-private fun AdvancedSection(isManaged: Boolean, isOtaCapable: Boolean, enabled: Boolean, onNavigate: (Route) -> Unit) {
+private fun AdvancedSection(
+    isManaged: Boolean,
+    isOtaCapable: Boolean,
+    showDiscoveryLink: Boolean,
+    enabled: Boolean,
+    onNavigate: (Route) -> Unit,
+) {
     ExpressiveSection(title = stringResource(Res.string.advanced_title)) {
         if (isManaged) {
             ManagedMessage()
@@ -295,12 +303,14 @@ private fun AdvancedSection(isManaged: Boolean, isOtaCapable: Boolean, enabled: 
             onClick = { onNavigate(SettingsRoute.TakServer) },
         )
 
-        ListItem(
-            text = stringResource(Res.string.discovery_local_mesh),
-            leadingIcon = MeshtasticIcons.PermScanWifi,
-            enabled = enabled,
-            onClick = { onNavigate(DiscoveryRoute.DiscoveryGraph) },
-        )
+        if (showDiscoveryLink) {
+            ListItem(
+                text = stringResource(Res.string.discovery_local_mesh),
+                leadingIcon = MeshtasticIcons.PermScanWifi,
+                enabled = enabled,
+                onClick = { onNavigate(DiscoveryRoute.DiscoveryGraph) },
+            )
+        }
 
         // Always enabled so logs stay reachable with no radio attached. Anything on this route that
         // is NOT read-only must gate itself: it does not inherit `enabled` (see DisplayMirrorViewModel).

@@ -20,8 +20,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalTextToolbar
 import androidx.compose.ui.platform.TextToolbar
+import androidx.compose.ui.unit.dp
 
 /**
  * Puts the text edit menu (Paste, Select All, ...) above the text instead of on it.
@@ -33,11 +35,13 @@ import androidx.compose.ui.platform.TextToolbar
 @Composable
 fun ProvideRaisedTextToolbar(content: @Composable () -> Unit) {
     val platform = LocalTextToolbar.current
-    val raised = remember(platform) { RaisedTextToolbar(platform) }
+    val clearance = with(LocalDensity.current) { FIELD_CLEARANCE.toPx() }
+    val raised = remember(platform, clearance) { RaisedTextToolbar(platform, clearance) }
     CompositionLocalProvider(LocalTextToolbar provides raised, content = content)
 }
 
-private class RaisedTextToolbar(private val platform: TextToolbar) : TextToolbar by platform {
+private class RaisedTextToolbar(private val platform: TextToolbar, private val clearance: Float) :
+    TextToolbar by platform {
     override fun showMenu(
         rect: Rect,
         onCopyRequested: (() -> Unit)?,
@@ -62,5 +66,10 @@ private class RaisedTextToolbar(private val platform: TextToolbar) : TextToolbar
         onAutofillRequested,
     )
 
-    private fun Rect.raised(): Rect = translate(0f, -height)
+    // One line up was not enough: the text field's own top padding and border sit above the text line, so on a 6.1"
+    // iPhone the menu still covered the field's frame. The extra clearance clears both.
+    private fun Rect.raised(): Rect = translate(0f, -(height + clearance))
 }
+
+/** Room above the text line for the field's top padding and border, so the edit menu sits clear of the frame. */
+private val FIELD_CLEARANCE = 16.dp

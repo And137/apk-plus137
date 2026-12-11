@@ -208,10 +208,20 @@ class DeviceHardwareRepositoryImpl(
         entities: List<DeviceHardwareEntity>,
         target: String?,
     ): DeviceHardware? {
-        val matched = disambiguate(entities, target)
+        // apk-plus137: older stock firmware (e.g. 2.7.14 on the XIAO nRF52840 Kit) reports the hardware model name
+        // ("XIAO_NRF52_KIT") as its build environment instead of the PlatformIO env ("seeed_xiao_nrf52840_kit"). Used
+        // as
+        // the update target it looked for firmware-XIAO_NRF52_KIT-*.zip, which no release has, so such nodes could not
+        // be updated. A reported target that is only the model's own name, not a PlatformIO target the catalog lists,
+        // is dropped and the catalog's target used instead.
+        val knownTarget = target?.takeUnless { t ->
+            entities.none { it.platformioTarget.equals(t, ignoreCase = true) } &&
+                entities.any { it.hwModelSlug.equals(t, ignoreCase = true) }
+        }
+        val matched = disambiguate(entities, knownTarget)
         val snapshot = bootloaderOtaQuirksRepository.getSnapshot()
-        val withQuirk = applyBootloaderQuirk(hwModel, matched?.asExternalModel(), snapshot.devices, target)
-        return applySoftDeviceVariant(hwModel, withQuirk, snapshot.softDeviceVariants, target)
+        val withQuirk = applyBootloaderQuirk(hwModel, matched?.asExternalModel(), snapshot.devices, knownTarget)
+        return applySoftDeviceVariant(hwModel, withQuirk, snapshot.softDeviceVariants, knownTarget)
     }
 
     /**

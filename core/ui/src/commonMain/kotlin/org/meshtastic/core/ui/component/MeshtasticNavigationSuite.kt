@@ -123,7 +123,7 @@ fun MeshtasticNavigationSuite(
     val adaptiveLayoutType =
         NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(adaptiveInfo).coerceNavigationType()
     // isImeVisible is not in common Compose; a keyboard of any height counts as open.
-    val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val keyboardOpen = LocalKeyboardOpen.current ?: (WindowInsets.ime.getBottom(LocalDensity.current) > 0)
     val hideBar = hideBottomBarWithKeyboard && adaptiveLayoutType == NavigationSuiteType.NavigationBar && keyboardOpen
     val layoutType = if (hideBar) NavigationSuiteType.None else adaptiveLayoutType
     val showLabels = layoutType == NavigationSuiteType.NavigationRail

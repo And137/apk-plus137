@@ -19,8 +19,6 @@ package org.meshtastic.feature.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
@@ -53,22 +51,15 @@ import org.meshtastic.core.resources.bottom_nav_settings
 import org.meshtastic.core.resources.device_links
 import org.meshtastic.core.resources.discovery_local_mesh
 import org.meshtastic.core.resources.export_configuration
-import org.meshtastic.core.resources.fr_HT
 import org.meshtastic.core.resources.help_and_documentation
 import org.meshtastic.core.resources.import_configuration
 import org.meshtastic.core.resources.info
 import org.meshtastic.core.resources.node_layout_section_title
 import org.meshtastic.core.resources.preferences_language
-import org.meshtastic.core.resources.preferences_system_default
-import org.meshtastic.core.resources.pt_BR
-import org.meshtastic.core.resources.supportedLocaleTags
 import org.meshtastic.core.resources.theme
 import org.meshtastic.core.resources.units
 import org.meshtastic.core.resources.wifi_devices
-import org.meshtastic.core.resources.zh_CN
-import org.meshtastic.core.resources.zh_TW
 import org.meshtastic.core.ui.component.ListItem
-import org.meshtastic.core.ui.component.MeshtasticDialog
 import org.meshtastic.core.ui.icon.ChevronRight
 import org.meshtastic.core.ui.icon.Device
 import org.meshtastic.core.ui.icon.Distance
@@ -102,11 +93,10 @@ import org.meshtastic.feature.settings.search.SettingsSearchBar
 import org.meshtastic.feature.settings.search.SettingsSearchViewModel
 import org.meshtastic.feature.settings.util.deviceProfileExportFileName
 import org.meshtastic.proto.DeviceProfile
-import platform.Foundation.NSLocale
-import platform.Foundation.NSLocaleIdentifier
 import platform.Foundation.NSURL
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationOpenNotificationSettingsURLString
+import platform.UIKit.UIApplicationOpenSettingsURLString
 import kotlin.time.Instant.Companion.fromEpochMilliseconds
 
 /**
@@ -134,7 +124,6 @@ fun IosSettingsScreen(
     val showFullMessageTimestamps by settingsViewModel.showFullMessageTimestamps.collectAsStateWithLifecycle()
 
     var showThemePickerDialog by remember { mutableStateOf(false) }
-    var showLanguagePickerDialog by remember { mutableStateOf(false) }
     var showUnitsPickerDialog by remember { mutableStateOf(false) }
     val unitsOverride = UnitsOverride.fromValue(settingsViewModel.unitsOverride.collectAsStateWithLifecycle().value)
     if (showUnitsPickerDialog) {
@@ -148,13 +137,6 @@ fun IosSettingsScreen(
         ThemePickerDialog(
             onClickTheme = { settingsViewModel.setTheme(it) },
             onDismiss = { showThemePickerDialog = false },
-        )
-    }
-
-    if (showLanguagePickerDialog) {
-        LanguagePickerDialog(
-            onSelectLanguage = { tag -> settingsViewModel.setLocale(tag) },
-            onDismiss = { showLanguagePickerDialog = false },
         )
     }
 
@@ -241,6 +223,7 @@ fun IosSettingsScreen(
                 state = state,
                 isManaged = localConfig.security?.is_managed ?: false,
                 isOtaCapable = isOtaCapable,
+                showDiscoveryLink = false,
                 onRouteClick = { route ->
                     val navRoute =
                         when (route) {
@@ -282,7 +265,8 @@ fun IosSettingsScreen(
                         leadingIcon = MeshtasticIcons.Language,
                         trailingIcon = null,
                     ) {
-                        showLanguagePickerDialog = true
+                        // The in-app picker did not take effect on iOS; the system settings page does.
+                        openIosAppSettings()
                     }
 
                     ListItem(
@@ -402,47 +386,14 @@ private fun IosAppInfoSection(
     }
 }
 
-/** Empty tag means system default; the rest are the shipped locales, each named in its own language. */
-@Composable
-private fun languageOptions(): List<Pair<String, String>> {
-    val overrides =
-        mapOf(
-            "" to stringResource(Res.string.preferences_system_default),
-            "ht" to stringResource(Res.string.fr_HT),
-            "pt-BR" to stringResource(Res.string.pt_BR),
-            "zh-CN" to stringResource(Res.string.zh_CN),
-            "zh-TW" to stringResource(Res.string.zh_TW),
-        )
-    return (listOf("") + supportedLocaleTags).map { tag -> tag to (overrides[tag] ?: nativeLanguageName(tag)) }
-}
-
-/** The language's name in that language (e.g. "pl" -> "Polski"), falling back to the tag itself. */
-internal fun nativeLanguageName(tag: String): String {
-    val name = NSLocale(localeIdentifier = tag).displayNameForKey(NSLocaleIdentifier, value = tag) ?: tag
-    return name.replaceFirstChar { char -> if (char.isLowerCase()) char.titlecase() else char.toString() }
-}
-
-@Composable
-private fun LanguagePickerDialog(onSelectLanguage: (String) -> Unit, onDismiss: () -> Unit) {
-    MeshtasticDialog(
-        title = stringResource(Res.string.preferences_language),
-        onDismiss = onDismiss,
-        text = {
-            val options = languageOptions()
-            LazyColumn {
-                items(options) { (tag, displayName) ->
-                    ListItem(text = displayName, trailingIcon = null) {
-                        onSelectLanguage(tag)
-                        onDismiss()
-                    }
-                }
-            }
-        },
-    )
-}
-
 /** Opens this app's notification page in the iOS Settings app (iOS 16+). */
 private fun openIosNotificationSettings() {
     val url = NSURL.URLWithString(UIApplicationOpenNotificationSettingsURLString) ?: return
+    UIApplication.sharedApplication.openURL(url, options = emptyMap<Any?, Any>(), completionHandler = null)
+}
+
+/** Opens this app's page in the iOS Settings app, where the app's language is chosen. */
+private fun openIosAppSettings() {
+    val url = NSURL.URLWithString(UIApplicationOpenSettingsURLString) ?: return
     UIApplication.sharedApplication.openURL(url, options = emptyMap<Any?, Any>(), completionHandler = null)
 }

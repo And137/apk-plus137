@@ -31,7 +31,9 @@ internal actual fun DeviceModelScene(
     screen: GlbBounds?,
     screenFrame: MirrorFrame?,
 ) {
-    if (visible) SceneViewerModelScene(glb, bounds, onError, modifier)
+    // Never shown: deviceModelViewerAvailable is false until a RealityKit renderer is registered on iOS.
 }
+
+internal actual val deviceModelViewerAvailable: Boolean = false
 
 internal actual val deviceModelDrawsScreen: Boolean = false

@@ -49,6 +49,9 @@ internal fun orbitEyeOffset(bounds: GlbBounds): FloatArray {
     return floatArrayOf(horizontal * sin(azimuth), distance * sin(elevation), horizontal * cos(azimuth))
 }
 
+/** apk-plus137: false where the 3D device model is not offered (iOS has no renderer yet), so no node icon opens it. */
+internal expect val deviceModelViewerAvailable: Boolean
+
 /** Whether this platform's [DeviceModelScene] draws [MirrorFrame]s on the glass; where it does not, nothing arms. */
 internal expect val deviceModelDrawsScreen: Boolean
 

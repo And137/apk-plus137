@@ -49,6 +49,8 @@ import org.meshtastic.feature.node.model.GlbBounds
 import java.nio.ByteBuffer
 import io.github.sceneview.node.ImageNode as ImageNodeImpl
 
+internal actual val deviceModelViewerAvailable: Boolean = true
+
 internal actual val deviceModelDrawsScreen: Boolean = true
 
 /**

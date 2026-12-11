@@ -1841,7 +1841,7 @@
     <string name="routing_error_too_large">Wiadomość jest za duża, aby ją wysłać</string>
     <string name="salinity">Zasolenie</string>
     <string name="sats">Satelity</string>
-    <string name="save_and_restart">Zapisz i uruchom ponownie</string>
+    <string name="save_and_restart">Zapisz i zrestartuj</string>
     <string name="scan_bluetooth_devices">Skanuj urządzenia Bluetooth</string>
     <string name="scan_channels_nfc">Skanuj udostępnione kanały przez NFC</string>
     <string name="scan_channels_qr">Skanuj kod QR udostępnionych kanałów</string>

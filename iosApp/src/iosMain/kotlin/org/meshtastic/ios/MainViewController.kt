@@ -18,8 +18,11 @@ package org.meshtastic.ios
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -55,6 +58,7 @@ import org.meshtastic.core.repository.UiPrefs
 import org.meshtastic.core.ui.component.LocalBottomBarExtra
 import org.meshtastic.core.ui.component.LocalBottomBarExtraFillsBottomInset
 import org.meshtastic.core.ui.component.LocalCompactTopBar
+import org.meshtastic.core.ui.component.LocalKeyboardOpen
 import org.meshtastic.core.ui.component.MeshtasticAppShell
 import org.meshtastic.core.ui.component.MeshtasticNavDisplay
 import org.meshtastic.core.ui.component.MeshtasticNavigationSuite
@@ -67,8 +71,10 @@ import org.meshtastic.ios.cards.IosCardHost
 import org.meshtastic.ios.map.ProvideIosMaps
 import org.meshtastic.ios.navigation.iosNavGraph
 import org.meshtastic.ios.platform.IosBackgroundRefresh
+import org.meshtastic.ios.platform.IosKeyboard
 import org.meshtastic.ios.platform.IosLinkJournal
 import org.meshtastic.ios.platform.ProvideRaisedTextToolbar
+import org.meshtastic.ios.platform.rememberKeyboardPadding
 import platform.UIKit.UIViewController
 
 private const val MEMORY_CACHE_MAX_BYTES = 64L * 1024L * 1024L // 64 MiB
@@ -110,6 +116,7 @@ fun MainViewController(): UIViewController {
     // above
     // the keyboard, and the text edit menu (Paste, Select All) landed on the text instead of above it, because it is
     // placed from the unpanned position. IosMainScreen pads for the keyboard instead.
+    IosKeyboard.start()
     return ComposeUIViewController(configure = { onFocusBehavior = OnFocusBehavior.DoNothing }) { IosCardsRoot() }
 }
 
@@ -177,30 +184,37 @@ private fun IosMainScreen(uiViewModel: UIViewModel) {
 
     // The app ends where the keyboard begins, like Android's adjustResize. MainViewController turns off Compose's own
     // keyboard handling, which panned the whole view instead; the Surface still paints the strip behind the keyboard.
+    // The height comes from UIKit (IosKeyboard), not from Compose's ime inset, which could stay up after a rotation;
+    // that inset is consumed here so screens that pad for it themselves (remote shell, Chirpy) do not pad twice.
+    val keyboardPadding by rememberKeyboardPadding()
+    val keyboardHeight by IosKeyboard.height.collectAsState()
+    val keyboardOpen = keyboardHeight > 0.0
     Surface(modifier = Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().imePadding()) {
-            MeshtasticAppShell(multiBackstack = multiBackstack, uiViewModel = uiViewModel) {
-                MeshtasticNavigationSuite(
-                    multiBackstack = multiBackstack,
-                    uiViewModel = uiViewModel,
-                    modifier = Modifier.fillMaxSize(),
-                    // The app shrinks above the keyboard (imePadding above), so the bar would ride on top of it.
-                    hideBottomBarWithKeyboard = true,
-                ) {
-                    val provider =
-                        entryProvider<NavKey> {
-                            iosNavGraph(
-                                backStack = backStack,
-                                uiViewModel = uiViewModel,
-                                multiBackstack = multiBackstack,
-                                settingsRadioConfigViewModel = settingsRadioConfigViewModelProvider,
-                            )
-                        }
-                    MeshtasticNavDisplay(
+        Box(Modifier.fillMaxSize().padding(bottom = keyboardPadding).consumeWindowInsets(WindowInsets.ime)) {
+            CompositionLocalProvider(LocalKeyboardOpen provides keyboardOpen) {
+                MeshtasticAppShell(multiBackstack = multiBackstack, uiViewModel = uiViewModel) {
+                    MeshtasticNavigationSuite(
                         multiBackstack = multiBackstack,
-                        entryProvider = provider,
+                        uiViewModel = uiViewModel,
                         modifier = Modifier.fillMaxSize(),
-                    )
+                        // The app shrinks above the keyboard (padding above), so the bar would ride on top of it.
+                        hideBottomBarWithKeyboard = true,
+                    ) {
+                        val provider =
+                            entryProvider<NavKey> {
+                                iosNavGraph(
+                                    backStack = backStack,
+                                    uiViewModel = uiViewModel,
+                                    multiBackstack = multiBackstack,
+                                    settingsRadioConfigViewModel = settingsRadioConfigViewModelProvider,
+                                )
+                            }
+                        MeshtasticNavDisplay(
+                            multiBackstack = multiBackstack,
+                            entryProvider = provider,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             }
         }

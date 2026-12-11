@@ -17,6 +17,7 @@
 package org.meshtastic.core.ui.component
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 
@@ -35,3 +36,11 @@ val LocalBottomBarExtra = staticCompositionLocalOf<(@Composable (Modifier, Boole
  */
 @Suppress("CompositionLocalAllowlist")
 val LocalBottomBarExtraFillsBottomInset = staticCompositionLocalOf { false }
+
+/**
+ * apk-plus137: whether the on-screen keyboard is open, when the platform tracks it itself. Null (default) reads
+ * `WindowInsets.ime`. iOS sets it from UIKit's keyboard notifications: after a rotation Compose's ime inset could stay
+ * at the keyboard's height although the keyboard was gone, which left an empty strip and hid the bottom bar.
+ */
+@Suppress("CompositionLocalAllowlist")
+val LocalKeyboardOpen = compositionLocalOf<Boolean?> { null }

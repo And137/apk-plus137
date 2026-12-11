@@ -1168,6 +1168,12 @@
     <string name="fwplus_show_remembered_devices_count">Show out of range (%1$d)</string>
     <string name="fwplus_slot_card">Node %1$d</string>
     <string name="fwplus_slot_close">Close this card</string>
+    <plurals name="fwplus_filters_hiding">
+        <item quantity="one">Filters hide %1$d node</item>
+        <item quantity="other">Filters hide %1$d nodes</item>
+    </plurals>
+    <string name="fwplus_filters_show_all">Show all</string>
+    <string name="fwplus_traceroute_round_trip_definition">Time from sending the request to the answer, in seconds</string>
     <string name="fwplus_slot_locked_update">Wait until the firmware update ends: switching cards now would stop it.</string>
     <string name="fwplus_slot_node_in_other_card">This node is already open in card %1$d. Switch to that card, or close it first.</string>
     <string name="fwplus_sniffer">FW+ Packet viewer</string>

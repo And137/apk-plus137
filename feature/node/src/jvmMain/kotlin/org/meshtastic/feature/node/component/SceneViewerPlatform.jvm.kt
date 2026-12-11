@@ -34,4 +34,6 @@ internal actual fun DeviceModelScene(
     if (visible) SceneViewerModelScene(glb, bounds, onError, modifier)
 }
 
+internal actual val deviceModelViewerAvailable: Boolean = true
+
 internal actual val deviceModelDrawsScreen: Boolean = false

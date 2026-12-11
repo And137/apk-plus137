@@ -80,10 +80,32 @@ section to the change log at the end (newest first).
   N entries" and lets the list grow to N (`ManualRoutesConfig.capacity` in `FwPlusManualRoutesScreen.kt`); a node that
   sends 0 / nothing keeps the old cap of 10 (`MANUAL_ROUTES_MAX`, builds 13714-13717) and shows no number. Copy the
   field into the firmware's own proto with the same number.
+- **Node list: single nodes missing although the map shows them (TestFlight report, 2026-12-11, not reproduced yet).**
+  Hypothesis 2: the list (`NodeInfoDao.getNodes` via `observeCurrentDb`, `SwitchingNodeInfoReadDataSource.getNodesFlow`)
+  does not re-emit after a node row is inserted, while the map reads `nodeDBbyNum`, a different query. Such a node
+  would show on the list only after a card switch or an app restart. Also seen in the stock app. Ruled out: the
+  "Show unknown" filter (a node still showed with it off), `GetFilteredNodesUseCase` and the default filter values.
+  Waiting for the tester's answers (does a restart fix it? does the "Filters hide N nodes" row show? ignored / MQTT?).
+  If it is the re-emit: log DB count vs. filtered count per emission, then fix the invalidation.
 - The ESP32 OTA loader update was dropped from the plans by the user on 2026-12-06: do not start it. (The nRF52
   bootloader update over Bluetooth is done on both platforms: 137.21, iOS tested 2026-12-06.)
 
 ## Change log for the iOS port
+
+### From the Mac session (2026-12-11), TestFlight fixes: shared code touched
+
+- Node list: `HiddenByFiltersRow` ("Filters hide N nodes" + "Show all") and `NodeFilterPreferences.clearFilters()`;
+  `NodeFilterSearchBar` takes `resetKey`.
+- `LocalKeyboardOpen` (core:ui `BottomBarExtra.kt`): iOS tells the navigation suite whether its own keyboard tracker
+  reports an open keyboard; Android/desktop leave it null and keep the `WindowInsets.ime` check.
+- Polish `save_and_restart` is now "Zapisz i zrestartuj"; traceroute round-trip info uses the new string
+  `fwplus_traceroute_round_trip_definition` (the old one showed a raw `%1$s`).
+- `RadioConfigItemList(showDiscoveryLink)`: iOS passes false (it has its own Local Mesh Discovery section).
+- `deviceModelViewerAvailable` (feature:node, expect/actual): false on iOS, so the node icon does not open the 3D
+  viewer there. Android and desktop unchanged.
+- `DeviceHardwareRepositoryImpl.resolveHardware`: a reported build env that is only the model name (old stock, e.g.
+  `XIAO_NRF52_KIT`) is ignored in favour of the catalog's PlatformIO target; before, firmware updates of such nodes
+  failed with "Could not find firmware".
 
 ### From the Mac session (2026-12-08), for the next release
 

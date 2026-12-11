@@ -19,6 +19,7 @@ package org.meshtastic.feature.node.list
 import kotlinx.coroutines.flow.map
 import org.koin.core.annotation.Single
 import org.meshtastic.core.model.NodeSortOption
+import org.meshtastic.core.repository.NodeFilterPrefs
 import org.meshtastic.core.repository.UiPrefs
 
 @Single
@@ -94,6 +95,11 @@ open class NodeFilterPreferences constructor(private val uiPrefs: UiPrefs) {
 
     open fun setShouldShowTelemetry(value: Boolean) {
         uiPrefs.setShouldShowTelemetry(value)
+    }
+
+    /** apk-plus137: every list filter back to its default, so no node is hidden. */
+    open fun clearFilters() {
+        uiPrefs.updateNodeFilters { NodeFilterPrefs() }
     }
 
     open fun toggleIncludeUnknown() {

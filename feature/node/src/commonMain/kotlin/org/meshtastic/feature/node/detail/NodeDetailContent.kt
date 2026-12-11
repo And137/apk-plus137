@@ -42,6 +42,7 @@ import org.meshtastic.feature.node.component.DisplayNameSection
 import org.meshtastic.feature.node.component.NodeDetailsSection
 import org.meshtastic.feature.node.component.NodeMenuAction
 import org.meshtastic.feature.node.component.NotesSection
+import org.meshtastic.feature.node.component.deviceModelViewerAvailable
 import org.meshtastic.feature.node.fwplus.FwPlusSection
 import org.meshtastic.feature.node.fwplus.PacketCounterSection
 import org.meshtastic.feature.node.fwplus.looksFwPlus
@@ -119,7 +120,7 @@ fun NodeDetailList(
                 onRequestUserInfo = {
                     onAction(NodeDetailAction.HandleNodeMenuAction(NodeMenuAction.RequestUserInfo(node)))
                 },
-                hasDeviceModel = uiState.metricsState.hasDeviceModel,
+                hasDeviceModel = uiState.metricsState.hasDeviceModel && deviceModelViewerAvailable,
                 onOpenDeviceModel = { onAction(NodeDetailAction.OpenDeviceModel(it)) },
             )
         }

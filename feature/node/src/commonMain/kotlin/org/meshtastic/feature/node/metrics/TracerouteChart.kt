@@ -43,7 +43,7 @@ import org.meshtastic.core.model.fullRouteDiscovery
 import org.meshtastic.core.model.inboundRouteDiscovery
 import org.meshtastic.core.model.util.TimeConstants.MS_PER_SEC
 import org.meshtastic.core.resources.Res
-import org.meshtastic.core.resources.traceroute_duration
+import org.meshtastic.core.resources.fwplus_traceroute_round_trip_definition
 import org.meshtastic.core.resources.traceroute_forward_hops
 import org.meshtastic.core.resources.traceroute_outgoing_route
 import org.meshtastic.core.resources.traceroute_return_hops
@@ -167,7 +167,8 @@ internal val TRACEROUTE_INFO_DATA =
         ),
         InfoDialogData(
             titleRes = Res.string.traceroute_round_trip,
-            definitionRes = Res.string.traceroute_duration,
+            // apk-plus137: traceroute_duration is a "Duration: %1$s s" template; with no value it showed the raw %1$s.
+            definitionRes = Res.string.fwplus_traceroute_round_trip_definition,
             color = TracerouteMetric.ROUND_TRIP.color,
         ),
     )

@@ -23,6 +23,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,11 +39,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -56,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.model.Node
@@ -63,6 +67,8 @@ import org.meshtastic.core.model.NodeListDensity
 import org.meshtastic.core.model.excludes
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.channel_invalid
+import org.meshtastic.core.resources.fwplus_filters_hiding
+import org.meshtastic.core.resources.fwplus_filters_show_all
 import org.meshtastic.core.resources.hop_histogram_title
 import org.meshtastic.core.resources.node_list_help_title
 import org.meshtastic.core.resources.nodes
@@ -155,6 +161,7 @@ fun NodeListScreen(
     val unfilteredNodes by viewModel.unfilteredNodeList.collectAsStateWithLifecycle()
     val deviceImageUrls by viewModel.deviceImageUrls.collectAsStateWithLifecycle()
     val ignoredNodeCount = unfilteredNodes.count { it.isIgnored }
+    var searchResetKey by remember { mutableIntStateOf(0) }
 
     // No cache window here: this pane renders inside ThreePaneScaffold's LookaheadScope, where a
     // prefetched item can reach the main placement pass before the lookahead pass has measured it.
@@ -366,12 +373,28 @@ fun NodeListScreen(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                         )
                         val filterPrefs = viewModel.nodeFilterPreferences
+                        // apk-plus137: a filter left on (e.g. "only FW+" or a search) hid most nodes with nothing but
+                        // the shown count to say so, while the map still had them. Say it, with a one-tap way back.
+                        // Ignored nodes have their own view (showIgnored), so they do not count as hidden by filters.
+                        val inView = unfilteredNodes.count { it.isIgnored == state.filter.showIgnored }
+                        val hiddenCount = inView - nodes.size
+                        if (state.filter.isActive && hiddenCount > 0) {
+                            HiddenByFiltersRow(
+                                hiddenCount = hiddenCount,
+                                onShowAll = {
+                                    viewModel.nodeFilterText = ""
+                                    filterPrefs.clearFilters()
+                                    searchResetKey++
+                                },
+                            )
+                        }
                         NodeFilterSearchBar(
                             filterText = state.filter.filterText,
                             onTextChange = { viewModel.nodeFilterText = it },
                             currentSortOption = state.sort,
                             onSortSelect = viewModel::setSortOption,
                             modifier = Modifier.fillMaxWidth(),
+                            resetKey = searchResetKey,
                             searchResults = {
                                 // The full-screen expanded bar hides the sticky header's counts.
                                 LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -470,4 +493,21 @@ private fun NodeListEmptyState(
             { Button(onClick = onNavigateToConnections) { Text(stringResource(Res.string.set_up_connection)) } }
         },
     )
+}
+
+/** apk-plus137: how many nodes the active filters hide, and a button that turns every filter off. */
+@Composable
+private fun HiddenByFiltersRow(hiddenCount: Int, onShowAll: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = pluralStringResource(Res.plurals.fwplus_filters_hiding, hiddenCount, hiddenCount),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.tertiary,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onShowAll) { Text(stringResource(Res.string.fwplus_filters_show_all)) }
+    }
 }
