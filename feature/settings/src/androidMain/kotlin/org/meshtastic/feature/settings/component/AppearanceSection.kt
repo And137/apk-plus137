@@ -29,9 +29,9 @@ import androidx.core.net.toUri
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.app_settings
+import org.meshtastic.core.resources.online_window_title
 import org.meshtastic.core.resources.preferences_language
 import org.meshtastic.core.resources.theme
-import org.meshtastic.core.resources.online_window_title
 import org.meshtastic.core.resources.units
 import org.meshtastic.core.ui.component.ListItem
 import org.meshtastic.core.ui.icon.ChevronRight

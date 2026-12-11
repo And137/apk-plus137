@@ -55,9 +55,9 @@ import org.meshtastic.core.resources.help_and_documentation
 import org.meshtastic.core.resources.import_configuration
 import org.meshtastic.core.resources.info
 import org.meshtastic.core.resources.node_layout_section_title
+import org.meshtastic.core.resources.online_window_title
 import org.meshtastic.core.resources.preferences_language
 import org.meshtastic.core.resources.theme
-import org.meshtastic.core.resources.online_window_title
 import org.meshtastic.core.resources.units
 import org.meshtastic.core.resources.wifi_devices
 import org.meshtastic.core.ui.component.ListItem
@@ -81,12 +81,12 @@ import org.meshtastic.feature.settings.component.CacheLimitPreference
 import org.meshtastic.feature.settings.component.ExpressiveSection
 import org.meshtastic.feature.settings.component.FullMessageTimestampsSetting
 import org.meshtastic.feature.settings.component.HomoglyphSetting
+import org.meshtastic.feature.settings.component.OnlineWindowPickerDialog
 import org.meshtastic.feature.settings.component.RadioAdminAppBar
 import org.meshtastic.feature.settings.component.ThemePickerDialog
-import org.meshtastic.feature.settings.component.OnlineWindowPickerDialog
-import org.meshtastic.feature.settings.component.onlineWindowSummary
 import org.meshtastic.feature.settings.component.UnitsOption
 import org.meshtastic.feature.settings.component.UnitsPickerDialog
+import org.meshtastic.feature.settings.component.onlineWindowSummary
 import org.meshtastic.feature.settings.navigation.ConfigRoute
 import org.meshtastic.feature.settings.navigation.ModuleRoute
 import org.meshtastic.feature.settings.radio.RadioConfigItemList
@@ -129,6 +129,15 @@ fun IosSettingsScreen(
 
     var showThemePickerDialog by remember { mutableStateOf(false) }
     var showUnitsPickerDialog by remember { mutableStateOf(false) }
+    var showOnlineWindowDialog by remember { mutableStateOf(false) }
+    val onlineWindowHours by settingsViewModel.onlineWindowHours.collectAsStateWithLifecycle()
+    if (showOnlineWindowDialog) {
+        OnlineWindowPickerDialog(
+            currentHours = onlineWindowHours,
+            onSelect = settingsViewModel::setOnlineWindowHours,
+            onDismiss = { showOnlineWindowDialog = false },
+        )
+    }
     val unitsOverride = UnitsOverride.fromValue(settingsViewModel.unitsOverride.collectAsStateWithLifecycle().value)
     if (showUnitsPickerDialog) {
         UnitsPickerDialog(
