@@ -74,6 +74,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
@@ -109,6 +110,7 @@ import org.meshtastic.core.resources.send
 import org.meshtastic.core.resources.type_a_message
 import org.meshtastic.core.resources.unknown_channel
 import org.meshtastic.core.ui.component.InlineStyle
+import org.meshtastic.core.ui.component.LocalKeyboardOpen
 import org.meshtastic.core.ui.component.ShareContactDialog
 import org.meshtastic.core.ui.component.smartScrollToIndex
 import org.meshtastic.core.ui.icon.History
@@ -409,6 +411,13 @@ fun MessageScreen(
             }
         }
 
+    // apk-plus137: on an iPhone held sideways the keyboard leaves less height than the title bar and the composer
+    // need together, so the channel name was drawn over the text being typed. Only iOS reports its own keyboard
+    // (LocalKeyboardOpen); Android and desktop keep the bar. The selection and search bars stay: search needs its
+    // field.
+    val windowSize = LocalWindowInfo.current.containerSize
+    val hideTopBarForKeyboard = LocalKeyboardOpen.current == true && windowSize.width > windowSize.height
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
@@ -457,7 +466,7 @@ fun MessageScreen(
                     onPrevious = viewModel::navigateToPreviousResult,
                     onNext = viewModel::navigateToNextResult,
                 )
-            } else {
+            } else if (!hideTopBarForKeyboard) {
                 MessageTopBar(
                     title = title,
                     channelIndex = channelIndex,
