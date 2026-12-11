@@ -80,13 +80,10 @@ section to the change log at the end (newest first).
   N entries" and lets the list grow to N (`ManualRoutesConfig.capacity` in `FwPlusManualRoutesScreen.kt`); a node that
   sends 0 / nothing keeps the old cap of 10 (`MANUAL_ROUTES_MAX`, builds 13714-13717) and shows no number. Copy the
   field into the firmware's own proto with the same number.
-- **Node list: single nodes missing although the map shows them (TestFlight report, 2026-12-11, not reproduced yet).**
-  Hypothesis 2: the list (`NodeInfoDao.getNodes` via `observeCurrentDb`, `SwitchingNodeInfoReadDataSource.getNodesFlow`)
-  does not re-emit after a node row is inserted, while the map reads `nodeDBbyNum`, a different query. Such a node
-  would show on the list only after a card switch or an app restart. Also seen in the stock app. Ruled out: the
-  "Show unknown" filter (a node still showed with it off), `GetFilteredNodesUseCase` and the default filter values.
-  Waiting for the tester's answers (does a restart fix it? does the "Filters hide N nodes" row show? ignored / MQTT?).
-  If it is the re-emit: log DB count vs. filtered count per emission, then fix the invalidation.
+- **Node list: single nodes missing although the map shows them (TestFlight report, 2026-12-11): solved, user error.**
+  The tester had "Exclude infrastructure" on, which hides routers and repeaters, and did not notice. The "Filters hide
+  N nodes" row with "Show all" (this series) now says so. No bug in the list query; a temporary diagnostic was added
+  and removed again.
 - The ESP32 OTA loader update was dropped from the plans by the user on 2026-12-06: do not start it. (The nRF52
   bootloader update over Bluetooth is done on both platforms: 137.21, iOS tested 2026-12-06.)
 

@@ -160,19 +160,6 @@ class NodeListViewModel(
         nodeRepository.getNodes().heardWhileUnsupported().stateInWhileSubscribed(initialValue = emptyList())
 
     /**
-     * TEMPORARY diagnostic (apk-plus137, TestFlight report of nodes on the map but not on the list): the nodes the full
-     * node table holds that the list query does not return, as "shortName id" strings. Empty when they agree.
-     */
-    val nodesMissingFromList: StateFlow<List<String>> =
-        combine(nodeRepository.nodeDBbyNum, unfilteredNodeList) { all, listed ->
-            val listedNums = listed.mapTo(HashSet()) { it.num }
-            all.values
-                .filter { it.num !in listedNums }
-                .map { "${it.user.short_name.ifBlank { "?" }} ${it.user.id.ifBlank { it.num.toString() }}" }
-        }
-            .stateInWhileSubscribed(initialValue = emptyList())
-
-    /**
      * Presents every node as heard while the firmware cannot report the field. The database is normalized
      * asynchronously when unsupported firmware connects; until that write lands, rows can still carry a false written
      * by a previous radio, and the marker, banner and removal offer would otherwise act on it.
