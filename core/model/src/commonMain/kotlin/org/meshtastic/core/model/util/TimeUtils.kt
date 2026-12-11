@@ -16,10 +16,31 @@
  */
 package org.meshtastic.core.model.util
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import org.meshtastic.core.common.util.nowInstant
 import kotlin.time.Duration.Companion.hours
 
-private val ONLINE_WINDOW_HOURS = 2.hours
+/**
+ * How long a node may stay silent and still count as online, in hours. The user sets it in the app settings (the
+ * preferences module feeds [setHours]); every online check (node list, map, counters, widgets) reads it from here.
+ */
+object OnlineWindow {
+    const val DEFAULT_HOURS = 2
+
+    /** The choices offered in the settings. */
+    val CHOICES_HOURS: List<Int> = listOf(1, 2, 4, 6, 8, 12, 24, 48, 72)
+
+    private val hoursState = MutableStateFlow(DEFAULT_HOURS)
+
+    val hours: StateFlow<Int>
+        get() = hoursState
+
+    /** Values below 1 fall back to the default, so a damaged preference cannot make every node look inactive. */
+    fun setHours(value: Int) {
+        hoursState.value = if (value >= 1) value else DEFAULT_HOURS
+    }
+}
 
 /**
  * How recently a node must have been heard to count as online, in seconds.
@@ -27,6 +48,7 @@ private val ONLINE_WINDOW_HOURS = 2.hours
  * Exposed as well as applied by [onlineTimeThreshold] because not every caller has the wall clock to hand: the map's
  * filter rules are pure functions given a `now`, so they compare against this window rather than re-reading the clock.
  */
-val ONLINE_WINDOW_SECONDS: Long = ONLINE_WINDOW_HOURS.inWholeSeconds
+val ONLINE_WINDOW_SECONDS: Long
+    get() = OnlineWindow.hours.value.hours.inWholeSeconds
 
-fun onlineTimeThreshold(): Int = (nowInstant - ONLINE_WINDOW_HOURS).epochSeconds.toInt()
+fun onlineTimeThreshold(): Int = (nowInstant - OnlineWindow.hours.value.hours).epochSeconds.toInt()

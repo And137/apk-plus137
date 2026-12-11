@@ -117,7 +117,10 @@ message BroadcastAssistConfig {
   repeated uint32 allowed_ports = 8;
 }
 
-// ModuleConfig.manual_routes (137), FW+137 13714: next hops assigned by hand, up to 10 entries, saved without a reboot
+// ModuleConfig.manual_routes (137), FW+137 13714: next hops assigned by hand, saved without a reboot. From 13718 the node
+// keeps up to max_routes entries, more than one admin message holds (233 bytes, about 15 entries), so the list is read in
+// pages (get_module_config_request 1000 + n returns the page that starts at entry n; 137 is page 0) and written in chunks
+// (offset, more).
 message ManualRoutesConfig {
   message Route {
     fixed32 dest = 1;
@@ -127,9 +130,16 @@ message ManualRoutesConfig {
     bool permanent = 3;
   }
   repeated Route routes = 1;
-  // How many entries this node can keep, reported by the node (more with PSRAM than without). 0: not reported (builds
-  // before it, which keep 10). Read-only: the node ignores it in a set_module_config.
+  // How many entries this node can keep, reported by the node. 0: not reported (builds before 13718, which keep 10).
+  // Read-only: the node ignores it in a set_module_config.
   uint32 max_routes = 2;
+  // FW+ 13718, read-only: how many entries the node holds in all; a reply carries one page of them. 0: not reported.
+  uint32 total = 3;
+  // FW+ 13718: index in the list of the first entry of this reply page or set chunk.
+  uint32 offset = 4;
+  // FW+ 13718, set only: more chunks follow. The node collects the chunks and replaces its list when the chunk without
+  // this flag arrives (offset 0 starts a new upload); one chunk with offset 0 and no flag replaces it at once.
+  bool more = 5;
 }
 
 // Telemetry.local_stats_extended (20)

@@ -14,6 +14,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+@file:Suppress("TooManyFunctions")
+
 package org.meshtastic.core.fwplus
 
 import com.squareup.wire.Message
@@ -91,6 +93,45 @@ val ModuleConfig.broadcastAssist: BroadcastAssistConfig?
 val ModuleConfig.manualRoutes: ManualRoutesConfig?
     get() = UnknownFields.readMessage(unknownFields, MODULE_MANUAL_ROUTES, ManualRoutesConfig.ADAPTER)
 
+/**
+ * Entries per chunk of a manual next hop upload: one admin message holds 233 bytes, and an entry takes up to 14 of
+ * them. The node pages its replies the same way.
+ */
+const val MANUAL_ROUTES_CHUNK = 12
+
+/**
+ * This list split for upload (FW+ 13718): chunks of [MANUAL_ROUTES_CHUNK] entries, each saying where it starts
+ * (`offset`) and whether more follow, with the node-reported fields (`max_routes`, `total`) left out. A list that fits
+ * one chunk is one plain chunk, as builds before 13718 take it; an empty list is one empty chunk, which clears the
+ * list.
+ */
+fun ManualRoutesConfig.toUploadChunks(): List<ManualRoutesConfig> {
+    if (routes.isEmpty()) return listOf(ManualRoutesConfig())
+    val parts = routes.chunked(MANUAL_ROUTES_CHUNK)
+    return parts.mapIndexed { index, part ->
+        ManualRoutesConfig(routes = part, offset = index * MANUAL_ROUTES_CHUNK, more = index < parts.lastIndex)
+    }
+}
+
+/**
+ * This list (null: none held yet) with [page] merged in: a page or chunk that starts at entry 0 replaces the list, a
+ * later one is appended to the entries before its offset. Null when a later page does not follow what is held, so a gap
+ * never ends up in the list. The limit the node reported is kept when [page] does not carry one.
+ */
+fun ManualRoutesConfig?.withPage(page: ManualRoutesConfig): ManualRoutesConfig? {
+    val limit = page.max_routes.takeIf { it > 0 } ?: this?.max_routes ?: 0
+    val before = this?.routes.orEmpty()
+    return if (page.offset == 0 || before.size >= page.offset) {
+        page.copy(routes = before.take(page.offset) + page.routes, max_routes = limit, offset = 0, more = false)
+    } else {
+        null
+    }
+}
+
+/** True while the node holds more manual next hops than this copy has (pages are still missing). */
+val ManualRoutesConfig.isIncomplete: Boolean
+    get() = total > routes.size
+
 /** True when this ModuleConfig carries any FW+ payload. */
 val ModuleConfig.hasFwPlusPayload: Boolean
     get() = nodeMod != null || nodeModAdmin != null || broadcastAssist != null || manualRoutes != null
@@ -144,8 +185,11 @@ fun LocalModuleConfig.withFwPlusSections(config: ModuleConfig): LocalModuleConfi
     config.broadcastAssist?.let {
         fields = UnknownFields.writeMessage(fields, MODULE_BROADCAST_ASSIST, BroadcastAssistConfig.ADAPTER, it)
     }
-    config.manualRoutes?.let {
-        fields = UnknownFields.writeMessage(fields, MODULE_MANUAL_ROUTES, ManualRoutesConfig.ADAPTER, it)
+    config.manualRoutes?.let { incoming ->
+        // A page or chunk that starts after entry 0 extends the list held; a gap leaves it as it was.
+        manualRoutes.withPage(incoming)?.let {
+            fields = UnknownFields.writeMessage(fields, MODULE_MANUAL_ROUTES, ManualRoutesConfig.ADAPTER, it)
+        }
     }
     return if (fields == unknownFields) this else newBuilder().apply { replaceUnknownFields(fields) }.build()
 }

@@ -73,13 +73,7 @@ section to the change log at the end (newest first).
 
 ## Open items (shared code, do them together with the iOS work)
 
-- **Firmware: report the manual next hop limit.** The app's `fwplus.proto` has `ManualRoutesConfig.max_routes = 2`
-  (uint32, read-only, from the Mac session 2026-12-08). Wanted in firmware-plus137: fill it in every
-  `get_module_config` answer for section 137 with how many entries this build keeps (more with PSRAM than without;
-  the user plans to raise the count), and ignore it in `set_module_config`. The app then shows "This node keeps up to
-  N entries" and lets the list grow to N (`ManualRoutesConfig.capacity` in `FwPlusManualRoutesScreen.kt`); a node that
-  sends 0 / nothing keeps the old cap of 10 (`MANUAL_ROUTES_MAX`, builds 13714-13717) and shows no number. Copy the
-  field into the firmware's own proto with the same number.
+- **Manual next hop limit: done in FW+137 13718 / app 137.27** (the firmware now reports `max_routes`, keeps 32 on every board, and the app pages and chunks lists longer than 12 entries; see the 137.27 entry).
 - **Node list: single nodes missing although the map shows them (TestFlight report, 2026-12-11): solved, user error.**
   The tester had "Exclude infrastructure" on, which hides routers and repeaters, and did not notice. The "Filters hide
   N nodes" row with "Show all" (this series) now says so. No bug in the list query; a temporary diagnostic was added
@@ -88,6 +82,29 @@ section to the change log at the end (newest first).
   bootloader update over Bluetooth is done on both platforms: 137.21, iOS tested 2026-12-06.)
 
 ## Change log for the iOS port
+
+### 137.27: manual next hops beyond 10 (FW+137 13718)
+
+- Firmware 13718 keeps up to 32 manual next hops (same on every board: the compile-time FromRadio limit of 512 bytes
+  rules out a bigger static array, and a PSRAM-only size is not possible). It fills `ManualRoutesConfig.max_routes` in
+  every answer, plus `total` (entries held). An admin message holds 233 bytes, so a list of more than 12 entries is
+  exchanged in parts; shared code in `core/fwplus` (`toUploadChunks`, `withPage`, `isIncomplete`) and the view model.
+- Read: a `get_module_config` for type `1000 + n` (`FwPlusModuleConfigType.MANUAL_ROUTES_PAGE_BASE`) returns the page
+  starting at entry n (12 entries); type 137 is page 0. The view model asks for the next page while `total` exceeds
+  the entries held, inside the same loading overlay.
+- Write: `RadioConfigViewModel.setManualRoutes` sends chunks of 12 with `offset` and `more`; the node assembles them
+  and applies the list with the last chunk (a chunk that does not follow the previous one is answered with an error).
+  A list of up to 12 entries is one plain message, so builds 13714-13717 still accept it. Older firmware silently
+  keeps only the first 10 entries; the screen's limit comes from `max_routes` (10 when the node reports nothing).
+- If a read stops partway the screen disables saving (`isIncomplete`) so missing entries are not dropped; Fetch
+  still works.
+- iOS: nothing to do beyond picking up shared code; check a list of 13+ entries on a 13718 node.
+- Settings, "App" section: new item "Node inactivity time" (1, 2, 4, 6, 8, 12, 24, 48 or 72 hours, default 2). Shared
+  code: `OnlineWindow` (core:model) replaces the fixed 2 hours behind `onlineTimeThreshold()` / `ONLINE_WINDOW_SECONDS`,
+  `UiPrefs.onlineWindowHours` feeds it, `OnlineWindowPickerDialog` is the dialog; `IosSettingsScreen` has the item
+  next to Units (check the row and the dialog on iOS). The node list and the online count re-query when it changes.
+- Broadcast Assist: the "Max extra hops" field is gone from the screen (the firmware never used it; raising hops risks
+  loops). The proto field stays.
 
 ### From the Mac session (2026-12-11), TestFlight fixes: shared code touched
 

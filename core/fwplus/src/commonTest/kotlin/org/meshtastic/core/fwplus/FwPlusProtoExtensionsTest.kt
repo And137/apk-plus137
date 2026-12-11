@@ -23,6 +23,7 @@ import okio.ByteString
 import okio.ByteString.Companion.encodeUtf8
 import org.meshtastic.fwplus.proto.BroadcastAssistConfig
 import org.meshtastic.fwplus.proto.LocalStatsExtended
+import org.meshtastic.fwplus.proto.ManualRoutesConfig
 import org.meshtastic.fwplus.proto.NodeModAdminConfig
 import org.meshtastic.fwplus.proto.NodeModConfig
 import org.meshtastic.fwplus.proto.OnDemand
@@ -312,5 +313,47 @@ class FwPlusProtoExtensionsTest {
             varint(55, 7)
         }
         assertEquals(expected, config.encodeByteString())
+    }
+
+    private fun routes(from: Int, count: Int) = List(count) { ManualRoutesConfig.Route(dest = from + it, next_hop = 1) }
+
+    @Test
+    fun shortManualListIsOnePlainChunk() {
+        val chunks = ManualRoutesConfig(routes = routes(100, 5)).toUploadChunks()
+        assertEquals(1, chunks.size)
+        assertEquals(0, chunks[0].offset)
+        assertFalse(chunks[0].more)
+    }
+
+    @Test
+    fun emptyManualListIsOneEmptyChunk() {
+        assertEquals(listOf(ManualRoutesConfig()), ManualRoutesConfig().toUploadChunks())
+    }
+
+    @Test
+    fun longManualListSplitsWithOffsetsAndMore() {
+        val chunks = ManualRoutesConfig(routes = routes(100, 30), max_routes = 32, total = 30).toUploadChunks()
+        assertEquals(listOf(12, 12, 6), chunks.map { it.routes.size })
+        assertEquals(listOf(0, 12, 24), chunks.map { it.offset })
+        assertEquals(listOf(true, true, false), chunks.map { it.more })
+        assertTrue(chunks.all { it.max_routes == 0 && it.total == 0 })
+    }
+
+    @Test
+    fun manualPagesAppendUntilComplete() {
+        val first = ManualRoutesConfig(routes = routes(100, 12), max_routes = 32, total = 20)
+        var held: ManualRoutesConfig? = null.withPage(first)
+        assertTrue(held!!.isIncomplete)
+        held = held.withPage(ManualRoutesConfig(routes = routes(112, 8), total = 20, offset = 12))
+        assertEquals(20, held!!.routes.size)
+        assertEquals(32, held.max_routes)
+        assertFalse(held.isIncomplete)
+    }
+
+    @Test
+    fun manualPageWithAGapIsRefused() {
+        val held = ManualRoutesConfig(routes = routes(100, 5), total = 20)
+        assertNull(held.withPage(ManualRoutesConfig(routes = routes(112, 8), total = 20, offset = 12)))
+        assertNull(null.withPage(ManualRoutesConfig(routes = routes(112, 8), total = 20, offset = 12)))
     }
 }

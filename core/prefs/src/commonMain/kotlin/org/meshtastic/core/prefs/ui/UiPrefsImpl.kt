@@ -35,6 +35,7 @@ import kotlinx.coroutines.launch
 import org.koin.core.annotation.Single
 import org.meshtastic.core.di.CoroutineDispatchers
 import org.meshtastic.core.model.DeviceType
+import org.meshtastic.core.model.util.OnlineWindow
 import org.meshtastic.core.prefs.cachedFlow
 import org.meshtastic.core.prefs.di.UiDataStore
 import org.meshtastic.core.repository.NodeFilterPrefs
@@ -60,6 +61,20 @@ class UiPrefsImpl(private val dataStore: UiDataStore, dispatchers: CoroutineDisp
 
     override fun setTheme(value: Int) {
         scope.launch { dataStore.edit { it[KEY_THEME] = value } }
+    }
+
+    // Eagerly: the node list and every online check read the window from OnlineWindow, which this keeps current.
+    override val onlineWindowHours: StateFlow<Int> =
+        dataStore.data
+            .map { it[KEY_ONLINE_WINDOW_HOURS] ?: OnlineWindow.DEFAULT_HOURS }
+            .stateIn(scope, SharingStarted.Eagerly, OnlineWindow.DEFAULT_HOURS)
+
+    init {
+        scope.launch { onlineWindowHours.collect { OnlineWindow.setHours(it) } }
+    }
+
+    override fun setOnlineWindowHours(value: Int) {
+        scope.launch { dataStore.edit { it[KEY_ONLINE_WINDOW_HOURS] = value } }
     }
 
     // Eagerly, unlike most prefs here: LocaleUnitsProvider folds this into every unit the app renders, so the window
@@ -434,6 +449,7 @@ class UiPrefsImpl(private val dataStore: UiDataStore, dispatchers: CoroutineDisp
         /** Mesh+ 137 starts dark: AppCompatDelegate.MODE_NIGHT_YES. */
         const val DEFAULT_THEME = 2
         private val KEY_UNITS_OVERRIDE = intPreferencesKey("units_override")
+        private val KEY_ONLINE_WINDOW_HOURS = intPreferencesKey("online-window-hours")
         val KEY_LOCALE = stringPreferencesKey("locale")
         val KEY_NODE_SORT = intPreferencesKey("node-sort-option")
         val KEY_CHIRPY_HOP_BEST_SCORE = intPreferencesKey("chirpy-hop-best-score")

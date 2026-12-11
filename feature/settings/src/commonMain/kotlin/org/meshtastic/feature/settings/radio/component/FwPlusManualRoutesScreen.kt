@@ -48,7 +48,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.meshtastic.core.common.util.NumberFormatter
 import org.meshtastic.core.common.util.nowMillis
-import org.meshtastic.core.fwplus.fwPlusModuleConfig
+import org.meshtastic.core.fwplus.isIncomplete
 import org.meshtastic.core.fwplus.manualRoutes
 import org.meshtastic.core.model.Node
 import org.meshtastic.core.model.effectiveLongName
@@ -119,7 +119,8 @@ fun FwPlusManualRoutesScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit
     val state by viewModel.radioConfigState.collectAsStateWithLifecycle()
     val destNode by viewModel.destNode.collectAsStateWithLifecycle()
     val formState = rememberConfigState(initialValue = state.moduleConfig.manualRoutes ?: ManualRoutesConfig())
-    val enabled = state.connected
+    // Pages still missing (a read that stopped part way): saving then would drop the entries not yet received.
+    val enabled = state.connected && state.moduleConfig.manualRoutes?.isIncomplete != true
     val targetNum = destNode?.num ?: 0
     val neighborsViewModel =
         koinViewModel<ManualRoutesNeighborsViewModel>(key = "manualRoutesNeighbors-$targetNum") {
@@ -142,13 +143,14 @@ fun FwPlusManualRoutesScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit
         responseState = state.responseState,
         showConnectPrompt = state.connectPromptVisible,
         onDismissPacketResponse = viewModel::clearPacketResponse,
-        onSave = { viewModel.setModuleConfig(fwPlusModuleConfig(it)) },
+        onSave = viewModel::setManualRoutes,
     ) {
         fieldItem(noManualRouteFields) {
             ManualRoutesListCard(
                 config = formState.value,
                 nodes = nodes,
                 enabled = enabled,
+                canFetch = state.connected,
                 onFetch = { viewModel.setResponseStateLoading(ModuleRoute.FW_PLUS_MANUAL_ROUTES) },
                 onDelete = { formState.value = formState.value.withoutRoute(it) },
             )
@@ -193,6 +195,7 @@ private fun ManualRoutesListCard(
     config: ManualRoutesConfig,
     nodes: Map<Int, Node>,
     enabled: Boolean,
+    canFetch: Boolean,
     onFetch: () -> Unit,
     onDelete: (Int) -> Unit,
 ) {
@@ -211,7 +214,7 @@ private fun ManualRoutesListCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            OutlinedButton(onClick = onFetch, enabled = enabled) { Text(stringResource(Res.string.fwplus_mr_fetch)) }
+            OutlinedButton(onClick = onFetch, enabled = canFetch) { Text(stringResource(Res.string.fwplus_mr_fetch)) }
         }
         HorizontalDivider()
         if (config.routes.isEmpty()) {

@@ -920,8 +920,6 @@
     <string name="fwplus_ba_enabled">Enabled</string>
     <string name="fwplus_ba_jitter_ms">Jitter (ms)</string>
     <string name="fwplus_ba_jitter_ms_summary">Random wait of up to this long before the reflood, so neighbours do not transmit at once. Default 400 ms; 0 works as 400.</string>
-    <string name="fwplus_ba_max_extra_hops">Max extra hops</string>
-    <string name="fwplus_ba_max_extra_hops_summary">Default 1. FW+137 does not use it yet: a reflood never raises the hop limit.</string>
     <string name="fwplus_ba_ports_note">Refloods text messages only (and encrypted broadcasts it cannot read).</string>
     <string name="fwplus_ba_window_ms">Window (ms)</string>
     <string name="fwplus_ba_window_ms_summary">Time in which copies of one broadcast are counted. Default 600 ms; 0 works as 600.</string>
@@ -972,6 +970,11 @@
     <string name="fwplus_fi_waiting">Waiting for the node…</string>
     <string name="fwplus_fi_waiting_parts">Waiting for the node… %1$d/%2$d</string>
     <string name="fwplus_filter_known_only">Known FW+ only</string>
+    <plurals name="fwplus_filters_hiding">
+        <item quantity="one">Filters hide %1$d node</item>
+        <item quantity="other">Filters hide %1$d nodes</item>
+    </plurals>
+    <string name="fwplus_filters_show_all">Show all</string>
     <string name="fwplus_flood_guard">Flood guard</string>
     <string name="fwplus_flood_guard_enabled">Enable flood guard</string>
     <string name="fwplus_flood_guard_enabled_summary">On by default. Penalized nodes are listed in OnDemand under Ignored nodes.</string>
@@ -993,16 +996,16 @@
     <string name="fwplus_more">More…</string>
     <string name="fwplus_mr_add">New entry</string>
     <string name="fwplus_mr_add_button">Add to the list</string>
+    <plurals name="fwplus_mr_capacity">
+        <item quantity="one">This node keeps up to %1$d entry.</item>
+        <item quantity="other">This node keeps up to %1$d entries.</item>
+    </plurals>
     <string name="fwplus_mr_delete">Delete entry</string>
     <string name="fwplus_mr_destination">Destination node (!id or name)</string>
     <string name="fwplus_mr_empty">No manually assigned nodes.</string>
     <string name="fwplus_mr_entries">Assigned next hops</string>
     <string name="fwplus_mr_fetch">Fetch assigned next hops</string>
     <string name="fwplus_mr_full">The list is full. Delete an entry first.</string>
-    <plurals name="fwplus_mr_capacity">
-        <item quantity="one">This node keeps up to %1$d entry.</item>
-        <item quantity="other">This node keeps up to %1$d entries.</item>
-    </plurals>
     <string name="fwplus_mr_neighbor_signal">SNR %1$s dB · RSSI %2$d dBm</string>
     <string name="fwplus_mr_neighbors">Direct neighbours (OnDemand)</string>
     <string name="fwplus_mr_neighbors_fetch">Fetch neighbours</string>
@@ -1168,12 +1171,6 @@
     <string name="fwplus_show_remembered_devices_count">Show out of range (%1$d)</string>
     <string name="fwplus_slot_card">Node %1$d</string>
     <string name="fwplus_slot_close">Close this card</string>
-    <plurals name="fwplus_filters_hiding">
-        <item quantity="one">Filters hide %1$d node</item>
-        <item quantity="other">Filters hide %1$d nodes</item>
-    </plurals>
-    <string name="fwplus_filters_show_all">Show all</string>
-    <string name="fwplus_traceroute_round_trip_definition">Time from sending the request to the answer, in seconds</string>
     <string name="fwplus_slot_locked_update">Wait until the firmware update ends: switching cards now would stop it.</string>
     <string name="fwplus_slot_node_in_other_card">This node is already open in card %1$d. Switch to that card, or close it first.</string>
     <string name="fwplus_sniffer">FW+ Packet viewer</string>
@@ -1199,6 +1196,7 @@
     <string name="fwplus_telemetry_limiter_enabled_summary">Enable per-minute telemetry packet limiting.</string>
     <string name="fwplus_telemetry_limiter_summary">Limits rebroadcast of other nodes' telemetry through this node to X packets per minute. Use only when you need to save energy or when telemetry becomes a serious issue.</string>
     <string name="fwplus_telemetry_packets_per_minute">Telemetry packets per minute</string>
+    <string name="fwplus_traceroute_round_trip_definition">Time from sending the request to the answer, in seconds</string>
     <string name="fwplus_try_again">Try again</string>
     <string name="fwplus_tx_util_limit">AirUtilTX limit</string>
     <string name="fwplus_tx_util_limit_summary">Added to the region duty cycle: the share of the last hour the node may spend transmitting (e.g. 10% in EU 868). Above it the node stops sending until its airtime drops. Stock: +0.</string>
@@ -1997,6 +1995,12 @@
     <string name="one_month">1M</string>
     <string name="one_week">1W</string>
     <string name="one_wire_temperature">1-Wire Temp</string>
+    <string name="online_window_dialog_summary">A node not heard for longer than this counts as inactive: it loses its online mark, drops out of the online count and is hidden while the filter that hides offline nodes is on. It applies to the node list, the map and the widgets.</string>
+    <plurals name="online_window_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <string name="online_window_title">Node inactivity time</string>
     <string name="only_favorites">Only Favorites</string>
     <!-- OPEN -->
     <string name="open_bluetooth_settings">Open Bluetooth settings</string>

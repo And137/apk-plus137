@@ -58,6 +58,12 @@ import org.meshtastic.core.domain.usecase.settings.InstallProfileUseCase
 import org.meshtastic.core.domain.usecase.settings.ProcessRadioResponseUseCase
 import org.meshtastic.core.domain.usecase.settings.RadioConfigUseCase
 import org.meshtastic.core.domain.usecase.settings.RadioResponseResult
+import org.meshtastic.core.fwplus.FwPlusModuleConfigType
+import org.meshtastic.core.fwplus.MANUAL_ROUTES_CHUNK
+import org.meshtastic.core.fwplus.fwPlusModuleConfig
+import org.meshtastic.core.fwplus.isIncomplete
+import org.meshtastic.core.fwplus.manualRoutes
+import org.meshtastic.core.fwplus.toUploadChunks
 import org.meshtastic.core.model.Capabilities
 import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.model.HamName
@@ -101,6 +107,7 @@ import org.meshtastic.core.ui.util.getChannelList
 import org.meshtastic.core.ui.viewmodel.safeLaunch
 import org.meshtastic.feature.settings.navigation.ConfigRoute
 import org.meshtastic.feature.settings.navigation.ModuleRoute
+import org.meshtastic.fwplus.proto.ManualRoutesConfig
 import org.meshtastic.proto.AdminMessage
 import org.meshtastic.proto.Channel
 import org.meshtastic.proto.ChannelSettings
@@ -654,6 +661,27 @@ open class RadioConfigViewModel(
             _radioConfigState.update { state -> state.copy(moduleConfig = state.moduleConfig.mergedWith(config)) }
             expectRestartIfLocal(config.saveRebootBehavior())
             radioConfigUseCase.setModuleConfig(destNum, config, onRequestId = ::registerWriteRequestId)
+        }
+    }
+
+    /**
+     * Saves the manual next hop list. Up to [MANUAL_ROUTES_CHUNK] entries go as one plain message, as nodes before FW+
+     * 13718 take it; a longer list is sent in chunks the node assembles and applies with the last one.
+     */
+    fun setManualRoutes(config: ManualRoutesConfig) {
+        val destNum = destNum ?: destNode.value?.num ?: return
+        val whole = config.copy(total = config.routes.size, offset = 0, more = false)
+        safeLaunch(tag = "setManualRoutes") {
+            _radioConfigState.update { state ->
+                state.copy(moduleConfig = state.moduleConfig.mergedWith(fwPlusModuleConfig(whole)))
+            }
+            for (chunk in config.toUploadChunks()) {
+                radioConfigUseCase.setModuleConfig(
+                    destNum,
+                    fwPlusModuleConfig(chunk),
+                    onRequestId = ::registerWriteRequestId,
+                )
+            }
         }
     }
 
@@ -1415,6 +1443,20 @@ open class RadioConfigViewModel(
                     state.copy(moduleConfig = state.moduleConfig.mergedWith(result.config))
                 }
                 if (!isLateRemoteRead) incrementCompleted()
+                if (!isLateRemoteRead && route == ModuleRoute.FW_PLUS_MANUAL_ROUTES.name) {
+                    // A list longer than one admin message arrives in pages: ask for the next while entries are
+                    // missing. Registered before this response's id is retired, like the channel chain above.
+                    val held = radioConfigState.value.moduleConfig.manualRoutes
+                    if (held != null && held.isIncomplete && result.config.manualRoutes != null) {
+                        safeLaunch(tag = "getNextManualRoutesPage") {
+                            radioConfigUseCase.getModuleConfig(
+                                destNum,
+                                FwPlusModuleConfigType.MANUAL_ROUTES_PAGE_BASE + held.routes.size,
+                                onRequestId = ::registerReadRequestId,
+                            )
+                        }
+                    }
+                }
             }
 
             is RadioResponseResult.CannedMessages -> {

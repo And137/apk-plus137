@@ -31,11 +31,13 @@ import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.app_settings
 import org.meshtastic.core.resources.preferences_language
 import org.meshtastic.core.resources.theme
+import org.meshtastic.core.resources.online_window_title
 import org.meshtastic.core.resources.units
 import org.meshtastic.core.ui.component.ListItem
 import org.meshtastic.core.ui.icon.ChevronRight
 import org.meshtastic.core.ui.icon.Distance
 import org.meshtastic.core.ui.icon.FormatPaint
+import org.meshtastic.core.ui.icon.History
 import org.meshtastic.core.ui.icon.Language
 import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.theme.AppTheme
@@ -49,6 +51,8 @@ internal fun ColumnScope.AppearanceSettingsContent(
     onShowThemePicker: () -> Unit,
     unitsSummary: String,
     onShowUnitsPicker: () -> Unit,
+    onlineWindowSummary: String,
+    onShowOnlineWindowPicker: () -> Unit,
 ) {
     val context = LocalContext.current
     val settingsLauncher =
@@ -89,6 +93,15 @@ internal fun ColumnScope.AppearanceSettingsContent(
         onShowUnitsPicker()
     }
 
+    ListItem(
+        text = stringResource(Res.string.online_window_title),
+        supportingText = onlineWindowSummary,
+        leadingIcon = MeshtasticIcons.History,
+        trailingIcon = null,
+    ) {
+        onShowOnlineWindowPicker()
+    }
+
     FullMessageTimestampsSetting(
         checked = showFullMessageTimestamps,
         onCheckedChange = onShowFullMessageTimestampsChange,
@@ -107,6 +120,8 @@ fun AppearanceSectionPreview() {
                 onShowThemePicker = {},
                 unitsSummary = "System default",
                 onShowUnitsPicker = {},
+                onlineWindowSummary = "2 hours",
+                onShowOnlineWindowPicker = {},
             )
         }
     }

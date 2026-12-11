@@ -41,6 +41,12 @@ object FwPlusModuleConfigType {
 
     /** FW+ 13714: next hops assigned by hand. Not part of the config dump at connect; read on demand. */
     const val MANUAL_ROUTES_CONFIG = 137
+
+    /**
+     * FW+ 13718: a request of this value + n asks for the page of the manual next hops that starts at entry n
+     * ([MANUAL_ROUTES_CONFIG] is page 0), for a list longer than one admin message holds.
+     */
+    const val MANUAL_ROUTES_PAGE_BASE = 1000
 }
 
 /** Field numbers of FW+ fields inside upstream messages. */

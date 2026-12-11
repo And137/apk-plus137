@@ -2075,6 +2075,14 @@
     <string name="udp_enabled">Rozgłaszanie UDP</string>
     <string name="undo">Cofnij</string>
     <string name="unit_khz">kHz</string>
+    <string name="online_window_dialog_summary">Węzeł, którego nie słychać dłużej niż ten czas, uchodzi za nieaktywny: traci znacznik online, nie wlicza się do liczby aktywnych i jest ukrywany, gdy włączony jest filtr ukrywający nieaktywne węzły. Dotyczy listy węzłów, mapy i widżetów.</string>
+    <string name="online_window_title">Czas nieaktywności węzła</string>
+    <plurals name="online_window_hours">
+        <item quantity="one">%1$d godzina</item>
+        <item quantity="few">%1$d godziny</item>
+        <item quantity="many">%1$d godzin</item>
+        <item quantity="other">%1$d godziny</item>
+    </plurals>
     <string name="units">Jednostki</string>
     <string name="units_imperial">Imperialne</string>
     <string name="units_metric">Metryczne</string>

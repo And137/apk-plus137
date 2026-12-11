@@ -55,6 +55,7 @@ import org.meshtastic.core.resources.preferences_system_default
 import org.meshtastic.core.resources.pt_BR
 import org.meshtastic.core.resources.supportedLocaleTags
 import org.meshtastic.core.resources.theme
+import org.meshtastic.core.resources.online_window_title
 import org.meshtastic.core.resources.units
 import org.meshtastic.core.resources.wifi_devices
 import org.meshtastic.core.resources.zh_CN
@@ -66,6 +67,7 @@ import org.meshtastic.core.ui.icon.Device
 import org.meshtastic.core.ui.icon.Distance
 import org.meshtastic.core.ui.icon.FormatPaint
 import org.meshtastic.core.ui.icon.HelpOutline
+import org.meshtastic.core.ui.icon.History
 import org.meshtastic.core.ui.icon.Info
 import org.meshtastic.core.ui.icon.Language
 import org.meshtastic.core.ui.icon.List
@@ -80,6 +82,8 @@ import org.meshtastic.feature.settings.component.HomoglyphSetting
 import org.meshtastic.feature.settings.component.NotificationSection
 import org.meshtastic.feature.settings.component.RadioAdminAppBar
 import org.meshtastic.feature.settings.component.ThemePickerDialog
+import org.meshtastic.feature.settings.component.OnlineWindowPickerDialog
+import org.meshtastic.feature.settings.component.onlineWindowSummary
 import org.meshtastic.feature.settings.component.UnitsOption
 import org.meshtastic.feature.settings.component.UnitsPickerDialog
 import org.meshtastic.feature.settings.navigation.ConfigRoute
@@ -219,6 +223,15 @@ fun DesktopSettingsScreen(
                         trailingIcon = null,
                     ) {
                         showUnitsPickerDialog = true
+                    }
+
+                    ListItem(
+                        text = stringResource(Res.string.online_window_title),
+                        supportingText = onlineWindowSummary(onlineWindowHours),
+                        leadingIcon = MeshtasticIcons.History,
+                        trailingIcon = null,
+                    ) {
+                        showOnlineWindowDialog = true
                     }
 
                     FullMessageTimestampsSetting(

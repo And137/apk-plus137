@@ -79,8 +79,6 @@ import org.meshtastic.core.resources.fwplus_ba_dup_threshold_summary
 import org.meshtastic.core.resources.fwplus_ba_enabled
 import org.meshtastic.core.resources.fwplus_ba_jitter_ms
 import org.meshtastic.core.resources.fwplus_ba_jitter_ms_summary
-import org.meshtastic.core.resources.fwplus_ba_max_extra_hops
-import org.meshtastic.core.resources.fwplus_ba_max_extra_hops_summary
 import org.meshtastic.core.resources.fwplus_ba_ports_note
 import org.meshtastic.core.resources.fwplus_ba_window_ms
 import org.meshtastic.core.resources.fwplus_ba_window_ms_summary
@@ -289,15 +287,6 @@ private fun BroadcastAssistCard(formState: ConfigState<BroadcastAssistConfig>, e
             enabled,
         ) {
             formState.value = value.copy(window_ms = it)
-        }
-        HorizontalDivider()
-        FwPlusNumber(
-            Res.string.fwplus_ba_max_extra_hops,
-            Res.string.fwplus_ba_max_extra_hops_summary,
-            value.max_extra_hops,
-            enabled,
-        ) {
-            formState.value = value.copy(max_extra_hops = it)
         }
         HorizontalDivider()
         FwPlusNumber(

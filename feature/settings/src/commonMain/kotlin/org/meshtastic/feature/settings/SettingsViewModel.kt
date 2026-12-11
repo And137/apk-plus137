@@ -170,6 +170,12 @@ class SettingsViewModel(
         uiPrefs.setUnitsOverride(override.value)
     }
 
+    val onlineWindowHours = uiPrefs.onlineWindowHours
+
+    fun setOnlineWindowHours(hours: Int) {
+        uiPrefs.setOnlineWindowHours(hours)
+    }
+
     val showFullMessageTimestamps = uiPrefs.showFullMessageTimestamps
 
     fun setShowFullMessageTimestamps(show: Boolean) {

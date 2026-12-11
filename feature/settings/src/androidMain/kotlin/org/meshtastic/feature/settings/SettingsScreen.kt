@@ -83,6 +83,8 @@ import org.meshtastic.feature.settings.component.PersistenceSettingsContent
 import org.meshtastic.feature.settings.component.PrivacySettingsContent
 import org.meshtastic.feature.settings.component.RadioAdminAppBar
 import org.meshtastic.feature.settings.component.ThemePickerDialog
+import org.meshtastic.feature.settings.component.OnlineWindowPickerDialog
+import org.meshtastic.feature.settings.component.onlineWindowSummary
 import org.meshtastic.feature.settings.component.UnitsOption
 import org.meshtastic.feature.settings.component.UnitsPickerDialog
 import org.meshtastic.feature.settings.navigation.ConfigRoute
@@ -193,6 +195,15 @@ fun SettingsScreen(
 
     var showThemePickerDialog by rememberSaveable { mutableStateOf(false) }
     var showUnitsPickerDialog by rememberSaveable { mutableStateOf(false) }
+    var showOnlineWindowDialog by rememberSaveable { mutableStateOf(false) }
+    val onlineWindowHours by settingsViewModel.onlineWindowHours.collectAsStateWithLifecycle()
+    if (showOnlineWindowDialog) {
+        OnlineWindowPickerDialog(
+            currentHours = onlineWindowHours,
+            onSelect = settingsViewModel::setOnlineWindowHours,
+            onDismiss = { showOnlineWindowDialog = false },
+        )
+    }
     val unitsOverride = UnitsOverride.fromValue(settingsViewModel.unitsOverride.collectAsStateWithLifecycle().value)
     if (showUnitsPickerDialog) {
         UnitsPickerDialog(
@@ -301,6 +312,8 @@ fun SettingsScreen(
                         onShowThemePicker = { showThemePickerDialog = true },
                         unitsSummary = stringResource(UnitsOption.entries.first { it.override == unitsOverride }.label),
                         onShowUnitsPicker = { showUnitsPickerDialog = true },
+                        onlineWindowSummary = onlineWindowSummary(onlineWindowHours),
+                        onShowOnlineWindowPicker = { showOnlineWindowDialog = true },
                     )
                     PersistenceSettingsContent(
                         cacheLimit = settingsViewModel.dbCacheLimit.collectAsStateWithLifecycle().value,

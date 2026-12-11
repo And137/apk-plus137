@@ -118,7 +118,6 @@
     <string name="fwplus_ba_dup_threshold_summary">Pomija ponowne rozgłoszenie po usłyszeniu więcej niż tylu kopii w oknie czasowym. 0 działa jak 1 (domyślnie).</string>
     <string name="fwplus_ba_enabled">Włączone</string>
     <string name="fwplus_ba_jitter_ms">Losowe opóźnienie (ms)</string>
-    <string name="fwplus_ba_max_extra_hops">Maks. dodatkowych skoków</string>
     <string name="fwplus_ba_window_ms">Okno czasowe (ms)</string>
     <string name="fwplus_broadcast_assist">Wspomaganie rozgłoszeń FW+</string>
     <string name="fwplus_bt_power">Moc nadawania Bluetooth</string>
@@ -343,7 +342,6 @@
     <string name="fwplus_od_packets_progress">%1$d/%2$d</string>
     <string name="fwplus_ba_window_ms_summary">Czas, w którym liczone są kopie jednego rozgłoszenia. Domyślnie 600 ms; 0 działa jak 600.</string>
     <string name="fwplus_ba_jitter_ms_summary">Losowe opóźnienie do tej wartości przed ponownym rozgłoszeniem, aby sąsiedzi nie nadawali naraz. Domyślnie 400 ms; 0 działa jak 400.</string>
-    <string name="fwplus_ba_max_extra_hops_summary">Domyślnie 1. FW+137 jeszcze tego nie używa: ponowne rozgłoszenie nigdy nie zwiększa limitu skoków.</string>
     <string name="fwplus_ba_ports_note">Rozgłasza ponownie tylko wiadomości tekstowe (oraz zaszyfrowane rozgłoszenia, których nie może odczytać).</string>
     <string name="fwplus_airtime_intro">Dodatkowe zapasy ponad limity stock Meshtastic. Same zera oznaczają, że węzeł trzyma się dokładnie limitów stock (domyślnie od FW+137 13715). Podniesienie pozwala węzłowi nadawać więcej, co może przekroczyć prawny limit cyklu pracy w Twoim regionie.</string>
     <string name="fwplus_tx_util_limit_summary">Dodawany do limitu cyklu pracy regionu: części ostatniej godziny, przez którą węzeł może nadawać (np. 10% w EU 868). Po jej przekroczeniu węzeł przestaje wysyłać, aż czas nadawania spadnie. Stock: +0.</string>

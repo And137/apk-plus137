@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -51,6 +52,7 @@ import org.meshtastic.core.model.Node
 import org.meshtastic.core.model.NodeAddress
 import org.meshtastic.core.model.NodeSortOption
 import org.meshtastic.core.model.matchesSearch
+import org.meshtastic.core.model.util.OnlineWindow
 import org.meshtastic.core.model.util.onlineTimeThreshold
 import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.proto.DeviceMetadata
@@ -198,16 +200,19 @@ class NodeRepositoryImpl(
         includeUnknown: Boolean,
         onlyOnline: Boolean,
         onlyDirect: Boolean,
-    ): Flow<List<Node>> = nodeInfoReadDataSource
-        .getNodesFlow(
-            sort = sort.sqlValue,
-            includeUnknown = includeUnknown,
-            onlyDirect = onlyDirect,
-            lastHeardMin = if (onlyOnline) onlineTimeThreshold() else -1,
-        )
-        .mapLatest { list -> list.map { it.toModel() }.filter { node -> node.matchesSearch(filter) } }
-        .flowOn(dispatchers.io)
-        .conflate()
+    ): Flow<List<Node>> = // Re-queried when the user changes the online window, since the cut-off is part of the query.
+        OnlineWindow.hours
+            .flatMapLatest {
+                nodeInfoReadDataSource.getNodesFlow(
+                    sort = sort.sqlValue,
+                    includeUnknown = includeUnknown,
+                    onlyDirect = onlyDirect,
+                    lastHeardMin = if (onlyOnline) onlineTimeThreshold() else -1,
+                )
+            }
+            .mapLatest { list -> list.map { it.toModel() }.filter { node -> node.matchesSearch(filter) } }
+            .flowOn(dispatchers.io)
+            .conflate()
 
     /** Upserts a [Node] to the database. */
     override suspend fun upsert(node: Node) =
@@ -251,7 +256,8 @@ class NodeRepositoryImpl(
      * the table, so a collector adds no database query.
      */
     override val onlineNodeCount: Flow<Int> =
-        nodeDBbyNum.map { map -> map.values.count { it.lastHeard > onlineTimeThreshold() } }.distinctUntilChanged()
+        combine(nodeDBbyNum, OnlineWindow.hours) { map, _ -> map.values.count { it.lastHeard > onlineTimeThreshold() } }
+            .distinctUntilChanged()
 
     /** Flow emitting the total number of nodes in the database, counted from [nodeDBbyNum]. */
     override val totalNodeCount: Flow<Int> = nodeDBbyNum.map { it.size }.distinctUntilChanged()

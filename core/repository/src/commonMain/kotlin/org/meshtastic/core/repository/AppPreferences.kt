@@ -115,6 +115,11 @@ interface UiPrefs {
 
     fun setUnitsOverride(value: Int)
 
+    /** Hours a node may stay silent and still count as online (see `OnlineWindow`); 2 by default. */
+    val onlineWindowHours: StateFlow<Int>
+
+    fun setOnlineWindowHours(value: Int)
+
     val locale: StateFlow<String>
 
     fun setLocale(languageTag: String)

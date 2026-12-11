@@ -115,6 +115,12 @@ class FakeUiPrefs : UiPrefs {
         unitsOverride.value = value
     }
 
+    override val onlineWindowHours = MutableStateFlow(2)
+
+    override fun setOnlineWindowHours(value: Int) {
+        onlineWindowHours.value = value
+    }
+
     override val locale = MutableStateFlow("en")
 
     override fun setLocale(languageTag: String) {
