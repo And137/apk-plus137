@@ -17,9 +17,12 @@
 package org.meshtastic.core.ui.component
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ElevatedButton
@@ -27,6 +30,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -40,32 +46,50 @@ fun PreferenceFooter(
     onPositiveClicked: () -> Unit = {},
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+        // IntrinsicSize.Min + fillMaxHeight on the buttons: if one label wraps, both buttons take the taller height.
+        modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = 24.dp, vertical = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val mediumHeight = ButtonDefaults.MediumContainerHeight
+        // apk-plus137: both buttons grow together (taller than the stock medium button) so a long label such as
+        // "Zapisz i zrestartuj" can wrap to two centred lines instead of overflowing, and the pair stays symmetric.
+        val footerButtonHeight = mediumHeight + FOOTER_EXTRA_HEIGHT
         if (negativeText != null) {
             ElevatedButton(
                 shapes = ButtonDefaults.shapesFor(mediumHeight),
-                modifier = Modifier.height(mediumHeight).weight(1f),
+                modifier = Modifier.heightIn(min = footerButtonHeight).fillMaxHeight().weight(1f),
                 colors = ButtonDefaults.filledTonalButtonColors(),
                 enabled = enabled,
                 onClick = onNegativeClicked,
             ) {
-                Text(text = negativeText, style = ButtonDefaults.textStyleFor(mediumHeight))
+                FooterButtonText(negativeText, mediumHeight)
             }
         }
         if (positiveText != null) {
             ElevatedButton(
                 shapes = ButtonDefaults.shapesFor(mediumHeight),
-                modifier = Modifier.height(mediumHeight).weight(1f),
+                modifier = Modifier.heightIn(min = footerButtonHeight).fillMaxHeight().weight(1f),
                 colors = ButtonDefaults.buttonColors(),
                 enabled = enabled && positiveEnabled,
                 onClick = onPositiveClicked,
             ) {
-                Text(text = positiveText, style = ButtonDefaults.textStyleFor(mediumHeight))
+                FooterButtonText(positiveText, mediumHeight)
             }
         }
     }
+}
+
+private val FOOTER_EXTRA_HEIGHT = 16.dp
+private const val FOOTER_LABEL_MAX_LINES = 2
+
+@Composable
+private fun FooterButtonText(text: String, height: Dp) {
+    Text(
+        text = text,
+        style = ButtonDefaults.textStyleFor(height),
+        textAlign = TextAlign.Center,
+        maxLines = FOOTER_LABEL_MAX_LINES,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
