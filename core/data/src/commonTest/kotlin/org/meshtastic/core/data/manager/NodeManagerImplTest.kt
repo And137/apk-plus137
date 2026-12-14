@@ -520,6 +520,63 @@ class NodeManagerImplTest {
     }
 
     @Test
+    fun `a position from a node without a valid clock counts as received now`() {
+        val nodeNum = 1234
+        val receivedAtMillis = 1_700_000_000_000L
+        fun position(time: Int, lat: Int) = ProtoPosition.Builder()
+            .also { wb ->
+                wb.latitude_i = lat
+                wb.longitude_i = 900000000
+                wb.time = time
+            }
+            .build()
+
+        nodeManager.handleReceivedPosition(
+            nodeNum,
+            9999,
+            position(time = 1_690_000_000, lat = 450000000),
+            receivedAtMillis,
+        )
+        // time 0 and a time from 1970 are both an unset clock: the new fix still replaces the old one, stamped as
+        // received
+        nodeManager.handleReceivedPosition(nodeNum, 9999, position(time = 0, lat = 460000000), receivedAtMillis + 1000)
+        nodeManager.handleReceivedPosition(
+            nodeNum,
+            9999,
+            position(time = 86_400, lat = 470000000),
+            receivedAtMillis + 2000,
+        )
+
+        val result = nodeManager.nodeDBbyNodeNum.getValue(nodeNum).position
+        assertEquals(470000000, result.latitude_i)
+        assertEquals(1_700_000_002, result.time)
+    }
+
+    @Test
+    fun `a late copy of an earlier position does not replace a newer one`() {
+        val nodeNum = 1234
+        val receivedAtMillis = 1_700_000_000_000L
+        val newer = 1_699_999_000
+        fun position(time: Int, lat: Int) = ProtoPosition.Builder()
+            .also { wb ->
+                wb.latitude_i = lat
+                wb.longitude_i = 900000000
+                wb.time = time
+            }
+            .build()
+
+        nodeManager.handleReceivedPosition(nodeNum, 9999, position(time = newer, lat = 450000000), receivedAtMillis)
+        nodeManager.handleReceivedPosition(
+            nodeNum,
+            9999,
+            position(time = newer - 600, lat = 460000000),
+            receivedAtMillis,
+        )
+
+        assertEquals(450000000, nodeManager.nodeDBbyNodeNum.getValue(nodeNum).position.latitude_i)
+    }
+
+    @Test
     fun `handleReceivedPosition with zero coordinates preserves last known location but updates satellites`() {
         val nodeNum = 1234
         val initialPosition =

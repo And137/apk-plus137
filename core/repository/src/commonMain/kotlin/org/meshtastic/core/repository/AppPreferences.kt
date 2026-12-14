@@ -106,6 +106,14 @@ interface UiPrefs {
 
     fun setOnDemandAdmin(ourNodeNum: Int, nodeNum: Int, confirmed: Boolean)
 
+    /**
+     * apk-plus137: node numbers the user declined to ask for their FW+ version during remote administration. Kept until
+     * the node answers an OnDemand request (it then is known as FW+) or the user asks again.
+     */
+    val fwPlusVersionQueryDeclined: StateFlow<Set<Int>>
+
+    fun setFwPlusVersionQueryDeclined(nodeNum: Int, declined: Boolean)
+
     val theme: StateFlow<Int>
 
     fun setTheme(value: Int)

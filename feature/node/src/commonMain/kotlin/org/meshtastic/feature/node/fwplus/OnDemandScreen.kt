@@ -548,11 +548,11 @@ private fun RoutingTable(r: OnDemandResponse, nodes: Map<Int, Node>) {
             *listOfNotNull(
                 nodeLabel(route.dest, nodes),
                 // FW+137 13714: a permanent manual next hop; its backup is the hop the node learned itself.
-                nextHopLabel(route.next_hop, nodes, hopContext).let {
+                nextHopLabel(route.next_hop, route.next_hop_node, nodes, hopContext).let {
                     if (route.manual) "$it ($manualText)" else it
                 },
                 if (route.backup_next_hop != 0) {
-                    nextHopLabel(route.backup_next_hop, nodes, hopContext)
+                    nextHopLabel(route.backup_next_hop, route.backup_next_hop_node, nodes, hopContext)
                 } else {
                     NO_VALUE
                 },
@@ -594,12 +594,16 @@ private fun nodeLabel(num: Int, nodes: Map<Int, Node>): String =
 private class NextHopContext(val neighbours: Set<Int>, val destinations: Set<Int>)
 
 /**
- * The firmware reports the next hop as the last byte of its node number. In a large mesh several known nodes share a
- * byte, so the candidates narrow step by step: every known node and every destination in the table with that byte, then
- * those the table shows as the answering node's neighbours (a next hop is always one), then those the table lists at
- * all. Named when one is left; otherwise the byte and how many known nodes share it.
+ * Older firmware reports the next hop as the last byte of its node number only. In a large mesh several known nodes
+ * share a byte, so the candidates narrow step by step: every known node and every destination in the table with that
+ * byte, then those the table shows as the answering node's neighbours (a next hop is always one), then those the table
+ * lists at all. Named when one is left; otherwise the byte and how many known nodes share it.
  */
-private fun nextHopLabel(lastByte: Int, nodes: Map<Int, Node>, context: NextHopContext): String {
+private fun nextHopLabel(lastByte: Int, fullNode: Int, nodes: Map<Int, Node>, context: NextHopContext): String {
+    // FW+137 13719 and newer send the full node number whenever the node can tell it: no guessing then.
+    if (fullNode != 0 && (fullNode and LAST_BYTE_MASK) == (lastByte and LAST_BYTE_MASK)) {
+        return nodeLabel(fullNode, nodes)
+    }
     val byte = lastByte and LAST_BYTE_MASK
     val candidates = (nodes.keys + context.destinations).filter { (it and LAST_BYTE_MASK) == byte }.toSet()
     val narrowed =

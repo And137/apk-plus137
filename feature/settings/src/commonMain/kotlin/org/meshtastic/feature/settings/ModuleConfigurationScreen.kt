@@ -51,11 +51,16 @@ fun ModuleConfigurationScreen(
 
     val deviceRole = state.radioConfig.device?.role
     val modules =
-        remember(state.metadata, deviceRole, hiddenFeaturesUnlocked) {
+        remember(state.metadata, deviceRole, hiddenFeaturesUnlocked, destNode?.fwPlusSeen, destNode?.fwPlusVersion) {
             if (hiddenFeaturesUnlocked) {
                 ModuleRoute.entries
             } else {
-                ModuleRoute.filterExcludedFrom(state.metadata, deviceRole)
+                ModuleRoute.filterExcludedFrom(
+                    state.metadata,
+                    deviceRole,
+                    knownFwPlus = destNode?.fwPlusSeen == true,
+                    knownFwPlusVersion = destNode?.fwPlusVersion,
+                )
             }
         }
 

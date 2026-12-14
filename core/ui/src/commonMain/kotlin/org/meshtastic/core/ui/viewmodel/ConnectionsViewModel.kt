@@ -44,6 +44,7 @@ import org.meshtastic.core.model.FirmwareUpdateTransport
 import org.meshtastic.core.model.InterfaceId
 import org.meshtastic.core.model.MyNodeInfo
 import org.meshtastic.core.model.Node
+import org.meshtastic.core.model.fwPlusVersionOf
 import org.meshtastic.core.model.util.TimeConstants
 import org.meshtastic.core.repository.DeviceHardwareRepository
 import org.meshtastic.core.repository.FirmwareReleaseRepository
@@ -253,7 +254,14 @@ class ConnectionsViewModel(
             connectionState,
             nodeRepository.myId,
             nodeRepository.myNodeInfo,
-            firmwareReleaseRepository.stableRelease,
+            // A FW+ node is offered the newest FW+ release, a stock node the stable one.
+            combine(
+                nodeRepository.myNodeInfo,
+                firmwareReleaseRepository.stableRelease,
+                firmwareReleaseRepository.fwPlusRelease,
+            ) { myNode, stable, fwPlus ->
+                if (fwPlusVersionOf(myNode?.firmwareVersion) != null) fwPlus else stable
+            },
             radioPrefs.devAddr,
         ) { state, nodeIdentity, myNode, stableRelease, address ->
             FirmwareUpdateInputs(
@@ -291,6 +299,18 @@ class ConnectionsViewModel(
             .flatMapLatest { candidate ->
                 candidate?.let {
                     flow {
+                        if (fwPlusVersionOf(it.currentVersion) != null) {
+                            emit(
+                                FirmwareUpdateNoticePolicy.createFwPlusNotice(
+                                    nodeIdentity = it.nodeIdentity,
+                                    currentVersion = it.currentVersion,
+                                    latestVersion = it.stableRelease.id,
+                                    hardware = it.hardware,
+                                    transport = it.transport,
+                                ),
+                            )
+                            return@flow
+                        }
                         val releaseTargets =
                             firmwareReleaseRepository.getManifestTargets(it.stableRelease) ?: emptySet()
                         emit(

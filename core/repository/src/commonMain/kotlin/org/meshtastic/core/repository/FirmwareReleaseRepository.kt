@@ -36,6 +36,12 @@ interface FirmwareReleaseRepository {
     val fwPlusRelease: Flow<FirmwareRelease?>
 
     /**
+     * apk-plus137: the most recent published FW+ releases (newest first) for picking a version by hand. Not cached;
+     * empty when GitHub cannot be reached.
+     */
+    suspend fun listFwPlusReleases(): List<FirmwareRelease>
+
+    /**
      * Fetches the authoritative firmware board targets from a release's manifest URL. Returns null when the manifest
      * cannot be retrieved or parsed, so callers can fail closed rather than offering an incompatible firmware update.
      */

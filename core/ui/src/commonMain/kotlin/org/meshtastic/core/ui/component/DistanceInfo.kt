@@ -33,12 +33,13 @@ fun DistanceInfo(
     distance: String,
     modifier: Modifier = Modifier,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    label: String = stringResource(Res.string.distance),
 ) {
     IconInfo(
         modifier = modifier,
         icon = MeshtasticIcons.Distance,
         contentDescription = stringResource(Res.string.distance),
-        label = stringResource(Res.string.distance),
+        label = label,
         text = distance,
         contentColor = contentColor,
     )

@@ -46,6 +46,10 @@ class FakeFirmwareReleaseRepository :
         _fwPlusRelease.value = release
     }
 
+    var fwPlusReleaseList: List<FirmwareRelease> = emptyList()
+
+    override suspend fun listFwPlusReleases(): List<FirmwareRelease> = fwPlusReleaseList
+
     override suspend fun getManifestTargets(release: FirmwareRelease): Set<String>? = manifestTargets[release.id]
 
     var invalidateCacheCalls: Int = 0

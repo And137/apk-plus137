@@ -340,7 +340,7 @@
     <string name="schema_mqtt_tls_enabled_description">Łączy się z serwerem MQTT przez TLS.</string>
     <string name="schema_mqtt_username_description">Nazwa użytkownika MQTT</string>
     <string name="schema_neighborinfo_enabled_description">Włącza rozgłaszanie informacji o sąsiadach. Okresowo wysyła dane o bezpośrednio słyszanych sąsiadach, co pomaga zobrazować topologię sieci.</string>
-    <string name="schema_neighborinfo_transmit_over_lora_description">Czy wysyłać informacje o sąsiadach przez LoRa, oprócz MQTT i połączonej aplikacji. Niedostępne na kanałach z domyślnym kluczem i nazwą.</string>
+    <string name="schema_neighborinfo_transmit_over_lora_description">Czy wysyłać informacje o sąsiadach przez LoRa, oprócz MQTT i połączonej aplikacji. Na FW+ działa także na kanale domyślnym (stock blokuje to na kanałach z domyślnym kluczem i nazwą).</string>
     <string name="schema_neighborinfo_update_interval_description">Jak często rozgłaszać informacje o sąsiadach. Minimum 4 godziny.</string>
     <string name="schema_network_addressmode_dhcp">DHCP</string>
     <string name="schema_network_addressmode_static">Statyczny</string>
@@ -937,6 +937,10 @@
     <string name="export_node_db">Eksportuj bazę węzłów</string>
     <string name="export_tak_data_package">Eksportuj pakiet danych TAK</string>
     <string name="external_power_short">ZAS</string>
+    <string name="altitude_short">WYS</string>
+    <string name="current_short">I:</string>
+    <string name="distance_short">ODL</string>
+    <string name="voltage_short">U:</string>
     <string name="fallback_node_name">Meshtastic %1$s</string>
     <string name="file_entry">- %1$s (%2$d bajtów)</string>
     <string name="files_available">Dostępne pliki (%1$d):</string>
@@ -1195,7 +1199,7 @@
     <string name="local_stats_battery">Bateria: %1$d%</string>
     <string name="local_stats_diagnostics_prefix">Diagnostyka: %1$s</string>
     <string name="local_stats_dropped">Odrzucone %1$d</string>
-    <string name="local_stats_heap">Sterta</string>
+    <string name="local_stats_heap">RAM</string>
     <string name="local_stats_heap_value">%1$d / %2$d</string>
     <string name="local_stats_nodes">Węzły: %1$d online / %2$d łącznie</string>
     <string name="local_stats_noise">Szum %1$d dBm</string>

@@ -110,6 +110,19 @@ class FwPlusFirmwareTest {
     }
 
     @Test
+    fun bmnodeResolvesAsTheProMicroAndKeepsItsOwnUpdateFiles() {
+        assertEquals("nrf52_promicro_diy_tcxo", fwPlusBaseEnv("nrf52_promicro_diy_bmnode"))
+        val promicro = DeviceHardware(architecture = "nrf52840", platformioTarget = "nrf52_promicro_diy_tcxo")
+        assertEquals(
+            "nrf52_promicro_diy_bmnode",
+            promicro.withFwPlusVariantTarget("nrf52_promicro_diy_bmnode").platformioTarget,
+        )
+        // No bridge build exists for it, so no standard / bridge choice.
+        assertFalse(fwPlusHasBleUdpVariant("nrf52_promicro_diy_bmnode"))
+        assertTrue(fwPlusHasBleUdpVariant("nrf52_promicro_diy_tcxo"))
+    }
+
+    @Test
     fun variantChoiceIsOfferedOnlyForBoardsWithBothBuilds() {
         assertTrue(fwPlusHasBleUdpVariant("seeed_xiao_nrf52840_kit"))
         assertTrue(fwPlusHasBleUdpVariant("seeed_xiao_nrf52840_kit_bleudp"))

@@ -287,6 +287,14 @@ class FirmwareUpdateViewModel(
     /** The build the user picked; until then the update keeps the node's own build. */
     private var chosenBridgeVariant: Boolean? = null
 
+    /** The FW+ release picked by hand from the list on GitHub; null = the latest one. */
+    private val _manualFwPlusRelease = MutableStateFlow<FirmwareRelease?>(null)
+    val manualFwPlusRelease: StateFlow<FirmwareRelease?> = _manualFwPlusRelease.asStateFlow()
+
+    /** FW+ releases on GitHub for the manual pick; null until loaded, empty when GitHub could not be reached. */
+    private val _fwPlusReleaseList = MutableStateFlow<List<FirmwareRelease>?>(null)
+    val fwPlusReleaseList: StateFlow<List<FirmwareRelease>?> = _fwPlusReleaseList.asStateFlow()
+
     init {
         // Cleanup potential leftovers
         viewModelScope.launch {
@@ -336,7 +344,20 @@ class FirmwareUpdateViewModel(
         checkForUpdates()
     }
 
+    /** Fetches the FW+ releases published on GitHub for the manual version pick. */
+    fun loadFwPlusReleaseList() {
+        _fwPlusReleaseList.value = null
+        viewModelScope.launch { _fwPlusReleaseList.value = firmwareReleaseRepository.listFwPlusReleases() }
+    }
+
+    /** Updates to [release] instead of the latest FW+ release; null goes back to the latest one. */
+    fun pickFwPlusRelease(release: FirmwareRelease?) {
+        _manualFwPlusRelease.value = release
+        checkForUpdates()
+    }
+
     fun setReleaseType(type: FirmwareReleaseType) {
+        if (type != FirmwareReleaseType.FWPLUS) _manualFwPlusRelease.value = null
         _releaseTypeChosen.value = true
         _selectedReleaseType.value = type
         checkForUpdates()
@@ -409,11 +430,15 @@ class FirmwareUpdateViewModel(
                 val bootloaderVersionFlow =
                     nodeRepository.ourNodeInfo.map { it?.metadata?.bootloader_version ?: 0 }.distinctUntilChanged()
 
+                val manualFwPlus = _manualFwPlusRelease.value
                 val releaseFlow =
-                    if (_selectedReleaseType.value == FirmwareReleaseType.LOCAL) {
-                        flowOf(null)
-                    } else {
-                        firmwareReleaseRepository.getReleaseFlow(_selectedReleaseType.value)
+                    when {
+                        _selectedReleaseType.value == FirmwareReleaseType.LOCAL -> flowOf(null)
+
+                        _selectedReleaseType.value == FirmwareReleaseType.FWPLUS && manualFwPlus != null ->
+                            flowOf(manualFwPlus)
+
+                        else -> firmwareReleaseRepository.getReleaseFlow(_selectedReleaseType.value)
                     }
                 releaseFlow.combine(bootloaderVersionFlow, ::Pair).collectLatest { (release, bootloaderVersion) ->
                     _selectedRelease.value = release

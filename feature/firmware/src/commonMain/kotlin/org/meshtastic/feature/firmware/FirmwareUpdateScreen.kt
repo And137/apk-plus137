@@ -167,6 +167,12 @@ import org.meshtastic.core.resources.firmware_update_wipe_usb_detail
 import org.meshtastic.core.resources.fwplus_update_channel
 import org.meshtastic.core.resources.fwplus_update_experienced_warning
 import org.meshtastic.core.resources.fwplus_update_local
+import org.meshtastic.core.resources.fwplus_update_pick_button
+import org.meshtastic.core.resources.fwplus_update_pick_failed
+import org.meshtastic.core.resources.fwplus_update_pick_latest
+import org.meshtastic.core.resources.fwplus_update_pick_loading
+import org.meshtastic.core.resources.fwplus_update_pick_picked
+import org.meshtastic.core.resources.fwplus_update_pick_title
 import org.meshtastic.core.resources.fwplus_update_stock_warning
 import org.meshtastic.core.resources.fwplus_update_variant_bridge
 import org.meshtastic.core.resources.fwplus_update_variant_standard
@@ -228,6 +234,8 @@ fun FirmwareUpdateScreen(onNavigateUp: () -> Unit, viewModel: FirmwareUpdateView
     val nightlyUnlocked by viewModel.nightlyUnlocked.collectAsStateWithLifecycle()
     val isFwPlusNode by viewModel.isFwPlusNode.collectAsStateWithLifecycle()
     val fwPlusVariant by viewModel.fwPlusVariant.collectAsStateWithLifecycle()
+    val manualFwPlusRelease by viewModel.manualFwPlusRelease.collectAsStateWithLifecycle()
+    val fwPlusReleaseList by viewModel.fwPlusReleaseList.collectAsStateWithLifecycle()
     val releaseTypeChosen by viewModel.releaseTypeChosen.collectAsStateWithLifecycle()
 
     var showExitConfirmation by remember { mutableStateOf(false) }
@@ -341,6 +349,10 @@ fun FirmwareUpdateScreen(onNavigateUp: () -> Unit, viewModel: FirmwareUpdateView
         isFwPlusNode = isFwPlusNode,
         fwPlusVariant = fwPlusVariant,
         onFwPlusVariantSelect = viewModel::setFwPlusBridgeVariant,
+        manualFwPlusRelease = manualFwPlusRelease,
+        fwPlusReleaseList = fwPlusReleaseList,
+        onFwPlusPickerOpen = viewModel::loadFwPlusReleaseList,
+        onFwPlusReleasePick = viewModel::pickFwPlusRelease,
         actions = actions,
         deviceHardware = deviceHardware,
         currentVersion = currentVersion,
@@ -394,6 +406,7 @@ private fun LocalFirmwareFileConfirmationDialog(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+@Suppress("LongMethod")
 private fun FirmwareUpdateScaffold(
     onNavigateUp: () -> Unit,
     state: FirmwareUpdateState,
@@ -409,6 +422,10 @@ private fun FirmwareUpdateScaffold(
     isFwPlusNode: Boolean = false,
     fwPlusVariant: FwPlusVariantChoice? = null,
     onFwPlusVariantSelect: (Boolean) -> Unit = {},
+    manualFwPlusRelease: FirmwareRelease? = null,
+    fwPlusReleaseList: List<FirmwareRelease>? = null,
+    onFwPlusPickerOpen: () -> Unit = {},
+    onFwPlusReleasePick: (FirmwareRelease?) -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
@@ -452,6 +469,14 @@ private fun FirmwareUpdateScaffold(
                         OtaRiskNotice()
                         if (chosenReleaseType != null) {
                             fwPlusVariant?.let { FwPlusVariantSelector(it, onFwPlusVariantSelect) }
+                            if (chosenReleaseType == FirmwareReleaseType.FWPLUS) {
+                                FwPlusVersionPicker(
+                                    picked = manualFwPlusRelease,
+                                    releases = fwPlusReleaseList,
+                                    onOpen = onFwPlusPickerOpen,
+                                    onPick = onFwPlusReleasePick,
+                                )
+                            }
                         }
                         Spacer(Modifier.height(16.dp))
                     }
@@ -1296,6 +1321,63 @@ private fun StockOnFwPlusWarning(isFwPlusNode: Boolean, selectedReleaseType: Fir
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.error,
+        )
+    }
+}
+
+/**
+ * Lets the user update to any FW+ release published on GitHub instead of the latest one, e.g. to go back to an older
+ * build. The file names are built from the picked release's tag, the same way as for the latest one.
+ */
+@Composable
+private fun FwPlusVersionPicker(
+    picked: FirmwareRelease?,
+    releases: List<FirmwareRelease>?,
+    onOpen: () -> Unit,
+    onPick: (FirmwareRelease?) -> Unit,
+) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        OutlinedButton(
+            onClick = {
+                open = true
+                onOpen()
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                picked?.let { stringResource(Res.string.fwplus_update_pick_picked, it.id.removePrefix("v")) }
+                    ?: stringResource(Res.string.fwplus_update_pick_button),
+            )
+        }
+    }
+    if (open) {
+        val latest = stringResource(Res.string.fwplus_update_pick_latest)
+        val choices =
+            buildMap<String, () -> Unit> {
+                put(latest) {
+                    open = false
+                    onPick(null)
+                }
+                releases?.forEach { release ->
+                    val label = release.id.removePrefix("v") + if (release.id == picked?.id) " ✓" else ""
+                    put(label) {
+                        open = false
+                        onPick(release)
+                    }
+                }
+            }
+        MeshtasticDialog(
+            onDismiss = { open = false },
+            title = stringResource(Res.string.fwplus_update_pick_title),
+            message =
+            when {
+                releases == null -> stringResource(Res.string.fwplus_update_pick_loading)
+                releases.isEmpty() -> stringResource(Res.string.fwplus_update_pick_failed)
+                else -> null
+            },
+            choices = choices,
+            dismissText = stringResource(Res.string.cancel),
         )
     }
 }

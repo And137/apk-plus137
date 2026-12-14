@@ -106,10 +106,15 @@ const val MANUAL_ROUTES_CHUNK = 12
  * list.
  */
 fun ManualRoutesConfig.toUploadChunks(): List<ManualRoutesConfig> {
-    if (routes.isEmpty()) return listOf(ManualRoutesConfig())
+    if (routes.isEmpty()) return listOf(ManualRoutesConfig(auto_trace_hours = auto_trace_hours))
     val parts = routes.chunked(MANUAL_ROUTES_CHUNK)
     return parts.mapIndexed { index, part ->
-        ManualRoutesConfig(routes = part, offset = index * MANUAL_ROUTES_CHUNK, more = index < parts.lastIndex)
+        ManualRoutesConfig(
+            routes = part,
+            offset = index * MANUAL_ROUTES_CHUNK,
+            more = index < parts.lastIndex,
+            auto_trace_hours = auto_trace_hours,
+        )
     }
 }
 

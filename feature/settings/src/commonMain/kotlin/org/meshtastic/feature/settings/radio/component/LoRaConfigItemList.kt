@@ -46,6 +46,7 @@ import org.meshtastic.core.model.normalizeCodingRateOverride
 import org.meshtastic.core.model.numChannels
 import org.meshtastic.core.model.presetForRegionChange
 import org.meshtastic.core.model.schemaLabelRes
+import org.meshtastic.core.model.untranslatedLabelOrNull
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.advanced
 import org.meshtastic.core.resources.bandwidth_default
@@ -160,8 +161,12 @@ internal fun buildRegionItems(
 
 /** Each preset's schema label in the user's language. A preset the schema does not label is absent. */
 @Composable
-internal fun presetLabels(): Map<ModemPreset, String> =
-    ModemPreset.entries.mapNotNull { preset -> preset.schemaLabelRes()?.let { preset to stringResource(it) } }.toMap()
+internal fun presetLabels(): Map<ModemPreset, String> = ModemPreset.entries
+    .mapNotNull { preset ->
+        val label = preset.untranslatedLabelOrNull() ?: preset.schemaLabelRes()?.let { stringResource(it) }
+        label?.let { preset to it }
+    }
+    .toMap()
 
 @Composable
 internal fun regionLabels(): Map<RegionCode, String> =

@@ -140,6 +140,9 @@ message ManualRoutesConfig {
   // FW+ 13718, set only: more chunks follow. The node collects the chunks and replaces its list when the chunk without
   // this flag arrives (offset 0 starts a new upload); one chunk with offset 0 and no flag replaces it at once.
   bool more = 5;
+  // FW+ 13719: every this many hours the node traces every destination of the list, one at a time, so the replies
+  // refresh their backup next hops. 0: off (the default).
+  uint32 auto_trace_hours = 6;
 }
 
 // Telemetry.local_stats_extended (20)
@@ -210,6 +213,10 @@ message NodeStats {
   optional uint32 flood_guard_active = 41;
   // FW+ 1377: packets dropped by the flood guard since boot
   optional uint32 flood_guard_dropped = 42;
+  // FW+ 13719: clock source (0 none, 1 device, 2 from the mesh, 3 NTP or phone, 4 GPS) and the node's clock in seconds
+  // since 1970 (0 when it has no valid time)
+  optional uint32 rtc_quality = 43;
+  optional uint32 device_time = 44;
 }
 
 message RxPacketHistory {
@@ -329,6 +336,8 @@ enum OnDemandType {
   // FW+ 13716: NodeIdLists (favorites, ignored, flood guard penalties); admin key needed
   REQUEST_NODE_ID_LISTS = 30;
   RESPONSE_NODE_ID_LISTS = 31;
+  // FW+ 13719: trace the route to OnDemandRequest.target_node; the reply refreshes its backup next hop. Admin key needed, no answer
+  REQUEST_BACKUP_TRACE = 32;
   // FW+ 13711: the request needs the requester's key among the node's admin keys (routing table; from 13713 also
   // routing errors, packet log, Broadcast Assist); not answered
   RESPONSE_NOT_AUTHORIZED = 34;
@@ -336,6 +345,8 @@ enum OnDemandType {
 
 message OnDemandRequest {
   OnDemandType request_type = 1;
+  // FW+ 13719: with REQUEST_BACKUP_TRACE, the node to send a traceroute to
+  fixed32 target_node = 2;
 }
 
 message OnDemandResponse {
@@ -384,6 +395,8 @@ message RoutingTableEntry {
   RouteSource source = 6; // not sent by FW+137 from 13712; not shown
   uint32 backup_next_hop = 7; // FW+137 13712: last byte of the backup next hop, 0 when none
   bool manual = 8; // FW+137 13714: next_hop is a permanent manual entry, backup the learned hop
+  fixed32 next_hop_node = 9; // FW+137 13719: full node number of next_hop, 0 when unknown
+  fixed32 backup_next_hop_node = 10; // FW+137 13719: full node number of the backup next hop, 0 when unknown
 }
 
 message RoutingTable {

@@ -49,6 +49,7 @@ object HttpClientDefaults {
 
     /** apk-plus137: FW+ firmware releases (And137/firmware-plus137) — latest release API and asset download base. */
     const val FWPLUS_LATEST_RELEASE_URL = "https://api.github.com/repos/And137/firmware-plus137/releases/latest"
+    const val FWPLUS_RELEASES_URL = "https://api.github.com/repos/And137/firmware-plus137/releases?per_page=30"
     const val FWPLUS_RELEASE_BASE_URL = "https://github.com/And137/firmware-plus137/releases/download"
     const val PLUS_APP_LATEST_RELEASE_URL = "https://api.github.com/repos/And137/apk-plus137/releases/latest"
 

@@ -78,6 +78,7 @@ import org.meshtastic.core.ui.util.isBluetoothSupported
 import org.meshtastic.feature.settings.component.AppInfoSection
 import org.meshtastic.feature.settings.component.AppearanceSettingsContent
 import org.meshtastic.feature.settings.component.ExpressiveSection
+import org.meshtastic.feature.settings.component.FwPlusVersionPrompt
 import org.meshtastic.feature.settings.component.OnlineWindowPickerDialog
 import org.meshtastic.feature.settings.component.PermissionsSettingsContent
 import org.meshtastic.feature.settings.component.PersistenceSettingsContent
@@ -219,6 +220,8 @@ fun SettingsScreen(
         )
     }
 
+    FwPlusVersionPrompt(destNum = destNode?.num, isLocal = state.isLocal)
+
     Scaffold(
         topBar = {
             // Show back arrow when remotely administering (caller supplies onBack and we're not on the local node).
@@ -246,8 +249,18 @@ fun SettingsScreen(
                 // This phone's own settings are hidden below while administering another node; search hides them too.
                 includeAppLocal = state.isLocal,
                 hiddenRoutes =
-                remember(state.metadata, state.radioConfig.device?.role) {
-                    ModuleRoute.unavailableFwPlusRoutes(state.metadata, state.radioConfig.device?.role)
+                remember(
+                    state.metadata,
+                    state.radioConfig.device?.role,
+                    destNode?.fwPlusSeen,
+                    destNode?.fwPlusVersion,
+                ) {
+                    ModuleRoute.unavailableFwPlusRoutes(
+                        state.metadata,
+                        state.radioConfig.device?.role,
+                        knownFwPlus = destNode?.fwPlusSeen == true,
+                        knownFwPlusVersion = destNode?.fwPlusVersion,
+                    )
                 },
             )
 

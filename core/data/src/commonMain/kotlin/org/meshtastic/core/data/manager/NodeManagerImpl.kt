@@ -379,6 +379,12 @@ class NodeManagerImpl(
         /** `precision_bits` value used by firmware for an un-degraded (full 32-bit) coordinate. */
         private const val FULL_POSITION_PRECISION_BITS = 32
 
+        /** A position time older than this (the app shows "unknown age" from here) is not trusted: the clock is off. */
+        private const val POSITION_CLOCK_MAX_AGE_SECONDS = 180 * 24 * 3600
+
+        /** A report this much older than the position held is a late copy; beyond it the node's clock was reset. */
+        private const val STALE_POSITION_WINDOW_SECONDS = 24 * 3600
+
         /** Total bits in the `latitude_i` / `longitude_i` fixed-point representation. */
         private const val POSITION_COORDINATE_BITS = 32
 
@@ -736,9 +742,23 @@ class NodeManagerImpl(
         }
 
         updateNodeAndSchedulePersistence(fromNum, channel = 0, session = session) { node ->
-            val rawPosTime = if (p.time != 0) p.time else (defaultTime / TimeConstants.MS_PER_SEC).toInt()
-            val posTime = clampTimestampToNow(rawPosTime)
+            // A node without a valid clock (no GPS, no internet, a fixed position set remotely) sends time 0 or a time
+            // decades off. Such a position counts as received now: the app's own clock is the one that can be trusted.
+            val receivedAt = (defaultTime / TimeConstants.MS_PER_SEC).toInt()
+            val clockUsable = p.time != 0 && p.time >= receivedAt - POSITION_CLOCK_MAX_AGE_SECONDS
+            val posTime = clampTimestampToNow(if (clockUsable) p.time else receivedAt)
             val newLastHeard = maxOf(node.lastHeard, posTime)
+            // A late copy of an earlier report (another route, a replay) must not replace a newer fix we hold. Only
+            // reports that carry a usable time can be told apart this way, and only within a day, so a node whose clock
+            // was set back is not ignored for long.
+            val heldFix = (node.position.latitude_i ?: 0) != 0 || (node.position.longitude_i ?: 0) != 0
+            val staleCopy =
+                clockUsable &&
+                    !isZeroPos &&
+                    heldFix &&
+                    node.position.time > posTime &&
+                    node.position.time - posTime <= STALE_POSITION_WINDOW_SECONDS
+            if (staleCopy) return@updateNodeAndSchedulePersistence node.copy(lastHeard = newLastHeard)
 
             val newPos =
                 when {

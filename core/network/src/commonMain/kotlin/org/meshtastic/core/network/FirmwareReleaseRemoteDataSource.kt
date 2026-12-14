@@ -43,4 +43,8 @@ class FirmwareReleaseRemoteDataSource(
     /** apk-plus137: the latest FW+ release from GitHub, or null when there is none. */
     suspend fun getFwPlusFirmware(): NetworkFwPlusRelease? =
         withContext(dispatchers.io) { apiService.getFwPlusLatestRelease() }
+
+    /** apk-plus137: the most recent FW+ releases from GitHub, newest first. */
+    suspend fun getFwPlusReleases(): List<NetworkFwPlusRelease> =
+        withContext(dispatchers.io) { apiService.getFwPlusReleases() }
 }

@@ -75,6 +75,7 @@ import org.meshtastic.core.model.FirmwareUpdateNotice
 import org.meshtastic.core.model.InterfaceId
 import org.meshtastic.core.model.schemaLabelRes
 import org.meshtastic.core.model.service.LockdownState
+import org.meshtastic.core.model.untranslatedLabelOrNull
 import org.meshtastic.core.navigation.FirmwareRoute
 import org.meshtastic.core.navigation.Route
 import org.meshtastic.core.navigation.SettingsRoute
@@ -97,6 +98,7 @@ import org.meshtastic.core.resources.firmware_recovery_dismiss
 import org.meshtastic.core.resources.firmware_update_available
 import org.meshtastic.core.resources.firmware_update_notification_android
 import org.meshtastic.core.resources.firmware_update_notification_flasher
+import org.meshtastic.core.resources.firmware_update_notification_fwplus
 import org.meshtastic.core.resources.firmware_update_open
 import org.meshtastic.core.resources.firmware_update_open_flasher
 import org.meshtastic.core.resources.firmware_version
@@ -945,9 +947,13 @@ private fun FirmwareUpdateNoticeCard(notice: FirmwareUpdateNotice, onAction: () 
         )
     val message =
         stringResource(
-            when (notice.destination) {
-                FirmwareUpdateDestination.AndroidUpdate -> Res.string.firmware_update_notification_android
-                FirmwareUpdateDestination.MeshtasticFlasher -> Res.string.firmware_update_notification_flasher
+            when {
+                notice.isFwPlus -> Res.string.firmware_update_notification_fwplus
+
+                notice.destination == FirmwareUpdateDestination.AndroidUpdate ->
+                    Res.string.firmware_update_notification_android
+
+                else -> Res.string.firmware_update_notification_flasher
             },
             notice.currentVersion,
             notice.stableVersion,
@@ -1086,7 +1092,9 @@ private suspend fun loraSummaryText(environment: ResourceEnvironment, lora: Conf
     val parts =
         loraSummary(
             lora = lora,
-            presetLabel = lora.modem_preset.schemaLabelRes()?.let { getStringSuspend(environment, it) },
+            presetLabel =
+            lora.modem_preset.untranslatedLabelOrNull()
+                ?: lora.modem_preset.schemaLabelRes()?.let { getStringSuspend(environment, it) },
             regionLabel = lora.region.schemaLabelRes()?.let { getStringSuspend(environment, it) },
             customLabel = getStringSuspend(environment, Res.string.lora_preset_custom),
         ) ?: return null

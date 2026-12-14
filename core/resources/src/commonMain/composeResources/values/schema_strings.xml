@@ -454,7 +454,7 @@
     <string name="schema_neighborinfo_enabled">Neighbor Info Enabled</string>
     <string name="schema_neighborinfo_enabled_description">Enable neighbor info broadcasting. Periodically sends information about directly-heard neighbors to help visualize mesh topology.</string>
     <string name="schema_neighborinfo_transmit_over_lora">Transmit over LoRa</string>
-    <string name="schema_neighborinfo_transmit_over_lora_description">Whether to transmit neighbor info over LoRa in addition to MQTT and the connected app. Not available on channels with default key and name.</string>
+    <string name="schema_neighborinfo_transmit_over_lora_description">Whether to transmit neighbor info over LoRa in addition to MQTT and the connected app. On stock firmware it is not available on channels with default key and name; FW+ also allows the default channel.</string>
     <string name="schema_neighborinfo_update_interval">Update Interval</string>
     <string name="schema_neighborinfo_update_interval_description">How often to broadcast neighbor info. Minimum 4 hours.</string>
     <string name="schema_network_address_mode">Address Mode</string>

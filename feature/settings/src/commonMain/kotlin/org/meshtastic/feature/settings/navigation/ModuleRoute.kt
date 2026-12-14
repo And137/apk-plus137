@@ -266,12 +266,24 @@ enum class ModuleRoute(
             }
 
     companion object {
-        fun filterExcludedFrom(metadata: DeviceMetadata?, role: Config.DeviceConfig.Role?): List<ModuleRoute> {
+        /**
+         * [knownFwPlus] and [knownFwPlusVersion] carry what the app learned about the node elsewhere: an OnDemand
+         * answer proves FW+ and reports its build, which covers old FW+ firmware whose metadata has no `hasNodemod` and
+         * whose version string does not show the build.
+         */
+        fun filterExcludedFrom(
+            metadata: DeviceMetadata?,
+            role: Config.DeviceConfig.Role?,
+            knownFwPlus: Boolean = false,
+            knownFwPlusVersion: Int? = null,
+        ): List<ModuleRoute> {
             val capabilities = Capabilities(metadata?.firmware_version)
-            val isFwPlus = metadata?.hasNodeMod == true
-            val fwPlusVersion = fwPlusVersionOf(metadata?.firmware_version) ?: 0
+            val isFwPlus = metadata?.hasNodeMod == true || knownFwPlus || knownFwPlusVersion != null
+            val fwPlusVersion = fwPlusVersionOf(metadata?.firmware_version) ?: knownFwPlusVersion ?: 0
             return entries.filter { route ->
-                val excluded = route.excludedAs?.let { metadata.excludes(it) } ?: false
+                // Every FW+ build carries neighbor info, so a stale or odd exclusion bit never hides it there.
+                val excluded =
+                    route.excludedAs?.let { metadata.excludes(it) && !(route == NEIGHBOR_INFO && isFwPlus) } ?: false
                 !excluded &&
                     (!route.requiresFwPlus || isFwPlus) &&
                     fwPlusVersion >= (route.minFwPlusVersion ?: 0) &&
@@ -285,8 +297,13 @@ enum class ModuleRoute(
          * them), so settings search does not lead to them either. Read from that node's metadata, so remote admin of a
          * stock node hides them too.
          */
-        fun unavailableFwPlusRoutes(metadata: DeviceMetadata?, role: Config.DeviceConfig.Role?): Set<Route> {
-            val offered = filterExcludedFrom(metadata, role).toSet()
+        fun unavailableFwPlusRoutes(
+            metadata: DeviceMetadata?,
+            role: Config.DeviceConfig.Role?,
+            knownFwPlus: Boolean = false,
+            knownFwPlusVersion: Int? = null,
+        ): Set<Route> {
+            val offered = filterExcludedFrom(metadata, role, knownFwPlus, knownFwPlusVersion).toSet()
             return entries.filter { it.requiresFwPlus && it !in offered }.map { it.route }.toSet()
         }
     }

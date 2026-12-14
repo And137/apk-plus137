@@ -63,15 +63,17 @@ import org.meshtastic.core.model.isUnmessageableRole
 import org.meshtastic.core.model.util.toDistanceString
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.air_utilization
+import org.meshtastic.core.resources.altitude_short
 import org.meshtastic.core.resources.channel_utilization
-import org.meshtastic.core.resources.current
+import org.meshtastic.core.resources.current_short
+import org.meshtastic.core.resources.distance_short
 import org.meshtastic.core.resources.elevation_suffix
 import org.meshtastic.core.resources.node_list_click_label
 import org.meshtastic.core.resources.node_list_long_click_label
 import org.meshtastic.core.resources.node_not_heard_on_current_lora
 import org.meshtastic.core.resources.signal_quality
 import org.meshtastic.core.resources.unknown_username
-import org.meshtastic.core.resources.voltage
+import org.meshtastic.core.resources.voltage_short
 import org.meshtastic.core.ui.icon.AirUtilization
 import org.meshtastic.core.ui.icon.ChannelUtilization
 import org.meshtastic.core.ui.icon.MapCompass
@@ -260,7 +262,11 @@ private fun NodeBatteryPositionRow(
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (distance != null) {
-                DistanceInfo(distance = distance, contentColor = contentColor)
+                DistanceInfo(
+                    distance = distance,
+                    contentColor = contentColor,
+                    label = stringResource(Res.string.distance_short),
+                )
             }
             if (bearingDegrees != null) {
                 Icon(
@@ -276,6 +282,7 @@ private fun NodeBatteryPositionRow(
                     system = system,
                     suffix = stringResource(Res.string.elevation_suffix),
                     contentColor = contentColor,
+                    label = stringResource(Res.string.altitude_short),
                 )
             }
         }
@@ -407,7 +414,7 @@ private fun gatherSensors(node: Node, tempInFahrenheit: Boolean, contentColor: C
         items.add {
             PowerInfo(
                 value = MetricFormatter.voltage(voltage),
-                label = stringResource(Res.string.voltage),
+                label = stringResource(Res.string.voltage_short),
                 contentColor = contentColor,
             )
         }
@@ -416,7 +423,7 @@ private fun gatherSensors(node: Node, tempInFahrenheit: Boolean, contentColor: C
         items.add {
             PowerInfo(
                 value = MetricFormatter.current(current),
-                label = stringResource(Res.string.current),
+                label = stringResource(Res.string.current_short),
                 contentColor = contentColor,
             )
         }

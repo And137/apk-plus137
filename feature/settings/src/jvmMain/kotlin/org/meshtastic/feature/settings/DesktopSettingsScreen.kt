@@ -78,6 +78,7 @@ import org.meshtastic.feature.settings.component.AppVersionRows
 import org.meshtastic.feature.settings.component.CacheLimitPreference
 import org.meshtastic.feature.settings.component.ExpressiveSection
 import org.meshtastic.feature.settings.component.FullMessageTimestampsSetting
+import org.meshtastic.feature.settings.component.FwPlusVersionPrompt
 import org.meshtastic.feature.settings.component.HomoglyphSetting
 import org.meshtastic.feature.settings.component.NotificationSection
 import org.meshtastic.feature.settings.component.OnlineWindowPickerDialog
@@ -153,6 +154,8 @@ fun DesktopSettingsScreen(
         )
     }
 
+    FwPlusVersionPrompt(destNum = destNode?.num, isLocal = state.isLocal)
+
     Scaffold(
         topBar = {
             RadioAdminAppBar(
@@ -175,8 +178,18 @@ fun DesktopSettingsScreen(
                 // This phone's own settings are hidden below while administering another node; search hides them too.
                 includeAppLocal = state.isLocal,
                 hiddenRoutes =
-                remember(state.metadata, state.radioConfig.device?.role) {
-                    ModuleRoute.unavailableFwPlusRoutes(state.metadata, state.radioConfig.device?.role)
+                remember(
+                    state.metadata,
+                    state.radioConfig.device?.role,
+                    destNode?.fwPlusSeen,
+                    destNode?.fwPlusVersion,
+                ) {
+                    ModuleRoute.unavailableFwPlusRoutes(
+                        state.metadata,
+                        state.radioConfig.device?.role,
+                        knownFwPlus = destNode?.fwPlusSeen == true,
+                        knownFwPlusVersion = destNode?.fwPlusVersion,
+                    )
                 },
             )
 

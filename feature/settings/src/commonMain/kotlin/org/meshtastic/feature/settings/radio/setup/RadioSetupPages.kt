@@ -52,6 +52,7 @@ import org.meshtastic.core.model.constraintFor
 import org.meshtastic.core.model.limitToBytes
 import org.meshtastic.core.model.schemaLabelRes
 import org.meshtastic.core.model.suggestedRegionForCountry
+import org.meshtastic.core.model.untranslatedLabelOrNull
 import org.meshtastic.core.model.utf8Size
 import org.meshtastic.core.model.util.BeaconJoinOption
 import org.meshtastic.core.model.util.beaconJoinOption
@@ -454,7 +455,9 @@ internal fun DonePage(
         val regionLabel = lora.region.schemaLabelRes()?.let { stringResource(it) } ?: lora.region.name
         val presetLabel =
             if (lora.use_preset) {
-                lora.modem_preset.schemaLabelRes()?.let { stringResource(it) } ?: lora.modem_preset.name
+                lora.modem_preset.untranslatedLabelOrNull()
+                    ?: lora.modem_preset.schemaLabelRes()?.let { stringResource(it) }
+                    ?: lora.modem_preset.name
             } else {
                 stringResource(Res.string.lora_preset_custom)
             }

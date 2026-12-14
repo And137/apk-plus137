@@ -95,6 +95,7 @@ import org.meshtastic.core.resources.discovery_scan_in_progress
 import org.meshtastic.core.resources.firmware_update_available
 import org.meshtastic.core.resources.firmware_update_in_progress
 import org.meshtastic.core.resources.firmware_update_notification_android
+import org.meshtastic.core.resources.firmware_update_notification_fwplus
 import org.meshtastic.core.resources.formatDurationSuspend
 import org.meshtastic.core.resources.getStringSuspend
 import org.meshtastic.core.resources.live_update_direct
@@ -822,7 +823,11 @@ class MeshNotificationManagerImpl(
         if (!canPost(NotificationChannelSpec.DeviceStatus)) return false
         val message =
             getStringSuspend(
-                Res.string.firmware_update_notification_android,
+                if (notice.isFwPlus) {
+                    Res.string.firmware_update_notification_fwplus
+                } else {
+                    Res.string.firmware_update_notification_android
+                },
                 notice.currentVersion,
                 notice.stableVersion,
             )

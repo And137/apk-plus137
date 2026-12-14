@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -83,6 +85,8 @@ import org.meshtastic.core.resources.fwplus_od_nodes_ignored
 import org.meshtastic.core.ui.component.TitledCard
 import org.meshtastic.core.ui.icon.Delete
 import org.meshtastic.core.ui.icon.MeshtasticIcons
+import org.meshtastic.feature.settings.component.InactiveNodesBar
+import org.meshtastic.feature.settings.component.isInactiveFor
 import org.meshtastic.feature.settings.radio.RadioConfigViewModel
 import org.meshtastic.feature.settings.radio.RebootBehavior
 import org.meshtastic.fwplus.proto.FloodPenalty
@@ -128,6 +132,7 @@ fun FwPlusFavoritesIgnoredScreen(viewModel: RadioConfigViewModel, onBack: () -> 
     }
 }
 
+@Suppress("LongMethod")
 @Composable
 private fun NodeListsCard(viewModel: FavoritesIgnoredViewModel, enabled: Boolean, listsSupported: Boolean) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -143,6 +148,9 @@ private fun NodeListsCard(viewModel: FavoritesIgnoredViewModel, enabled: Boolean
     val nodes by viewModel.nodes.collectAsStateWithLifecycle()
     val canAskAt by viewModel.canAskAt.collectAsStateWithLifecycle()
     val busy = change != null && change?.confirmed == null
+    // Entries ticked for a quick clean-up: nodes not heard for a chosen time (or not known to the app).
+    var selected by remember { mutableStateOf(emptySet<Pair<NodeListKind, Int>>()) }
+    var checkedCount by remember { mutableStateOf<Int?>(null) }
     TitledCard(title = stringResource(Res.string.fwplus_fi_lists)) {
         if (listsSupported) {
             ListsRequestSection(state, canAskAt, enabled, onRequest = viewModel::request)
@@ -160,8 +168,52 @@ private fun NodeListsCard(viewModel: FavoritesIgnoredViewModel, enabled: Boolean
             )
             return@TitledCard
         }
-        NodeKindSection(NodeListKind.FAVORITE, current.favorites, nodes, enabled && !busy, viewModel::setMember)
-        NodeKindSection(NodeListKind.IGNORED, current.ignored, nodes, enabled && !busy, viewModel::setMember)
+        InactiveNodesBar(
+            checkedCount = checkedCount,
+            selectedCount = selected.size,
+            enabled = enabled && !busy,
+            onCheck = { hours ->
+                val inactive =
+                    (
+                        current.favorites.map { NodeListKind.FAVORITE to it } +
+                            current.ignored.map { NodeListKind.IGNORED to it }
+                        )
+                        .filter { (_, nodeNum) -> nodes[nodeNum].isInactiveFor(hours) }
+                        .toSet()
+                selected = inactive
+                checkedCount = inactive.size
+            },
+            onClear = {
+                selected = emptySet()
+                checkedCount = null
+            },
+            onDeleteSelection = {
+                viewModel.removeMembers(selected.toList())
+                selected = emptySet()
+                checkedCount = null
+            },
+        )
+        val toggle = { item: Pair<NodeListKind, Int> ->
+            selected = if (item in selected) selected - item else selected + item
+        }
+        NodeKindSection(
+            NodeListKind.FAVORITE,
+            current.favorites,
+            nodes,
+            enabled && !busy,
+            selected,
+            toggle,
+            viewModel::setMember,
+        )
+        NodeKindSection(
+            NodeListKind.IGNORED,
+            current.ignored,
+            nodes,
+            enabled && !busy,
+            selected,
+            toggle,
+            viewModel::setMember,
+        )
         if (current.floodPenalties.isNotEmpty()) {
             FloodPenaltySection(current.floodPenalties, current.ignored, nodes, enabled && !busy) {
                 viewModel.setMember(NodeListKind.IGNORED, it, true)
@@ -240,6 +292,8 @@ private fun NodeKindSection(
     ids: List<Int>,
     nodes: Map<Int, Node>,
     enabled: Boolean,
+    selected: Set<Pair<NodeListKind, Int>>,
+    onToggle: (Pair<NodeListKind, Int>) -> Unit,
     onSetMember: (NodeListKind, Int, Boolean) -> Unit,
 ) {
     val favorite = kind == NodeListKind.FAVORITE
@@ -258,9 +312,14 @@ private fun NodeKindSection(
         ids.sortedBy { listNodeLabel(it, nodes).lowercase() }
             .forEach { nodeNum ->
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    Checkbox(
+                        checked = (kind to nodeNum) in selected,
+                        onCheckedChange = { onToggle(kind to nodeNum) },
+                        enabled = enabled,
+                    )
                     Text(
                         listNodeLabel(nodeNum, nodes),
                         modifier = Modifier.weight(1f),

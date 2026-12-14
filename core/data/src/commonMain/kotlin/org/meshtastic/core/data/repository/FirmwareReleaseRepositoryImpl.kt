@@ -95,6 +95,15 @@ open class FirmwareReleaseRepositoryImpl(
 
     override val fwPlusRelease: Flow<FirmwareRelease?> = getLatestFirmware(FirmwareReleaseType.FWPLUS)
 
+    override suspend fun listFwPlusReleases(): List<FirmwareRelease> = safeCatching {
+        remoteDataSource.getFwPlusReleases()
+    }
+        .onFailure { Logger.w(it) { "FirmwareReleaseRepository: FW+ release list failed" } }
+        .getOrNull()
+        .orEmpty()
+        .mapNotNull { it.asFirmwareRelease() }
+        .map { it.asEntity(FirmwareReleaseType.FWPLUS).asExternalModel() }
+
     override suspend fun getManifestTargets(release: FirmwareRelease): Set<String>? {
         val manifestUrl = release.zipUrl.takeIf { it.isNotBlank() } ?: return null
         return manifestMutex.withLock {

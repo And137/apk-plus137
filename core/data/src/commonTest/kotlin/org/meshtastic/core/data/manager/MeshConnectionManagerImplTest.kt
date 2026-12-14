@@ -142,6 +142,7 @@ class MeshConnectionManagerImplTest {
         moduleConfigFlow.value = LocalModuleConfig.Builder().build()
 
         every { radioInterfaceService.connectionState } returns radioConnectionState
+        every { radioInterfaceService.currentDeviceAddressFlow } returns MutableStateFlow<String?>(null)
         every { radioConfigRepository.localConfigFlow } returns localConfigFlow
         every { radioConfigRepository.moduleConfigFlow } returns moduleConfigFlow
         every { serviceRepository.connectionState } returns connectionStateHolder.connectionState

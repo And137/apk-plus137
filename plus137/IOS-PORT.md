@@ -83,6 +83,46 @@ section to the change log at the end (newest first).
 
 ## Change log for the iOS port
 
+### 137.28 (firmware FW+137 13719): next hop checks, FW+ update card, version pick, BMnode
+
+Mostly shared code (iOS picks it up); the items marked "check on iOS" need a look on a device.
+
+- Manual next hops, "Check next hop routes" (was "Check backup next hops"): a dialog picks destinations and traces them
+  one by one, 10.5 s apart (`BackupCheckViewModel`, `BackupCheckDialogs`, `fwplus.proto`
+  `ONDEMAND_REQUEST_BACKUP_TRACE` = 32, `target_node`). It works on the connected node (no admin key needed) and, with an
+  admin key, on a remote one. New setting "Check automatically" with "Every how many hours (3 to 168)"
+  (`ManualRoutesConfig.auto_trace_hours`, field 6, off by default, 6 h when switched on; the minimum is applied on save
+  and on Done because typing "12" passes through "1"). Needs FW+ 13719. Check on iOS: the dialog and the number field.
+- "Check inactive" on the manual next hop and Favorites/ignored screens (`InactiveNodesBar`): the hour picker
+  (`OnlineWindowPickerDialog`) now has OK and Cancel when `confirmText` is given; the node inactivity setting keeps the
+  old tap-to-apply behaviour. On the manual list a row is marked when its destination or its next hop is inactive.
+- Connections card "Firmware update available" (`ConnectionsViewModel.firmwareUpdateNotice`): a FW+ node is offered
+  the newest FW+ release (compared by the FW+ build number, `FirmwareUpdateNoticePolicy.createFwPlusNotice`), a stock
+  node still the stable one. The FW+ card appears only where the app can update the hardware itself (never the
+  Flasher, which installs stock). The notification text is `firmware_update_notification_fwplus` (Android and desktop
+  notification managers use it; iOS has no firmware update notification yet, so reuse `FirmwareUpdateNotice.isFwPlus`
+  there when it gets one). Check on iOS: the card on the Connections tab for a FW+ node.
+- Firmware update screen, FW+ release: new button "Choose another FW+ version" lists the releases published on GitHub
+  (`FirmwareReleaseRepository.listFwPlusReleases`, `HttpClientDefaults.FWPLUS_RELEASES_URL`) and updates to the pick
+  instead of the latest one. Release files of 13719 and later are named `firmware-<env>-2.8.3.<build>.<ext>`
+  (ESP32 `.factory.bin` + `.bin`, nRF52 `.uf2` + `-ota.zip`, RP2040 `.uf2`); older releases use other names and may not
+  update. Check on iOS: the button and the list dialog.
+- BM-NODE (`nrf52_promicro_diy_bmnode`): updates resolve it as the Pro Micro board but download its own files
+  (`fwPlusBaseEnv`, `withFwPlusVariantTarget` in `FwPlusFirmware.kt`); no bridge variant, so no build choice.
+- Modem preset names stay in English in the Polish locale (`ModemPresetNames.kt`, used by the LoRa settings, the
+  Connections card and the radio setup pages).
+- Neighbor info is shown for FW+ nodes regardless of the stock exclusion bit (`ModuleRoute`); the settings screens
+  (`SettingsScreen`, `IosSettingsScreen`, `DesktopSettingsScreen`) pass the known FW+ state to
+  `unavailableFwPlusRoutes` and show `FwPlusVersionPrompt`. Check on iOS: after reconnecting to the same node the
+  setting is still there.
+- Environment charts: up to three charts share one time axis (`EnvironmentCharts.kt`).
+- Compact message reactions (no minimum touch size on the reaction row).
+- Fixed position: `Position`/`Node` use `/ 1e7` and round when saving; the screen saves when the position changed or
+  fixed position is not yet on.
+- "Restarting" state ends when the user picks another device (`MeshConnectionManagerImpl`).
+- RAM wording in Polish (OnDemand node statistics, FW+ status, local stats).
+
+
 ### 137.27: manual next hops beyond 10 (FW+137 13718)
 
 - Firmware 13718 keeps up to 32 manual next hops (same on every board: the compile-time FromRadio limit of 512 bytes

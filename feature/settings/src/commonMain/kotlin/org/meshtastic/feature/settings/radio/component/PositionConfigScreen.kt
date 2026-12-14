@@ -179,7 +179,9 @@ fun PositionConfigScreenCommon(viewModel: RadioConfigViewModel, onBack: () -> Un
         onDiscard = { locationInput = currentPosition },
         onSave = {
             if (formState.value.fixed_position) {
-                if (locationInput != currentPosition) {
+                // Also when fixed position is only now being switched on: the typed place may equal the one the node
+                // already reports (e.g. its last GPS fix), and skipping the command then left no fixed position set.
+                if (locationInput != currentPosition || !positionConfig.fixed_position) {
                     viewModel.setFixedPosition(locationInput)
                 }
             } else {

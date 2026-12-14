@@ -197,8 +197,9 @@ internal fun unitSuffix(metric: Environment, isFahrenheit: Boolean, isImperial: 
     else -> ""
 }
 
-private val CHART_GROUP_HEIGHT_MIN = 140.dp
-private const val MAX_FILLING_GROUPS = 2
+// Three charts share the screen height before it starts to scroll; the time axis is drawn once, under the last one.
+private val CHART_GROUP_HEIGHT_MIN = 110.dp
+private const val MAX_FILLING_GROUPS = 3
 
 private fun groupRangeProvider(group: EnvironmentChartGroup) = object : CartesianLayerRangeProvider {
     override fun getMinY(minY: Double, maxY: Double, extraStore: ExtraStore) =
@@ -296,6 +297,7 @@ fun EnvironmentMetricsChart(
                                 )
                             },
                             followsSelection = index != 0,
+                            showTimeAxis = index == groups.lastIndex,
                             selectedX = selectedX,
                             onPointSelected = onPointSelected,
                             modifier = Modifier.fillMaxWidth().height(groupHeight).padding(horizontal = 8.dp),
@@ -327,6 +329,7 @@ private fun EnvironmentGroupChart(
     marker: CartesianMarker,
     vicoScrollState: VicoScrollState,
     followsSelection: Boolean,
+    showTimeAxis: Boolean,
     selectedX: Double?,
     onPointSelected: (Double) -> Unit,
     modifier: Modifier = Modifier,
@@ -378,7 +381,7 @@ private fun EnvironmentGroupChart(
                 NumberFormatter.format(value, decimals) + unit
             },
         ),
-        bottomAxis = CommonCharts.rememberBottomTimeAxis(),
+        bottomAxis = if (showTimeAxis) CommonCharts.rememberBottomTimeAxis() else null,
         marker = marker,
         selectedX = selectedX,
         onPointSelected = onPointSelected,

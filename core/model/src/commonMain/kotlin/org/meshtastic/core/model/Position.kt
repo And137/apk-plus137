@@ -35,9 +35,12 @@ data class Position(
 
     @Suppress("MagicNumber")
     companion object {
-        fun degD(i: Int) = i * 1e-7
+        // Divide (not multiply by 1e-7): i / 1e7 is the nearest double to the decimal, so 521234000 reads back as
+        // 52.1234 and not 52.123399999999996. degI rounds instead of truncating, or 52.1234 * 1e7 = 521233999.99999994
+        // was stored one unit low and showed up as "52.1233999" after saving.
+        fun degD(i: Int) = i / 1e7
 
-        fun degI(d: Double) = (d * 1e7).toInt()
+        fun degI(d: Double) = kotlin.math.round(d * 1e7).toInt()
 
         fun currentTime() = nowSeconds.toInt()
     }

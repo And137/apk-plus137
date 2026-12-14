@@ -99,6 +99,10 @@ internal class FakeApiService(
 
     override suspend fun getFwPlusLatestRelease(): NetworkFwPlusRelease? = fwPlusRelease()
 
+    var fwPlusReleases: () -> List<NetworkFwPlusRelease> = { emptyList() }
+
+    override suspend fun getFwPlusReleases(): List<NetworkFwPlusRelease> = fwPlusReleases()
+
     override suspend fun getEventFirmware(): EventFirmwareResponse {
         eventFirmwareCalls++
         return eventFirmware()

@@ -184,10 +184,10 @@ data class Node(
         get() = if ((batteryLevel ?: 0) in 1..100) "$batteryLevel%" else ""
 
     val latitude
-        get() = (position.latitude_i ?: 0) * 1e-7
+        get() = (position.latitude_i ?: 0) / 1e7
 
     val longitude
-        get() = (position.longitude_i ?: 0) * 1e-7
+        get() = (position.longitude_i ?: 0) / 1e7
 
     private fun hasValidPosition(): Boolean = latitude != 0.0 &&
         longitude != 0.0 &&

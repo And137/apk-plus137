@@ -38,12 +38,13 @@ fun ElevationInfo(
     system: MeasurementSystem,
     suffix: String = stringResource(Res.string.elevation_suffix),
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    label: String = stringResource(Res.string.altitude),
 ) {
     IconInfo(
         modifier = modifier,
         icon = MeshtasticIcons.Elevation,
         contentDescription = stringResource(Res.string.altitude),
-        label = stringResource(Res.string.altitude),
+        label = label,
         text = altitude.toElevationString(system) + " " + suffix,
         contentColor = contentColor,
     )

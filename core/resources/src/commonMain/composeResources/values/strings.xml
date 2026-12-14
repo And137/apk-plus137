@@ -83,6 +83,7 @@
     <string name="allow_undefined_pin_access">Allow undefined pin access</string>
     <string name="alt">Alt</string>
     <string name="altitude">Altitude</string>
+    <string name="altitude_short">Alt.</string>
     <string name="ambient_lighting">Ambient Lighting</string>
     <string name="ambient_lighting_config">Ambient Lighting Config</string>
     <string name="ammonium">Ammonium</string>
@@ -365,6 +366,7 @@
         permission. Please enable this in the notification settings.
     </string>
     <string name="current">Current</string>
+    <string name="current_short">I:</string>
     <string name="currently">Currently:</string>
     <string name="datadog_link" translatable="false">Datadog: https://www.datadoghq.com/</string>
     <string name="date">Date</string>
@@ -573,6 +575,7 @@
     <string name="distance_filters_description">Filter the node list and mesh map based on proximity to your phone.</string>
     <string name="distance_measurements">Distance Measurements</string>
     <string name="distance_measurements_description">Display the distance between your phone and other Meshtastic nodes with positions.</string>
+    <string name="distance_short">Dist.</string>
     <!-- DOC -->
     <string name="doc_auto_translated">Auto-translated</string>
     <string name="doc_clear_search">Clear search</string>
@@ -818,6 +821,7 @@
     <string name="firmware_update_not_found_in_release">Could not find firmware for %1$s in release.</string>
     <string name="firmware_update_notification_android">%1$s is installed. Stable %2$s is available. Open Firmware Updates when you're ready.</string>
     <string name="firmware_update_notification_flasher">%1$s is installed. Stable %2$s is available. Open Meshtastic Flasher to update this hardware.</string>
+    <string name="firmware_update_notification_fwplus">%1$s is installed. FW+ %2$s is available. Open Firmware Updates when you're ready.</string>
     <string name="firmware_update_open">Open Firmware Updates</string>
     <string name="firmware_update_open_flasher">Open Meshtastic Flasher</string>
     <string name="firmware_update_ota_failed">OTA update failed: %1$s</string>
@@ -923,6 +927,16 @@
     <string name="fwplus_ba_ports_note">Refloods text messages only (and encrypted broadcasts it cannot read).</string>
     <string name="fwplus_ba_window_ms">Window (ms)</string>
     <string name="fwplus_ba_window_ms_summary">Time in which copies of one broadcast are counted. Default 600 ms; 0 works as 600.</string>
+    <string name="fwplus_backup_auto">Check automatically</string>
+    <string name="fwplus_backup_auto_hours">Every how many hours (3 to 168)</string>
+    <string name="fwplus_backup_auto_summary">Every period, the node traces on its own, one at a time, the destinations of this list whose main or backup next hop is older than the period minus 30 minutes (or that have no backup yet); fresh ones are skipped. The replies refresh the main and backup next hops: an expired main hop is replaced by the one the trace found. Off by default (FW+ 13719 or newer).</string>
+    <string name="fwplus_backup_check">Check next hop routes</string>
+    <string name="fwplus_backup_check_done">Done. A late reply is still saved. The backups show in the OnDemand routing table.</string>
+    <string name="fwplus_backup_check_pick_summary">Choose the nodes to trace. One traceroute goes out every 10 seconds, and each reply sets that node's backup next hop on your node (FW+ 13719 or newer). A reply that arrives late is saved too. You can stop at any time.</string>
+    <string name="fwplus_backup_check_progress">Traceroute %1$d of %2$d: %3$s
+Waiting for the reply: %4$d s</string>
+    <string name="fwplus_backup_check_start">Start</string>
+    <string name="fwplus_backup_check_stop">Stop</string>
     <string name="fwplus_ble_udp_bridge">UDP over Bluetooth gateway</string>
     <string name="fwplus_ble_udp_bridge_summary">FW+ bleudp builds. A Bluetooth gateway (e.g. a Mesh Gateway 137 with the BLE image) connects to this node and carries its mesh packets to UDP multicast and back, like UDP on an ESP32 node. From build 1379 a phone can stay connected next to the gateway. From build 13710 the gateway can also offer this node to the app over TCP; a phone connected over Bluetooth has priority. Saving restarts the node.</string>
     <string name="fwplus_broadcast_assist">FW+ Broadcast Assist</string>
@@ -987,6 +1001,15 @@
     <string name="fwplus_general">General</string>
     <string name="fwplus_hydra_udp_rx_copy">Hydra RX copies over UDP (port 4404)</string>
     <string name="fwplus_hydra_udp_rx_copy_summary">FW+ 1376 and newer. Sends a copy of every LoRa reception to the collector on UDP port 4404. Needs Wi-Fi and UDP broadcast in Network settings.</string>
+    <string name="fwplus_inactive_check">Check inactive</string>
+    <string name="fwplus_inactive_clear">Clear selection</string>
+    <string name="fwplus_inactive_delete_selected">Delete selected (%1$d)</string>
+    <string name="fwplus_inactive_none">No inactive nodes found.</string>
+    <string name="fwplus_inactive_picker_summary">Selects the entries whose node has not been heard for longer than the time you pick, or is not known to the app. Then delete the selected ones in one go.</string>
+    <plurals name="fwplus_inactive_selected">
+        <item quantity="one">%1$d inactive node selected</item>
+        <item quantity="other">%1$d inactive nodes selected</item>
+    </plurals>
     <string name="fwplus_local_stats">Local stats over mesh</string>
     <string name="fwplus_local_stats_extended">Local stats extended over mesh</string>
     <string name="fwplus_local_stats_extended_summary">Extended local stats contain RAM usage, free RAM, CPU usage, flash usage and more. Sent once an hour (FW+ 1376 and newer).</string>
@@ -1069,6 +1092,13 @@
     <string name="fwplus_od_ns_bytes">Bytes RX / TX</string>
     <string name="fwplus_od_ns_channel">Power channel %1$d</string>
     <string name="fwplus_od_ns_chutil">Channel utilization</string>
+    <string name="fwplus_od_ns_clock">Clock</string>
+    <string name="fwplus_od_ns_clock_device">Device clock (not verified)</string>
+    <string name="fwplus_od_ns_clock_gps">GPS</string>
+    <string name="fwplus_od_ns_clock_mesh">Mesh (from a neighbour)</string>
+    <string name="fwplus_od_ns_clock_none">Not set</string>
+    <string name="fwplus_od_ns_clock_ntp">NTP / phone</string>
+    <string name="fwplus_od_ns_clock_value">%1$s, %2$s (%3$s s)</string>
     <string name="fwplus_od_ns_cpu">CPU</string>
     <string name="fwplus_od_ns_dupes">RX duplicates</string>
     <string name="fwplus_od_ns_firmware">Firmware</string>
@@ -1213,6 +1243,12 @@
     <string name="fwplus_update_handed">Installer opened for %1$s</string>
     <string name="fwplus_update_idle">Installed: %1$s</string>
     <string name="fwplus_update_local">File</string>
+    <string name="fwplus_update_pick_button">Choose another FW+ version</string>
+    <string name="fwplus_update_pick_failed">Could not load the list of FW+ releases from GitHub. Check the internet connection.</string>
+    <string name="fwplus_update_pick_latest">Latest release</string>
+    <string name="fwplus_update_pick_loading">Loading the FW+ releases from GitHub…</string>
+    <string name="fwplus_update_pick_picked">FW+ version: %1$s (change)</string>
+    <string name="fwplus_update_pick_title">FW+ version to install</string>
     <string name="fwplus_update_stock_warning">This node runs FW+ firmware. A stock Meshtastic release replaces it, and the node loses the FW+ features (FW+ status, on demand statistics, FW+ settings). Choose FW+ to stay on FW+.</string>
     <string name="fwplus_update_up_to_date">Up to date (%1$s)</string>
     <string name="fwplus_update_variant_bridge">With Bluetooth gateway</string>
@@ -1229,6 +1265,10 @@
     <string name="fwplus_value_percent_decimal">%1$s%</string>
     <string name="fwplus_value_seconds">%1$d s</string>
     <string name="fwplus_version">FW+ version</string>
+    <string name="fwplus_version_query_message">The app does not know whether this node runs FW+. Ask it for its FW+ version? If it answers, the FW+ settings appear.</string>
+    <string name="fwplus_version_query_no_response">No response. The node may run stock firmware, a FW+ build too old to answer, or be out of reach. The FW+ settings stay hidden. Opening this screen again asks once more unless you declined.</string>
+    <string name="fwplus_version_query_title">Send a FW+ version request?</string>
+    <string name="fwplus_version_query_waiting">Waiting for the answer… %1$d s</string>
     <string name="fwplus_wifi_power">Wi-Fi TX power</string>
     <string name="fwplus_wifi_power_summary">2 to 21 dBm. Default uses the firmware's built-in Wi-Fi power.</string>
     <string name="fwplus_yes">Yes</string>
@@ -2699,6 +2739,7 @@
     <string name="view_on_map">View on map</string>
     <string name="view_release">View Release</string>
     <string name="voltage">Voltage</string>
+    <string name="voltage_short">V:</string>
     <string name="warning">Warning</string>
     <string name="water_ph">Water pH</string>
     <string name="waypoint_delete">Delete waypoint?</string>

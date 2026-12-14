@@ -41,7 +41,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -96,10 +95,9 @@ internal fun ReactionItem(
     Surface(
         modifier =
         modifier
-            // Clickable wraps the M3 touch-target expansion, so the hit area meets the 44dp
-            // minimum while the drawn pill stays compact.
+            // No 48dp touch-target expansion: it made every reaction row far taller than the pill, wasting
+            // screen space between messages.
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .minimumInteractiveComponentSize()
             .then(if (isSending) Modifier.graphicsLayer(alpha = 0.5f) else Modifier),
         color =
         when {
@@ -119,7 +117,7 @@ internal fun ReactionItem(
         ),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {

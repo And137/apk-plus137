@@ -23,6 +23,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -176,6 +177,13 @@ class MeshConnectionManagerImpl(
         // An expected node restart ends when the post-reboot config handshake completes.
         serviceRepository.connectionState
             .onEach { if (it == ConnectionState.Connected) nodeRestartTracker.onConnected() }
+            .launchIn(scope)
+
+        // Choosing another device (or none) means the restart we were waiting for is no longer the one in progress:
+        // without this the UI kept saying "restarting" while the user tried to connect elsewhere.
+        radioInterfaceService.currentDeviceAddressFlow
+            .drop(1)
+            .onEach { nodeRestartTracker.onConnected() }
             .launchIn(scope)
 
         scope.launch {

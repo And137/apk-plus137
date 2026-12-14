@@ -81,6 +81,9 @@ interface ApiService {
     /** apk-plus137: the latest FW+ firmware release from GitHub, or null when there is none. */
     suspend fun getFwPlusLatestRelease(): NetworkFwPlusRelease?
 
+    /** apk-plus137: the most recent FW+ releases from GitHub (newest first), for picking a version by hand. */
+    suspend fun getFwPlusReleases(): List<NetworkFwPlusRelease>
+
     /** Fetches event-firmware display metadata (editions, welcome messages, links) from the Meshtastic API. */
     suspend fun getEventFirmware(): EventFirmwareResponse
 
@@ -142,6 +145,9 @@ class ApiServiceImpl(private val client: HttpClient) : ApiService {
             else -> error("Unexpected HTTP ${response.status} fetching the FW+ release")
         }
     }
+
+    override suspend fun getFwPlusReleases(): List<NetworkFwPlusRelease> =
+        firmwareJson.decodeFromString(client.get(HttpClientDefaults.FWPLUS_RELEASES_URL).bodyAsText())
 
     override suspend fun getEventFirmware(): EventFirmwareResponse = client.get("resource/eventFirmware").body()
 

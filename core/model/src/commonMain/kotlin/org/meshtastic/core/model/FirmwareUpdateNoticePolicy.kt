@@ -41,6 +41,8 @@ data class FirmwareUpdateNotice(
     val stableVersion: String,
     val destination: FirmwareUpdateDestination,
     val presentation: FirmwareUpdateNoticePresentation = FirmwareUpdateNoticePresentation.Update,
+    /** True for a FW+ node: [stableVersion] is then the newest FW+ release, not the stock stable one. */
+    val isFwPlus: Boolean = false,
 )
 
 /**
@@ -74,6 +76,36 @@ object FirmwareUpdateNoticePolicy {
             currentVersion = current.normalized,
             stableVersion = stable.normalized,
             destination = destinationFor(deviceHardware, transport),
+        )
+    }
+
+    /**
+     * The nudge for a node running FW+ firmware: [latestVersion] is the newest FW+ release tag ("v2.8.3.13719"). Only
+     * offered where the app itself can update the hardware, since the Meshtastic Flasher installs stock firmware.
+     */
+    @Suppress("ReturnCount")
+    fun createFwPlusNotice(
+        nodeIdentity: String?,
+        currentVersion: String?,
+        latestVersion: String?,
+        hardware: DeviceHardware?,
+        transport: FirmwareUpdateTransport,
+    ): FirmwareUpdateNotice? {
+        val identity = nodeIdentity?.trim().takeIf { !it.isNullOrEmpty() } ?: return null
+        val deviceHardware = hardware ?: return null
+        val target = deviceHardware.platformioTarget.trim().takeIf { it.isNotEmpty() } ?: return null
+        val latestTag = latestVersion?.trim()?.removePrefix("v") ?: return null
+        val latest = fwPlusVersionOf(latestTag) ?: return null
+        val current = fwPlusVersionOf(currentVersion) ?: return null
+        if (current >= latest) return null
+        if (destinationFor(deviceHardware, transport) != FirmwareUpdateDestination.AndroidUpdate) return null
+        val base = latestTag.substringBeforeLast('.')
+        return FirmwareUpdateNotice(
+            notificationKey = notificationKey(identity, target, "fwplus-$latest"),
+            currentVersion = "$base.$current",
+            stableVersion = "$base.$latest",
+            destination = FirmwareUpdateDestination.AndroidUpdate,
+            isFwPlus = true,
         )
     }
 

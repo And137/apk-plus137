@@ -20,7 +20,9 @@ package org.meshtastic.feature.node.fwplus
 
 import androidx.compose.runtime.Composable
 import org.jetbrains.compose.resources.stringResource
+import org.meshtastic.core.common.util.DateFormatter
 import org.meshtastic.core.common.util.NumberFormatter
+import org.meshtastic.core.common.util.nowSeconds
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.fwplus_no
 import org.meshtastic.core.resources.fwplus_od_ba_attempts
@@ -35,6 +37,13 @@ import org.meshtastic.core.resources.fwplus_od_ns_battery
 import org.meshtastic.core.resources.fwplus_od_ns_bytes
 import org.meshtastic.core.resources.fwplus_od_ns_channel
 import org.meshtastic.core.resources.fwplus_od_ns_chutil
+import org.meshtastic.core.resources.fwplus_od_ns_clock
+import org.meshtastic.core.resources.fwplus_od_ns_clock_device
+import org.meshtastic.core.resources.fwplus_od_ns_clock_gps
+import org.meshtastic.core.resources.fwplus_od_ns_clock_mesh
+import org.meshtastic.core.resources.fwplus_od_ns_clock_none
+import org.meshtastic.core.resources.fwplus_od_ns_clock_ntp
+import org.meshtastic.core.resources.fwplus_od_ns_clock_value
 import org.meshtastic.core.resources.fwplus_od_ns_cpu
 import org.meshtastic.core.resources.fwplus_od_ns_dupes
 import org.meshtastic.core.resources.fwplus_od_ns_firmware
@@ -67,6 +76,44 @@ private fun FloodGuardRow(stats: NodeStats) {
         pair(stats.flood_guard_active, stats.flood_guard_dropped),
     )
 }
+
+/** FW+ 13719: where the node's clock comes from and what it reads, with its difference to this phone's clock. */
+@Composable
+private fun ClockRow(stats: NodeStats) {
+    val quality = stats.rtc_quality ?: return
+    val source =
+        stringResource(
+            when (quality) {
+                CLOCK_NONE -> Res.string.fwplus_od_ns_clock_none
+                CLOCK_DEVICE -> Res.string.fwplus_od_ns_clock_device
+                CLOCK_MESH -> Res.string.fwplus_od_ns_clock_mesh
+                CLOCK_NTP -> Res.string.fwplus_od_ns_clock_ntp
+                else -> Res.string.fwplus_od_ns_clock_gps
+            },
+        )
+    val time = stats.device_time?.takeIf { it > 0 }
+    val value =
+        if (time == null) {
+            source
+        } else {
+            // The answer arrived a moment ago, so the difference is only as exact as that delay.
+            val diff = time - nowSeconds
+            val sign = if (diff > 0) "+" else ""
+            stringResource(
+                Res.string.fwplus_od_ns_clock_value,
+                source,
+                DateFormatter.formatDateTime(time * MILLIS_PER_SECOND),
+                "$sign$diff",
+            )
+        }
+    KeyValue(stringResource(Res.string.fwplus_od_ns_clock), value)
+}
+
+private const val CLOCK_NONE = 0
+private const val CLOCK_DEVICE = 1
+private const val CLOCK_MESH = 2
+private const val CLOCK_NTP = 3
+private const val MILLIS_PER_SECOND = 1000L
 
 /** The node's own counters, one labelled row each; rows the firmware left unset are skipped. */
 @Composable
@@ -137,6 +184,7 @@ internal fun NodeStatsList(stats: NodeStats) {
     }
     stats.noise_floor?.let { KeyValue(stringResource(Res.string.fwplus_od_ns_noise_floor), "$it dBm") }
     FloodGuardRow(stats)
+    ClockRow(stats)
     stats.firmware_version?.let { KeyValue(stringResource(Res.string.fwplus_od_ns_firmware), it) }
 }
 

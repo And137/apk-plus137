@@ -201,6 +201,27 @@ class FavoritesIgnoredViewModel(
         }
     }
 
+    /**
+     * Removes every node in [items] from its list, one after the other (the node takes one change at a time). Stops at
+     * the first change the node does not confirm; those done stay done.
+     */
+    fun removeMembers(items: List<Pair<NodeListKind, Int>>) {
+        if (items.isEmpty() || (_change.value != null && _change.value?.confirmed == null)) return
+        viewModelScope.launch {
+            for ((kind, nodeNum) in items) {
+                _change.value = NodeListChange(kind, nodeNum, false, confirmed = null)
+                val confirmed = safeCatching {
+                    send(kind, nodeNum, false)
+                }
+                    .onFailure { Logger.w(it) { "Favorite/ignored change failed" } }
+                    .getOrDefault(false)
+                if (confirmed) _lists.value = (_lists.value ?: FavoritesIgnoredLists()).with(kind, nodeNum, false)
+                _change.value = NodeListChange(kind, nodeNum, false, confirmed)
+                if (!confirmed) break
+            }
+        }
+    }
+
     private suspend fun send(kind: NodeListKind, nodeNum: Int, member: Boolean): Boolean {
         val known = nodeRepository.nodeDBbyNum.value[nodeNum]
         val localFlag = known?.let { if (kind == NodeListKind.FAVORITE) it.isFavorite else it.isIgnored }

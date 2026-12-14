@@ -44,6 +44,36 @@ class FirmwareUpdateNoticePolicyTest {
     }
 
     @Test
+    fun `a FW+ node is offered the newest FW+ release`() {
+        val hardware = DeviceHardware(architecture = "nrf52840", platformioTarget = "rak4631")
+        val notice =
+            FirmwareUpdateNoticePolicy.createFwPlusNotice(
+                nodeIdentity = "!12345678",
+                currentVersion = "2.8.3.13718Rak",
+                latestVersion = "v2.8.3.13719",
+                hardware = hardware,
+                transport = FirmwareUpdateTransport.Bluetooth,
+            )
+
+        requireNotNull(notice)
+        assertTrue(notice.isFwPlus)
+        assertEquals("2.8.3.13718", notice.currentVersion)
+        assertEquals("2.8.3.13719", notice.stableVersion)
+        assertEquals(FirmwareUpdateDestination.AndroidUpdate, notice.destination)
+    }
+
+    @Test
+    fun `no FW+ notice when current or stock or when the Flasher would be the only way`() {
+        val nrf = DeviceHardware(architecture = "nrf52840", platformioTarget = "rak4631")
+        fun notice(current: String?, hardware: DeviceHardware, transport: FirmwareUpdateTransport) =
+            FirmwareUpdateNoticePolicy.createFwPlusNotice("!1", current, "v2.8.3.13719", hardware, transport)
+
+        assertNull(notice("2.8.3.13719Rak", nrf, FirmwareUpdateTransport.Bluetooth)) // already current
+        assertNull(notice("2.7.15", nrf, FirmwareUpdateTransport.Bluetooth)) // stock node
+        assertNull(notice("2.8.3.13718Rak", nrf, FirmwareUpdateTransport.Tcp)) // the Flasher installs stock firmware
+    }
+
+    @Test
     fun `does not create a notice for missing malformed current equal or newer versions`() {
         val hardware = DeviceHardware(architecture = "esp32", platformioTarget = "t-beam")
 

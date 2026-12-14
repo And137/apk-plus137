@@ -54,21 +54,37 @@ private const val BLE_UDP_SUFFIX = "_bleudp"
  * The PlatformIO env of the board a FW+ variant build is made for ("rak4631_bleudp" -> "rak4631"), which the hardware
  * catalog and the bootloader / SoftDevice tables know; any other env unchanged.
  */
-fun fwPlusBaseEnv(pioEnv: String?): String? = pioEnv?.removeSuffix(BLE_UDP_SUFFIX)?.ifEmpty { null }
+fun fwPlusBaseEnv(pioEnv: String?): String? = when (pioEnv) {
+    FW_PLUS_BMNODE_ENV -> FW_PLUS_PROMICRO_ENV
+    else -> pioEnv?.removeSuffix(BLE_UDP_SUFFIX)?.ifEmpty { null }
+}
+
+/**
+ * The BMnode build of the Pro Micro board: same nRF52840 hardware and bootloader as [FW_PLUS_PROMICRO_ENV], but its own
+ * FW+ release files ("firmware-nrf52_promicro_diy_bmnode-..."), so it is looked up as the Pro Micro and keeps its own
+ * files.
+ */
+private const val FW_PLUS_BMNODE_ENV = "nrf52_promicro_diy_bmnode"
+private const val FW_PLUS_PROMICRO_ENV = "nrf52_promicro_diy_tcxo"
 
 /**
  * Points [DeviceHardware.platformioTarget] at the node's own FW+ variant build, so an update downloads the files of
- * that variant ("firmware-rak4631_bleudp-...") and the node keeps its Bluetooth -> UDP bridge.
+ * that variant ("firmware-rak4631_bleudp-...", "firmware-nrf52_promicro_diy_bmnode-...") and the node keeps it.
  */
 fun DeviceHardware.withFwPlusVariantTarget(pioEnv: String?): DeviceHardware =
-    if (pioEnv != null && isFwPlusBleUdpBridgeBuild(pioEnv)) copy(platformioTarget = pioEnv) else this
+    if (pioEnv != null && (isFwPlusBleUdpBridgeBuild(pioEnv) || pioEnv == FW_PLUS_BMNODE_ENV)) {
+        copy(platformioTarget = pioEnv)
+    } else {
+        this
+    }
 
 /** Boards (PlatformIO envs) that FW+ releases ship in two builds: standard and with the Bluetooth -> UDP bridge. */
 private val FW_PLUS_BLE_UDP_BOARDS =
     setOf("nrf52_promicro_diy_tcxo", "rak4631", "seeed_xiao_nrf52840_kit", "rak_killer_v2")
 
 /** True when FW+ releases have both a standard and a "_bleudp" build for the board of [pioEnv] (either variant). */
-fun fwPlusHasBleUdpVariant(pioEnv: String?): Boolean = fwPlusBaseEnv(pioEnv) in FW_PLUS_BLE_UDP_BOARDS
+fun fwPlusHasBleUdpVariant(pioEnv: String?): Boolean =
+    pioEnv != FW_PLUS_BMNODE_ENV && fwPlusBaseEnv(pioEnv) in FW_PLUS_BLE_UDP_BOARDS
 
 /**
  * The PlatformIO env of the FW+ build to install on the board of [pioEnv]: its "_bleudp" build when [bridge] is true,

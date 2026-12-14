@@ -28,6 +28,7 @@ import org.meshtastic.core.repository.notificationId
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.firmware_update_available
 import org.meshtastic.core.resources.firmware_update_notification_android
+import org.meshtastic.core.resources.firmware_update_notification_fwplus
 import org.meshtastic.core.resources.getStringSuspend
 import org.meshtastic.core.resources.low_battery_message
 import org.meshtastic.core.resources.low_battery_title
@@ -203,7 +204,11 @@ class DesktopMeshNotificationManager(private val notificationManager: Notificati
                 title = getStringSuspend(Res.string.firmware_update_available),
                 message =
                 getStringSuspend(
-                    Res.string.firmware_update_notification_android,
+                    if (notice.isFwPlus) {
+                        Res.string.firmware_update_notification_fwplus
+                    } else {
+                        Res.string.firmware_update_notification_android
+                    },
                     notice.currentVersion,
                     notice.stableVersion,
                 ),

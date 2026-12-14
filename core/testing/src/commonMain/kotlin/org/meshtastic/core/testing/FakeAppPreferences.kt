@@ -103,6 +103,12 @@ class FakeUiPrefs : UiPrefs {
         onDemandAdminNodes.update { if (confirmed) it + entry else it - entry }
     }
 
+    override val fwPlusVersionQueryDeclined = MutableStateFlow<Set<Int>>(emptySet())
+
+    override fun setFwPlusVersionQueryDeclined(nodeNum: Int, declined: Boolean) {
+        fwPlusVersionQueryDeclined.update { if (declined) it + nodeNum else it - nodeNum }
+    }
+
     override val theme = MutableStateFlow(0)
 
     override fun setTheme(value: Int) {
