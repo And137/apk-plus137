@@ -26,6 +26,7 @@ import org.meshtastic.core.resources.ic_bar_chart
 import org.meshtastic.core.resources.ic_check
 import org.meshtastic.core.resources.ic_close
 import org.meshtastic.core.resources.ic_content_copy
+import org.meshtastic.core.resources.ic_content_paste
 import org.meshtastic.core.resources.ic_delete_fill1
 import org.meshtastic.core.resources.ic_download
 import org.meshtastic.core.resources.ic_drag_handle
@@ -71,6 +72,8 @@ val MeshtasticIcons.Close: ImageVector
     @Composable get() = vectorResource(Res.drawable.ic_close)
 val MeshtasticIcons.Copy: ImageVector
     @Composable get() = vectorResource(Res.drawable.ic_content_copy)
+val MeshtasticIcons.Paste: ImageVector
+    @Composable get() = vectorResource(Res.drawable.ic_content_paste)
 val MeshtasticIcons.Delete: ImageVector
     @Composable get() = vectorResource(Res.drawable.ic_delete_fill1)
 val MeshtasticIcons.Edit: ImageVector

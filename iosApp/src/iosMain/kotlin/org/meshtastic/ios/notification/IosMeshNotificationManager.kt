@@ -25,6 +25,9 @@ import org.meshtastic.core.model.effectiveLongName
 import org.meshtastic.core.repository.MeshNotificationManager
 import org.meshtastic.core.repository.Notification
 import org.meshtastic.core.resources.Res
+import org.meshtastic.core.resources.firmware_update_available
+import org.meshtastic.core.resources.firmware_update_notification_android
+import org.meshtastic.core.resources.firmware_update_notification_fwplus
 import org.meshtastic.core.resources.getStringSuspend
 import org.meshtastic.core.resources.low_battery_message
 import org.meshtastic.core.resources.low_battery_title
@@ -172,8 +175,28 @@ class IosMeshNotificationManager(
     override fun clearClientNotification(clientNotification: ClientNotification) =
         remove(clientNotificationId(clientNotification))
 
-    // Firmware updates are not installable from the iOS app yet, so there is nothing to offer.
-    override suspend fun showFirmwareUpdateNotification(notice: FirmwareUpdateNotice): Boolean = false
+    /**
+     * A newer firmware for the connected node, with the same wording as the other platforms: a FW+ node is offered the
+     * newest FW+ release, a stock node the stable one. One notification per node and version (the key), so a repeat
+     * replaces the previous instead of stacking.
+     */
+    override suspend fun showFirmwareUpdateNotification(notice: FirmwareUpdateNotice): Boolean {
+        post(
+            title = getStringSuspend(Res.string.firmware_update_available),
+            body =
+            getStringSuspend(
+                if (notice.isFwPlus) {
+                    Res.string.firmware_update_notification_fwplus
+                } else {
+                    Res.string.firmware_update_notification_android
+                },
+                notice.currentVersion,
+                notice.stableVersion,
+            ),
+            id = "firmware-update-${notice.notificationKey}",
+        )
+        return true
+    }
 
     // The reconnect-blocked notice is about an Android runtime permission; iOS never raises it.
     override suspend fun showReconnectBlockedNotification(title: String, message: String): Boolean = false

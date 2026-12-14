@@ -472,4 +472,5 @@ Czekam na odpowiedź: %4$d s</string>
     <string name="stats_own_sent_none">Nie widziano jeszcze żadnych pakietów wysłanych przez ten węzeł</string>
     <string name="stats_own_sent_total">Razem</string>
     <string name="stats_noise_from_app">Poziom szumu z aplikacji</string>
+    <string name="keyboard_done">Gotowe</string>
 </resources>

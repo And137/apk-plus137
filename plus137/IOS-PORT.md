@@ -437,3 +437,13 @@ Shared code, so Android gets it too. All but the first entry come from the Mac s
 - A node penalized by the flood guard is dropped by the radio like an ignored
   node; the app just stops seeing its packets for the penalty time.
 - iOS: shared code only.
+
+## iOS batch after 137.28 (not yet committed/built)
+
+- Firmware update notification on iOS: `IosMeshNotificationManager.showFirmwareUpdateNotification` (FW+ text via `isFwPlus`).
+- Device time zone on iOS: `rememberSystemTimeZonePosixString()` now builds a real POSIX TZ string (was a `GMT0` stub).
+- Done bar above numeric/decimal/phone keyboards (iOS has no Return key there): `IosKeyboard.needsDoneBar`, `KeyboardDoneBar`, string `keyboard_done`.
+- Paste icon for manually typed values: `core/ui/.../PasteButton.kt` (`pasteTrailingIcon`, `LocalShowPasteButton`, false by default, the iOS app provides true). It sits in the text field's trailing slot, so it takes no extra layout space. Used in `EditTextPreference` (while focused), `EditBase64Preference` (while focused, in place of the reset icon), `AddDeviceSheet` and the site planner fields. New manual-entry fields should use it too.
+- Removed the iOS `RaisedTextToolbar` (it raised the edit menu above the text). With the on-screen keyboard it made Compose's hide/show requests loop, so the menu flickered or never showed; the platform toolbar works everywhere and does not cover the text in practice.
+- Landscape split (list + detail): `MeshtasticNavDisplay` now uses an 8dp pane spacer and a decorator (`InteriorEdgeInsetsDecorator`) that stops a pane not touching a window edge from reserving that edge's safe area again. Single-pane behaviour is unchanged.
+- Landscape split: the list pane starts at 45% of the window (`PaneSplitMemory` in `MeshtasticNavDisplay.kt`) and remembers where the user drags the divider for the life of the process; the saveable-state decorator (`rememberTransitionSafeSaveableDecorator`) no longer crashes with "Key ... was used multiple times" when a rotation shows one entry in two scenes at once. iOS gives back 10 dp of the landscape side safe area on both sides.

@@ -16,8 +16,10 @@
  */
 package org.meshtastic.ios
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,8 +32,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.uikit.OnFocusBehavior
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
@@ -59,6 +64,7 @@ import org.meshtastic.core.ui.component.LocalBottomBarExtra
 import org.meshtastic.core.ui.component.LocalBottomBarExtraFillsBottomInset
 import org.meshtastic.core.ui.component.LocalCompactTopBar
 import org.meshtastic.core.ui.component.LocalKeyboardOpen
+import org.meshtastic.core.ui.component.LocalShowPasteButton
 import org.meshtastic.core.ui.component.MeshtasticAppShell
 import org.meshtastic.core.ui.component.MeshtasticNavDisplay
 import org.meshtastic.core.ui.component.MeshtasticNavigationSuite
@@ -70,10 +76,11 @@ import org.meshtastic.ios.cards.IosCardButtons
 import org.meshtastic.ios.cards.IosCardHost
 import org.meshtastic.ios.map.ProvideIosMaps
 import org.meshtastic.ios.navigation.iosNavGraph
+import org.meshtastic.ios.platform.DONE_BAR_HEIGHT
 import org.meshtastic.ios.platform.IosBackgroundRefresh
 import org.meshtastic.ios.platform.IosKeyboard
 import org.meshtastic.ios.platform.IosLinkJournal
-import org.meshtastic.ios.platform.ProvideRaisedTextToolbar
+import org.meshtastic.ios.platform.KeyboardDoneBar
 import org.meshtastic.ios.platform.rememberKeyboardPadding
 import platform.UIKit.UIViewController
 
@@ -140,7 +147,7 @@ private fun IosCardsRoot() {
                     LocalBottomBarExtraFillsBottomInset provides true,
                     LocalCompactTopBar provides true,
                 ) {
-                    ProvideRaisedTextToolbar { MeshPlusApp(koinInject()) }
+                    MeshPlusApp(koinInject())
                 }
             }
         }
@@ -189,9 +196,25 @@ private fun IosMainScreen(uiViewModel: UIViewModel) {
     val keyboardPadding by rememberKeyboardPadding()
     val keyboardHeight by IosKeyboard.height.collectAsState()
     val keyboardOpen = keyboardHeight > 0.0
+    // A number, decimal or phone pad has no Return key: a Done bar above it closes the keyboard (see KeyboardDoneBar).
+    val needsDoneBar by IosKeyboard.needsDoneBar.collectAsState()
+    val doneBarPadding by animateDpAsState(if (needsDoneBar) DONE_BAR_HEIGHT else 0.dp, label = "doneBar")
     Surface(modifier = Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().padding(bottom = keyboardPadding).consumeWindowInsets(WindowInsets.ime)) {
-            CompositionLocalProvider(LocalKeyboardOpen provides keyboardOpen) {
+        Box(Modifier.fillMaxSize().padding(bottom = keyboardPadding)) {
+            if (needsDoneBar) KeyboardDoneBar(Modifier.align(Alignment.BottomCenter))
+        }
+        Box(
+            Modifier.fillMaxSize()
+                .padding(bottom = keyboardPadding + doneBarPadding)
+                .consumeWindowInsets(WindowInsets.ime)
+                // In landscape the notch / home-indicator side inset (about 59 pt) leaves a wide empty band; take
+                // part of it back so the content gets closer to the edges while staying clear of the Dynamic Island.
+                .consumeWindowInsets(PaddingValues(horizontal = LANDSCAPE_SIDE_INSET_TRIM)),
+        ) {
+            CompositionLocalProvider(
+                LocalKeyboardOpen provides keyboardOpen,
+                LocalShowPasteButton provides true,
+            ) {
                 MeshtasticAppShell(multiBackstack = multiBackstack, uiViewModel = uiViewModel) {
                     MeshtasticNavigationSuite(
                         multiBackstack = multiBackstack,
@@ -248,3 +271,9 @@ private fun CoilImageLoaderSetup() {
             .build()
     }
 }
+
+/**
+ * How much of the landscape side safe-area inset is given back to the content, on both sides. The two sides are trimmed
+ * alike so the content is symmetric; the trim is small enough to keep it clear of the Dynamic Island.
+ */
+private val LANDSCAPE_SIDE_INSET_TRIM = 10.dp

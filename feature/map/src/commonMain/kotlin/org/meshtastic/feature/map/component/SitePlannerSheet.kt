@@ -102,6 +102,7 @@ import org.meshtastic.core.resources.site_planner_tx_power_watts
 import org.meshtastic.core.resources.site_planner_use_current_location
 import org.meshtastic.core.resources.site_planner_use_map_center
 import org.meshtastic.core.resources.site_planner_use_node_location
+import org.meshtastic.core.ui.component.pasteTrailingIcon
 import org.meshtastic.core.ui.icon.ExpandLess
 import org.meshtastic.core.ui.icon.ExpandMore
 import org.meshtastic.core.ui.icon.Map
@@ -423,6 +424,7 @@ private fun SiteField(
         singleLine = true,
         isError = error != null,
         supportingText = error?.let { { Text(it) } },
+        trailingIcon = pasteTrailingIcon(visible = true, enabled = true, onPaste = onValueChange),
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         modifier = modifier.fillMaxWidth(),
     )

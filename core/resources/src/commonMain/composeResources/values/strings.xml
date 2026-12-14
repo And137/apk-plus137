@@ -2900,5 +2900,5 @@ Waiting for the reply: %4$d s</string>
     <string name="zh_TW" translatable="false">繁體中文</string>
     <string name="zoom_in">Zoom in</string>
     <string name="zoom_out">Zoom out</string>
+    <string name="keyboard_done">Done</string>
 </resources>
-

@@ -23,20 +23,41 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.VerticalDragHandle
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.PaneExpansionState
 import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldScope
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.layout.rememberPaneExpansionState
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.RememberObserver
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.SaveableStateHolder
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
@@ -44,7 +65,6 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
-import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
 import co.touchlab.kermit.Logger
@@ -117,10 +137,50 @@ fun MeshtasticNavDisplay(
 
 @Composable
 private fun rememberMeshtasticEntryDecorators(): List<NavEntryDecorator<NavKey>> {
-    val saveableDecorator = rememberSaveableStateHolderNavEntryDecorator<NavKey>()
+    val saveableDecorator = rememberTransitionSafeSaveableDecorator()
     val vmStoreDecorator = rememberViewModelStoreNavEntryDecorator<NavKey>()
-    return remember(saveableDecorator, vmStoreDecorator) { listOf(saveableDecorator, vmStoreDecorator) }
+    return remember(saveableDecorator, vmStoreDecorator) {
+        listOf(saveableDecorator, vmStoreDecorator, InteriorEdgeInsetsDecorator)
+    }
 }
+
+/**
+ * Stops a pane that does not touch a window edge from reserving that edge's safe area again.
+ *
+ * In a landscape split, the detail pane's own scaffold pads for the notch / home indicator on its left, although that
+ * edge lies in the middle of the screen, and the list pane does the same on its right. That leaves wide empty bands
+ * between the panes. A pane that sits at a window edge keeps the inset for that edge.
+ */
+private val InteriorEdgeInsetsDecorator =
+    NavEntryDecorator<NavKey>(
+        decorate = { entry ->
+            var bounds by remember { mutableStateOf<Rect?>(null) }
+            var windowWidth by remember { mutableIntStateOf(0) }
+            val insetSides = WindowInsetsSides.Start + WindowInsetsSides.End
+            val sides = bounds?.let { rect ->
+                val atStart = rect.left < EDGE_TOLERANCE_PX
+                val atEnd = rect.right > windowWidth - EDGE_TOLERANCE_PX
+                when {
+                    !atStart && !atEnd -> insetSides
+                    !atStart -> WindowInsetsSides.Start
+                    !atEnd -> WindowInsetsSides.End
+                    else -> null
+                }
+            }
+            val consume = sides?.let { Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(it)) } ?: Modifier
+            Box(
+                Modifier.onGloballyPositioned {
+                    bounds = it.boundsInWindow()
+                    windowWidth = it.findRootCoordinates().size.width
+                }
+                    .then(consume),
+            ) {
+                entry.Content()
+            }
+        },
+    )
+
+private const val EDGE_TOLERANCE_PX = 4f
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class, ExperimentalSharedTransitionApi::class)
 @Composable
@@ -151,9 +211,18 @@ private fun MeshtasticNavDisplayHost(
 
     val entries = decorateEntries()
 
+    // The default gap between the list and detail panes is wide; on a phone in landscape every dp counts for the detail
+    // pane, so the gap is cut down to what the drag handle needs.
+    val adaptiveInfo = currentWindowAdaptiveInfoV2()
+    val directive = calculatePaneScaffoldDirective(adaptiveInfo).copy(horizontalPartitionSpacerSize = PANE_SPACER)
+    // The list pane starts at a share of the window instead of a fixed width, so the split scales with the screen size.
+    // It is a starting point only: an anchor would snap the divider back after every drag.
+    val paneExpansionState = rememberPaneExpansionState()
+    LaunchedEffect(paneExpansionState) { paneExpansionState.setFirstPaneProportion(PaneSplitMemory.proportion) }
     val listDetailSceneStrategy =
         rememberListDetailSceneStrategy<NavKey>(
-            paneExpansionState = rememberPaneExpansionState(),
+            directive = directive,
+            paneExpansionState = paneExpansionState,
             paneExpansionDragHandle = { state -> PaneExpansionDragHandle(state) },
         )
 
@@ -177,18 +246,53 @@ private fun MeshtasticNavDisplayHost(
     }
 }
 
+private val PANE_SPACER = 8.dp
+
+private const val LIST_PANE_PROPORTION = 0.45f
+
+/**
+ * Where the user last left the list/detail divider, as a share of the window width; kept for the life of the process so
+ * a rotation or a screen change starts from the same split. The expansion state does not expose its proportion, so it
+ * is read from where the drag handle ended up.
+ */
+private object PaneSplitMemory {
+    var proportion: Float = LIST_PANE_PROPORTION
+        private set
+
+    fun remember(handleCenterX: Float, windowWidth: Int) {
+        if (windowWidth <= 0) return
+        proportion = (handleCenterX / windowWidth).coerceIn(MIN_LIST_PANE_PROPORTION, MAX_LIST_PANE_PROPORTION)
+    }
+}
+
+private const val MIN_LIST_PANE_PROPORTION = 0.25f
+private const val MAX_LIST_PANE_PROPORTION = 0.65f
+
 /** Drag handle for the list-detail scene strategy, with a 48.dp touch-target floor. */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 private fun ThreePaneScaffoldScope.PaneExpansionDragHandle(state: PaneExpansionState) {
     val interactionSource = remember { MutableInteractionSource() }
+    var center by remember { mutableStateOf<Pair<Float, Int>?>(null) }
+    // When a drag ends, the handle's last position becomes the remembered split.
+    val currentCenter by rememberUpdatedState(center)
+    LaunchedEffect(interactionSource) {
+        interactionSource.interactions.collect { interaction ->
+            if (interaction is DragInteraction.Stop || interaction is DragInteraction.Cancel) {
+                currentCenter?.let { PaneSplitMemory.remember(it.first, it.second) }
+            }
+        }
+    }
     VerticalDragHandle(
         modifier =
-        Modifier.paneExpansionDraggable(
-            state = state,
-            minTouchTargetSize = 48.dp,
-            interactionSource = interactionSource,
-        ),
+        Modifier.onGloballyPositioned {
+            center = it.boundsInWindow().center.x to it.findRootCoordinates().size.width
+        }
+            .paneExpansionDraggable(
+                state = state,
+                minTouchTargetSize = 48.dp,
+                interactionSource = interactionSource,
+            ),
         interactionSource = interactionSource,
     )
 }
@@ -222,4 +326,53 @@ private fun meshtasticPredictivePopTransitionSpec(
     fadeSpec: FiniteAnimationSpec<Float>,
 ): AnimatedContentTransitionScope<Scene<NavKey>>.(Int) -> ContentTransform = {
     ContentTransform(fadeIn(animationSpec = fadeSpec), fadeOut(animationSpec = fadeSpec))
+}
+
+/**
+ * A saveable-state decorator that survives one entry being shown twice at once.
+ *
+ * A rotation flips the list-detail split to a single pane (or back) with a crossfade, and for that moment the same
+ * entry is composed in the outgoing and in the incoming scene. The stock decorator registers the entry's content key in
+ * its [SaveableStateHolder] each time and throws "Key ... was used multiple times", which crashed the app on iOS. Here
+ * the second concurrent instance gets its own slot (`key#1`), so both can exist; the first keeps the plain key.
+ */
+@Composable
+private fun rememberTransitionSafeSaveableDecorator(): NavEntryDecorator<NavKey> {
+    val holder = rememberSaveableStateHolder()
+    val slots = remember { SlotRegistry() }
+    return remember(holder, slots) {
+        NavEntryDecorator<NavKey>(
+            onPop = { contentKey -> slots.knownSlots(contentKey).forEach { holder.removeState(it) } },
+            decorate = { entry ->
+                val lease = remember(entry.contentKey) { slots.lease(entry.contentKey) }
+                holder.SaveableStateProvider(lease.slotKey) { entry.Content() }
+            },
+        )
+    }
+}
+
+/** Hands out one saveable-state slot per concurrently composed instance of a content key. */
+private class SlotRegistry {
+    private val inUse = mutableMapOf<Any, MutableSet<Int>>()
+    private val everUsed = mutableMapOf<Any, MutableSet<Any>>()
+
+    fun knownSlots(contentKey: Any): Set<Any> = everUsed[contentKey].orEmpty()
+
+    fun lease(contentKey: Any): Lease {
+        val taken = inUse.getOrPut(contentKey) { mutableSetOf() }
+        val index = generateSequence(0) { it + 1 }.first { it !in taken }
+        taken += index
+        val slotKey: Any = if (index == 0) contentKey else "$contentKey#$index"
+        everUsed.getOrPut(contentKey) { mutableSetOf() } += slotKey
+        return Lease(slotKey) { inUse[contentKey]?.remove(index) }
+    }
+
+    /** Frees its slot when the composition that took it leaves, or is abandoned before it is applied. */
+    class Lease(val slotKey: Any, private val release: () -> Unit) : RememberObserver {
+        override fun onRemembered() = Unit
+
+        override fun onForgotten() = release()
+
+        override fun onAbandoned() = release()
+    }
 }
