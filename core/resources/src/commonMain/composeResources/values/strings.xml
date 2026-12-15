@@ -1416,6 +1416,7 @@ Waiting for the reply: %4$d s</string>
     <string name="key_verification_final_title">Key Verification Complete</string>
     <string name="key_verification_request_title">Key Verification Request</string>
     <string name="key_verification_title">Key Verification</string>
+    <string name="keyboard_done">Done</string>
     <string name="label_with_unit">%1$s (%2$s)</string>
     <string name="last_heard_filter_label">Filter by Last Heard time: %1$s</string>
     <string name="last_position_update">Last position update</string>
@@ -2581,15 +2582,17 @@ Waiting for the reply: %4$d s</string>
     <string name="speed_kmh">%1$d Km/h</string>
     <string name="speed_mph">%1$d mph</string>
     <!-- STATS -->
-    <string name="stats_app_counted_note">Counted by the app from the packets this node passes to the phone, only while the app runs. Stock firmware keeps no such table itself.</string>
+    <string name="stats_app_counted_note">Counted by the app from the packets this node passes to the phone, only while the app runs.</string>
     <string name="stats_app_counted_title">Counted by the app</string>
     <string name="stats_connect_first">Connect to a node to see its statistics.</string>
+    <string name="stats_fw_own_note">Counted by the node itself for everything it originates for the radio: packets from this phone and from its own modules, telemetry and position included; relays and retries are not counted. The most reliable figure.</string>
+    <string name="stats_fw_own_title">Sent by this node (counted by the firmware)</string>
     <string name="stats_needs_fwplus">This node's firmware does not support advanced statistics</string>
     <string name="stats_no_telemetry">The node has not reported its statistics yet. They arrive with its periodic telemetry.</string>
     <string name="stats_node_summary">This node</string>
     <string name="stats_noise_from_app">Noise floor from the app</string>
     <string name="stats_own_sent_none">Nothing sent by this node was seen yet</string>
-    <string name="stats_own_sent_note">Packets this node sent in the last hour, as far as it passes copies of them to the phone and the app was running. Its own position and telemetry are left out: the node also feeds those to the phone on a timer, which cannot be told apart from what it sends to the mesh. Compare with the senders above; a kind of packet sent far more often than by the others points to too busy telemetry settings.</string>
+    <string name="stats_own_sent_note">Packets this node sent in the last hour: what this app sent to it (a traceroute, a message, ...) and the copies the node passes to the phone, while the app was running. Its own position and telemetry are left out: the node also feeds those to the phone on a timer, which cannot be told apart from what it sends to the mesh. Compare with the senders above; a kind of packet sent far more often than by the others points to too busy telemetry settings.</string>
     <string name="stats_own_sent_title">Sent by this node</string>
     <string name="stats_own_sent_total">Total</string>
     <string name="stats_refresh">Refresh</string>
@@ -2900,5 +2903,5 @@ Waiting for the reply: %4$d s</string>
     <string name="zh_TW" translatable="false">繁體中文</string>
     <string name="zoom_in">Zoom in</string>
     <string name="zoom_out">Zoom out</string>
-    <string name="keyboard_done">Done</string>
 </resources>
+

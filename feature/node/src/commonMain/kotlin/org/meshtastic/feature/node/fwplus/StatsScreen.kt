@@ -179,10 +179,8 @@ private fun StatsContent(
     }
     val ignoreViewModel = koinViewModel<IgnoreViewModel>()
     val ignoredNodes = remember(nodes) { nodes.values.filter { it.isIgnored }.sortedBy { it.num }.map { it.num } }
-    val penalties =
-        ((state.results[OnDemandQuery.SENDER_TABLE] as? OnDemandResult.Received)?.response?.sender_table)
-            ?.flood_penalties
-            .orEmpty()
+    val senderTable = (state.results[OnDemandQuery.SENDER_TABLE] as? OnDemandResult.Received)?.response?.sender_table
+    val penalties = senderTable?.flood_penalties.orEmpty()
     val ignoreState by ignoreViewModel.state.collectAsStateWithLifecycle()
     val adminNodes by ignoreViewModel.adminNodes.collectAsStateWithLifecycle()
     val ignoreActions =
@@ -210,6 +208,7 @@ private fun StatsContent(
                     }
                 }
             }
+            if (fwPlus) senderTable?.let { table -> item { FirmwareOwnSection(table) } }
             item { AppCountedSection(appCounted, nodes, destNum, ignoreViewModel::select) }
             item { IgnoreCard(ignoreState, nodes, adminNodes, ignoreActions) }
             item { PenaltyCard(ignoredNodes, penalties, nodes, ignoreViewModel::unignore) }

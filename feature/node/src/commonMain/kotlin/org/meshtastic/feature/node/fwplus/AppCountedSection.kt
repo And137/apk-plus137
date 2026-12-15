@@ -31,10 +31,13 @@ import org.meshtastic.core.model.Node
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.stats_app_counted_note
 import org.meshtastic.core.resources.stats_app_counted_title
+import org.meshtastic.core.resources.stats_fw_own_note
+import org.meshtastic.core.resources.stats_fw_own_title
 import org.meshtastic.core.resources.stats_own_sent_none
 import org.meshtastic.core.resources.stats_own_sent_note
 import org.meshtastic.core.resources.stats_own_sent_title
 import org.meshtastic.core.resources.stats_own_sent_total
+import org.meshtastic.fwplus.proto.SenderTable
 
 /** The sender table the app counted itself, labelled as such so nobody takes it for the node's own table. */
 @Composable
@@ -63,6 +66,26 @@ private fun OwnSentSection(ownSent: List<Pair<Int, Int>>) {
                 ownSent.forEach { (port, count) -> KeyValue(portName(port), count.toString()) }
                 if (ownSent.isNotEmpty()) {
                     KeyValue(stringResource(Res.string.stats_own_sent_total), ownSent.sumOf { it.second }.toString())
+                }
+            }
+        }
+    }
+}
+
+/** What the FW+ node counted itself as originated for the radio, phone and own modules alike: the surest figure. */
+@Composable
+internal fun FirmwareOwnSection(table: SenderTable) {
+    val own = table.orderedGroups().filter { it.own > 0 }
+    StatsSection(Res.string.stats_fw_own_title) {
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(Res.string.stats_fw_own_note), style = MaterialTheme.typography.bodySmall)
+                if (own.isEmpty()) Text(stringResource(Res.string.stats_own_sent_none))
+                own.forEach { group ->
+                    KeyValue(stringResource(senderGroupTitle(group.group)), group.own.toString())
+                }
+                if (own.isNotEmpty()) {
+                    KeyValue(stringResource(Res.string.stats_own_sent_total), own.sumOf { it.own }.toString())
                 }
             }
         }
