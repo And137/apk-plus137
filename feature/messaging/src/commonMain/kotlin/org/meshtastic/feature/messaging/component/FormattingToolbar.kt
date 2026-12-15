@@ -18,6 +18,7 @@ package org.meshtastic.feature.messaging.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -123,7 +124,10 @@ internal fun FormattingToolbar(state: TextFieldState, modifier: Modifier = Modif
 
 @Composable
 private fun FormatButton(icon: ImageVector, label: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick) { Icon(imageVector = icon, contentDescription = label) }
+    // 36.dp instead of the 48.dp default keeps the strip slim; the row still spaces the targets 2.dp apart.
+    IconButton(onClick = onClick, modifier = Modifier.size(36.dp)) {
+        Icon(imageVector = icon, contentDescription = label, modifier = Modifier.size(20.dp))
+    }
 }
 
 @Composable

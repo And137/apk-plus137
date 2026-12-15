@@ -25,7 +25,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,7 +52,6 @@ import org.meshtastic.core.resources.add_network_device
 import org.meshtastic.core.resources.address
 import org.meshtastic.core.resources.cancel
 import org.meshtastic.core.resources.ip_port
-import org.meshtastic.core.ui.component.pasteTrailingIcon
 
 /** Sheet for manually adding a TCP device by IP address and port. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -88,8 +86,6 @@ internal fun AddDeviceForm(onCancel: () -> Unit, onClickAdd: (address: String, f
             labelPosition = TextFieldLabelPosition.Above(),
             lineLimits = TextFieldLineLimits.SingleLine,
             label = { Text(stringResource(Res.string.address)) },
-            trailingIcon =
-            pasteTrailingIcon(visible = true, enabled = true) { addressState.setTextAndPlaceCursorAtEnd(it) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
             modifier = Modifier.fillMaxWidth(),
         )

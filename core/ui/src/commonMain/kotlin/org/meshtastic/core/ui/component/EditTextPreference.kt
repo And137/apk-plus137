@@ -226,11 +226,6 @@ fun EditTextPreference(
     var isFocused by remember { mutableStateOf(false) }
 
     Column(modifier = modifier.fillMaxWidth().padding(8.dp)) {
-        val pasteIcon =
-            pasteTrailingIcon(visible = isFocused, enabled = enabled) { pasted ->
-                val text = if (multiline) pasted else pasted.lines().joinToString("") { it.trim() }
-                if (maxSize <= 0 || text.encodeToByteArray().size <= maxSize) onValueChanged(text)
-            }
         OutlinedTextField(
             modifier =
             Modifier.fillMaxWidth()
@@ -260,8 +255,6 @@ fun EditTextPreference(
             trailingIcon =
             if (trailingIcon != null) {
                 { trailingIcon() }
-            } else if (pasteIcon != null) {
-                pasteIcon
             } else if (isError) {
                 {
                     Icon(

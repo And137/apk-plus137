@@ -64,7 +64,7 @@ import org.meshtastic.core.ui.component.LocalBottomBarExtra
 import org.meshtastic.core.ui.component.LocalBottomBarExtraFillsBottomInset
 import org.meshtastic.core.ui.component.LocalCompactTopBar
 import org.meshtastic.core.ui.component.LocalKeyboardOpen
-import org.meshtastic.core.ui.component.LocalShowPasteButton
+import org.meshtastic.core.ui.component.LocalRaiseTextMenu
 import org.meshtastic.core.ui.component.MeshtasticAppShell
 import org.meshtastic.core.ui.component.MeshtasticNavDisplay
 import org.meshtastic.core.ui.component.MeshtasticNavigationSuite
@@ -209,11 +209,11 @@ private fun IosMainScreen(uiViewModel: UIViewModel) {
                 .consumeWindowInsets(WindowInsets.ime)
                 // In landscape the notch / home-indicator side inset (about 59 pt) leaves a wide empty band; take
                 // part of it back so the content gets closer to the edges while staying clear of the Dynamic Island.
-                .consumeWindowInsets(PaddingValues(horizontal = LANDSCAPE_SIDE_INSET_TRIM)),
+                .consumeWindowInsets(PaddingValues(start = LANDSCAPE_SIDE_INSET_TRIM, end = LANDSCAPE_END_INSET_TRIM)),
         ) {
             CompositionLocalProvider(
                 LocalKeyboardOpen provides keyboardOpen,
-                LocalShowPasteButton provides true,
+                LocalRaiseTextMenu provides true,
             ) {
                 MeshtasticAppShell(multiBackstack = multiBackstack, uiViewModel = uiViewModel) {
                     MeshtasticNavigationSuite(
@@ -276,4 +276,7 @@ private fun CoilImageLoaderSetup() {
  * How much of the landscape side safe-area inset is given back to the content, on both sides. The two sides are trimmed
  * alike so the content is symmetric; the trim is small enough to keep it clear of the Dynamic Island.
  */
-private val LANDSCAPE_SIDE_INSET_TRIM = 10.dp
+private val LANDSCAPE_SIDE_INSET_TRIM = 17.dp
+
+// The detail card has its own inner padding on the right, so that side gets a larger trim to look as wide as the left.
+private val LANDSCAPE_END_INSET_TRIM = 23.dp

@@ -264,7 +264,7 @@ private fun MessageListPagedContent(
             modifier = Modifier.fillMaxSize(),
             state = listState,
             reverseLayout = true,
-            contentPadding = PaddingValues(bottom = 24.dp),
+            contentPadding = PaddingValues(bottom = 8.dp),
         ) {
             items(
                 count = state.messages.itemCount,

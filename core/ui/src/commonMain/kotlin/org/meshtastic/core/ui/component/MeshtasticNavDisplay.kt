@@ -49,7 +49,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -218,7 +217,6 @@ private fun MeshtasticNavDisplayHost(
     // The list pane starts at a share of the window instead of a fixed width, so the split scales with the screen size.
     // It is a starting point only: an anchor would snap the divider back after every drag.
     val paneExpansionState = rememberPaneExpansionState()
-    LaunchedEffect(paneExpansionState) { paneExpansionState.setFirstPaneProportion(PaneSplitMemory.proportion) }
     val listDetailSceneStrategy =
         rememberListDetailSceneStrategy<NavKey>(
             directive = directive,
@@ -273,20 +271,32 @@ private const val MAX_LIST_PANE_PROPORTION = 0.65f
 @Composable
 private fun ThreePaneScaffoldScope.PaneExpansionDragHandle(state: PaneExpansionState) {
     val interactionSource = remember { MutableInteractionSource() }
-    var center by remember { mutableStateOf<Pair<Float, Int>?>(null) }
-    // When a drag ends, the handle's last position becomes the remembered split.
-    val currentCenter by rememberUpdatedState(center)
+    var dragging by remember { mutableStateOf(false) }
+    // The handle only exists while both panes are shown, so the split is restored every time they come back (a
+    // rotation to portrait and back resets the expansion state to its default).
+    LaunchedEffect(state) {
+        state.setFirstPaneProportion(PaneSplitMemory.proportion)
+    }
+    // While a drag is on, every move of the handle is remembered, and the last one before the release stays.
     LaunchedEffect(interactionSource) {
         interactionSource.interactions.collect { interaction ->
-            if (interaction is DragInteraction.Stop || interaction is DragInteraction.Cancel) {
-                currentCenter?.let { PaneSplitMemory.remember(it.first, it.second) }
+            when (interaction) {
+                is DragInteraction.Start -> dragging = true
+
+                is DragInteraction.Stop,
+                is DragInteraction.Cancel,
+                -> {
+                    // Not read again here: by the time the release arrives the handle may already have been re-laid out.
+                    dragging = false
+                }
             }
         }
     }
     VerticalDragHandle(
         modifier =
         Modifier.onGloballyPositioned {
-            center = it.boundsInWindow().center.x to it.findRootCoordinates().size.width
+            val position = it.boundsInWindow().center.x to it.findRootCoordinates().size.width
+            if (dragging) PaneSplitMemory.remember(position.first, position.second)
         }
             .paneExpansionDraggable(
                 state = state,

@@ -89,12 +89,6 @@ fun EditBase64Preference(
             else -> null to null
         }
     val placeholder: @Composable (() -> Unit)? = placeholderText?.let { text -> { Text(text = text) } }
-    val pasteIcon =
-        pasteTrailingIcon(visible = isFocused && icon == null, enabled = enabled && !readOnly) { pasted ->
-            val text = pasted.filterNot { it.isWhitespace() }
-            valueState = text
-            runCatching { text.base64ToByteString() }.onSuccess(onValueChange)
-        }
     Column(modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         OutlinedTextField(
             value = valueState,
@@ -138,8 +132,6 @@ fun EditBase64Preference(
                             },
                         )
                     }
-                } else if (pasteIcon != null) {
-                    pasteIcon()
                 } else if (trailingIcon != null) {
                     trailingIcon()
                 }
