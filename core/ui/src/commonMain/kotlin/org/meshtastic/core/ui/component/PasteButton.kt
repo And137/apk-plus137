@@ -19,6 +19,7 @@ package org.meshtastic.core.ui.component
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -61,6 +62,7 @@ fun PasteIconButton(enabled: Boolean, onPaste: (String) -> Unit, modifier: Modif
 
 /** The paste icon for a trailing slot, or null where the platform's own edit menu is enough or the field is idle. */
 @Composable
+@ReadOnlyComposable
 fun pasteTrailingIcon(visible: Boolean, enabled: Boolean, onPaste: (String) -> Unit): (@Composable () -> Unit)? =
     if (visible && LocalShowPasteButton.current) {
         { PasteIconButton(enabled = enabled, onPaste = onPaste) }

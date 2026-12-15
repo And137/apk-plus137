@@ -134,12 +134,11 @@ private fun firstResponderKeyboardType(): UIKeyboardType? {
     return null
 }
 
-private fun findFirstResponder(view: UIView): UIView? =
-    if (view.isFirstResponder()) {
-        view
-    } else {
-        view.subviews.firstNotNullOfOrNull { child -> (child as? UIView)?.let(::findFirstResponder) }
-    }
+private fun findFirstResponder(view: UIView): UIView? = if (view.isFirstResponder()) {
+    view
+} else {
+    view.subviews.firstNotNullOfOrNull { child -> (child as? UIView)?.let(::findFirstResponder) }
+}
 
 /** Points a keyboard frame may end above the screen's bottom edge and still count as docked. */
 private const val DOCKED_TOLERANCE = 1.0
