@@ -111,6 +111,7 @@ import org.meshtastic.core.resources.type_a_message
 import org.meshtastic.core.resources.unknown_channel
 import org.meshtastic.core.ui.component.InlineStyle
 import org.meshtastic.core.ui.component.LocalKeyboardOpen
+import org.meshtastic.core.ui.component.RaisedTextMenu
 import org.meshtastic.core.ui.component.ShareContactDialog
 import org.meshtastic.core.ui.component.smartScrollToIndex
 import org.meshtastic.core.ui.icon.History
@@ -121,7 +122,6 @@ import org.meshtastic.core.ui.util.createClipEntry
 import org.meshtastic.core.ui.util.isFromSoftKeyboard
 import org.meshtastic.feature.messaging.component.ActionModeTopBar
 import org.meshtastic.feature.messaging.component.DeleteMessageDialog
-import org.meshtastic.core.ui.component.RaisedTextMenu
 import org.meshtastic.feature.messaging.component.FormattingToolbar
 import org.meshtastic.feature.messaging.component.MESSAGE_CHARACTER_LIMIT_BYTES
 import org.meshtastic.feature.messaging.component.MessageMenuAction
@@ -919,7 +919,8 @@ internal fun MessageInput(
                     // Tunnel phase, not bubble: a multi-line field consumes Enter to insert its newline, so an
                     // Enter-to-send shortcut has to claim the event before the field ever sees it.
                     .onPreviewKeyEvent { keyEvent ->
-                        // Enter-to-send is a physical-keyboard shortcut, reached past with Shift. An on-screen keyboard
+                        // Enter-to-send is a physical-keyboard shortcut, reached past with Shift. An on-screen
+                        // keyboard
                         // has no Shift, so its Enter is left alone to insert the newline it is labelled with.
                         val isEnterNoShift =
                             keyEvent.key == Key.Enter && !keyEvent.isShiftPressed && !keyEvent.isFromSoftKeyboard()
@@ -938,7 +939,8 @@ internal fun MessageInput(
                 isError = isOverLimit,
                 placeholder = { Text(stringResource(Res.string.type_a_message)) },
                 // A multi-line field must keep its Enter key: Compose only sets IME_FLAG_NO_ENTER_ACTION for
-                // ImeAction.Default, and without it an IME may swap Enter for the action, leaving no way to type a newline.
+                // ImeAction.Default, and without it an IME may swap Enter for the action, leaving no way to type a
+                // newline.
                 keyboardOptions =
                 KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Default),
                 supportingText = {

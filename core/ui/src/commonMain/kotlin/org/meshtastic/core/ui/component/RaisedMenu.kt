@@ -34,8 +34,8 @@ private val MENU_RAISE = 60.dp
 
 /**
  * Moves the edit menu ("Select all", "Paste"…) of the fields inside [content] up by [MENU_RAISE] when the host asked
- * for it. Everything else is passed straight to the platform toolbar: the menu is shown and hidden exactly as before, so
- * only the position changes.
+ * for it. Everything else is passed straight to the platform toolbar: the menu is shown and hidden exactly as before,
+ * so only the position changes.
  */
 @Composable
 fun RaisedTextMenu(content: @Composable () -> Unit) {

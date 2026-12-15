@@ -286,7 +286,8 @@ private fun ThreePaneScaffoldScope.PaneExpansionDragHandle(state: PaneExpansionS
                 is DragInteraction.Stop,
                 is DragInteraction.Cancel,
                 -> {
-                    // Not read again here: by the time the release arrives the handle may already have been re-laid out.
+                    // Not read again here: by the time the release arrives the handle may already have been re-laid
+                    // out.
                     dragging = false
                 }
             }
