@@ -468,7 +468,7 @@ Czekam na odpowiedź: %4$d s</string>
     <string name="stats_no_telemetry">Node nie zgłosił jeszcze statystyk. Przychodzą z jego okresową telemetrią.</string>
     <string name="penalty_unignore">Przestań ignorować</string>
     <string name="stats_own_sent_title">Wysłane przez ten węzeł</string>
-    <string name="stats_own_sent_note">Pakiety wysłane przez ten węzeł w ostatniej godzinie, o ile przekazuje on ich kopie do telefonu i aplikacja działała. Własna pozycja i telemetria są pominięte: węzeł przekazuje je też telefonowi cyklicznie, czego nie da się odróżnić od wysyłania do sieci. Porównaj z nadawcami powyżej; rodzaj pakietu wysyłany znacznie częściej niż u innych wskazuje na zbyt gęste ustawienia telemetrii.</string>
+    <string name="stats_own_sent_note">Pakiety wysłane przez ten węzeł w ostatniej godzinie: to, co wysłała do niego ta aplikacja (traceroute, wiadomość, ...), oraz kopie, które węzeł przekazuje telefonowi, gdy aplikacja działała. Własna pozycja i telemetria są pominięte: węzeł przekazuje je też telefonowi cyklicznie, czego nie da się odróżnić od wysyłania do sieci. Porównaj z nadawcami powyżej; rodzaj pakietu wysyłany znacznie częściej niż u innych wskazuje na zbyt gęste ustawienia telemetrii.</string>
     <string name="stats_fw_own_note">Zliczone przez sam węzeł dla wszystkiego, co nadaje do radia: pakiety z tego telefonu i z jego własnych modułów, razem z telemetrią i pozycją; przekazania i ponowienia nie są liczone. Najbardziej wiarygodna wartość.</string>
     <string name="stats_fw_own_title">Wysłane przez ten węzeł (liczone przez firmware)</string>
     <string name="stats_own_sent_none">Nie widziano jeszcze żadnych pakietów wysłanych przez ten węzeł</string>

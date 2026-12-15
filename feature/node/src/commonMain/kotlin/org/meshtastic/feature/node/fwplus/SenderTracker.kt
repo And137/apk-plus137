@@ -26,6 +26,8 @@ import org.meshtastic.core.common.di.ServiceScope
 import org.meshtastic.core.common.util.nowSeconds
 import org.meshtastic.core.fwplus.FwPlusPortNum
 import org.meshtastic.core.fwplus.portNumValue
+import org.meshtastic.core.model.MeshLog
+import org.meshtastic.core.repository.MeshLogRepository
 import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.ServiceRepository
 import org.meshtastic.fwplus.proto.SenderCount
@@ -35,7 +37,7 @@ import org.meshtastic.proto.MeshPacket
 import org.meshtastic.proto.PortNum
 
 /** One packet the node passed to the phone: when, from whom, and what kind (the firmware's group numbers). */
-internal data class HeardPacket(val timeSec: Long, val from: Int, val group: Int, val port: Int = 0)
+internal data class HeardPacket(val timeSec: Long, val from: Int, val group: Int, val port: Int = 0, val id: Int = 0)
 
 /** The kinds of packet in the sender table, numbered as the FW+ firmware numbers them. */
 internal object SenderKind {
@@ -57,6 +59,7 @@ private const val TOP = 3
 /** The node feeds its own position and telemetry to the phone on a timer, apart from what it sends to the mesh. */
 private val PHONE_COPY_KINDS = setOf(SenderKind.POSITION, SenderKind.TELEMETRY)
 private const val MAX_EVENTS = 20_000
+private const val ANY_PORT = -1
 
 /** The app's own queries (on-demand statistics) and the admin chatter are not mesh traffic, so they are not counted. */
 private fun isAppTraffic(port: Int?): Boolean = port == FwPlusPortNum.ON_DEMAND_APP || port == PortNum.ADMIN_APP.value
@@ -119,6 +122,37 @@ internal fun buildOwnSent(events: List<HeardPacket>, nowSec: Long, ownNode: Int?
     .sortedByDescending { it.second }
 
 /**
+ * A packet this app sent to its node, from the log of outgoing packets: the node does not copy what the phone sent back
+ * unless it is set to (the FW+ advanced packet viewer), so this is the only sure way to see it. The sender is filled in
+ * later.
+ */
+internal fun heardFromSent(log: MeshLog): HeardPacket? {
+    val packet = log.fromRadio.packet
+    val data = packet?.decoded
+    val port = data?.portnum
+    if (log.message_type != "Packet" || data == null || isAppTraffic(data.portNumValue)) return null
+    return HeardPacket(
+        timeSec = log.received_date / MILLIS_PER_SEC,
+        from = 0,
+        group = senderKindOf(port),
+        port = port?.value ?: 0,
+        id = packet.id,
+    )
+}
+
+/**
+ * The packets the node passed to the phone plus the ones the app sent, each packet once: a sent packet the node also
+ * copied back (same id, from our node) is already among [heard].
+ */
+internal fun withSent(heard: List<HeardPacket>, sent: List<HeardPacket>, ownNode: Int?): List<HeardPacket> {
+    if (ownNode == null) return heard
+    val echoed = heard.filter { it.from == ownNode && it.id != 0 }.mapTo(HashSet()) { it.id }
+    return heard + sent.filter { it.id == 0 || it.id !in echoed }.map { it.copy(from = ownNode) }
+}
+
+private const val MILLIS_PER_SEC = 1000L
+
+/**
  * Counts, in the app, who the packets the connected node passes to the phone come from. This is the only sender table a
  * stock firmware can have: it covers just what the app saw while it was running, and it is the node's own view only.
  */
@@ -126,8 +160,10 @@ internal fun buildOwnSent(events: List<HeardPacket>, nowSec: Long, ownNode: Int?
 class SenderTracker(
     serviceRepository: ServiceRepository,
     private val nodeRepository: NodeRepository,
+    meshLogRepository: MeshLogRepository,
     scope: ServiceScope,
 ) {
+    private val sent = MutableStateFlow<List<HeardPacket>>(emptyList())
     private val events = MutableStateFlow<List<HeardPacket>>(emptyList())
     private val startedSec = nowSeconds
 
@@ -138,6 +174,11 @@ class SenderTracker(
 
     init {
         scope.launch { serviceRepository.meshPacketFlow.collect(::note) }
+        scope.launch {
+            meshLogRepository.getLogsFrom(MeshLog.NODE_NUM_LOCAL, ANY_PORT).collect { logs ->
+                sent.value = logs.mapNotNull(::heardFromSent)
+            }
+        }
     }
 
     private fun note(packet: MeshPacket) {
@@ -147,7 +188,7 @@ class SenderTracker(
         val port = packet.decoded?.portnum
         val group = senderKindOf(port)
         if (from == nodeRepository.myNodeInfo.value?.myNodeNum && group in PHONE_COPY_KINDS) return
-        val heard = HeardPacket(now, from, group, port?.value ?: 0)
+        val heard = HeardPacket(now, from, group, port?.value ?: 0, packet.id)
         events.update { old -> (old.dropWhile { it.timeSec < now - WINDOW_SECS } + heard).takeLast(MAX_EVENTS) }
     }
 
@@ -155,7 +196,7 @@ class SenderTracker(
     fun refresh() {
         val own = nodeRepository.myNodeInfo.value?.myNodeNum
         val now = nowSeconds
-        _counted.value =
-            AppCounted(buildSenderTable(events.value, now, startedSec, own), buildOwnSent(events.value, now, own))
+        val all = withSent(events.value, sent.value, own)
+        _counted.value = AppCounted(buildSenderTable(all, now, startedSec, own), buildOwnSent(all, now, own))
     }
 }
