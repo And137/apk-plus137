@@ -53,6 +53,9 @@ data class AppCounted(val table: SenderTable = SenderTable(), val ownSent: List<
 
 private const val WINDOW_SECS = 3600L
 private const val TOP = 3
+
+/** The node feeds its own position and telemetry to the phone on a timer, apart from what it sends to the mesh. */
+private val PHONE_COPY_KINDS = setOf(SenderKind.POSITION, SenderKind.TELEMETRY)
 private const val MAX_EVENTS = 20_000
 
 /** The app's own queries (on-demand statistics) and the admin chatter are not mesh traffic, so they are not counted. */
@@ -142,7 +145,9 @@ class SenderTracker(
         if (from == 0 || isAppTraffic(packet.decoded?.portNumValue)) return
         val now = nowSeconds
         val port = packet.decoded?.portnum
-        val heard = HeardPacket(now, from, senderKindOf(port), port?.value ?: 0)
+        val group = senderKindOf(port)
+        if (from == nodeRepository.myNodeInfo.value?.myNodeNum && group in PHONE_COPY_KINDS) return
+        val heard = HeardPacket(now, from, group, port?.value ?: 0)
         events.update { old -> (old.dropWhile { it.timeSec < now - WINDOW_SECS } + heard).takeLast(MAX_EVENTS) }
     }
 

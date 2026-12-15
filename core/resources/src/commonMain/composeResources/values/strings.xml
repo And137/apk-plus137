@@ -2589,7 +2589,7 @@ Waiting for the reply: %4$d s</string>
     <string name="stats_node_summary">This node</string>
     <string name="stats_noise_from_app">Noise floor from the app</string>
     <string name="stats_own_sent_none">Nothing sent by this node was seen yet</string>
-    <string name="stats_own_sent_note">Packets this node sent in the last hour, as far as it passes copies of them to the phone and the app was running. Compare with the senders above; a kind of packet sent far more often than by the others points to too busy telemetry settings.</string>
+    <string name="stats_own_sent_note">Packets this node sent in the last hour, as far as it passes copies of them to the phone and the app was running. Its own position and telemetry are left out: the node also feeds those to the phone on a timer, which cannot be told apart from what it sends to the mesh. Compare with the senders above; a kind of packet sent far more often than by the others points to too busy telemetry settings.</string>
     <string name="stats_own_sent_title">Sent by this node</string>
     <string name="stats_own_sent_total">Total</string>
     <string name="stats_refresh">Refresh</string>

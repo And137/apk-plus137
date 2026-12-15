@@ -468,7 +468,7 @@ Czekam na odpowiedź: %4$d s</string>
     <string name="stats_no_telemetry">Node nie zgłosił jeszcze statystyk. Przychodzą z jego okresową telemetrią.</string>
     <string name="penalty_unignore">Przestań ignorować</string>
     <string name="stats_own_sent_title">Wysłane przez ten węzeł</string>
-    <string name="stats_own_sent_note">Pakiety wysłane przez ten węzeł w ostatniej godzinie, o ile przekazuje on ich kopie do telefonu i aplikacja działała. Porównaj z nadawcami powyżej; rodzaj pakietu wysyłany znacznie częściej niż u innych wskazuje na zbyt gęste ustawienia telemetrii.</string>
+    <string name="stats_own_sent_note">Pakiety wysłane przez ten węzeł w ostatniej godzinie, o ile przekazuje on ich kopie do telefonu i aplikacja działała. Własna pozycja i telemetria są pominięte: węzeł przekazuje je też telefonowi cyklicznie, czego nie da się odróżnić od wysyłania do sieci. Porównaj z nadawcami powyżej; rodzaj pakietu wysyłany znacznie częściej niż u innych wskazuje na zbyt gęste ustawienia telemetrii.</string>
     <string name="stats_own_sent_none">Nie widziano jeszcze żadnych pakietów wysłanych przez ten węzeł</string>
     <string name="stats_own_sent_total">Razem</string>
     <string name="stats_noise_from_app">Poziom szumu z aplikacji</string>
