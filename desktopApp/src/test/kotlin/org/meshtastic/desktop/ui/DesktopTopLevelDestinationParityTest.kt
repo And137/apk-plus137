@@ -23,6 +23,7 @@ import org.meshtastic.core.navigation.MapRoute
 import org.meshtastic.core.navigation.NodesRoute
 import org.meshtastic.core.navigation.Route
 import org.meshtastic.core.navigation.SettingsRoute
+import org.meshtastic.core.navigation.StatsRoute
 import org.meshtastic.core.navigation.TopLevelDestination
 import kotlin.reflect.KClass
 import kotlin.test.Test
@@ -31,7 +32,7 @@ import kotlin.test.assertFalse
 
 /**
  * Keeps Desktop top-level destinations aligned with Android top-level navigation (Messages, Nodes, Map, Settings,
- * Connect).
+ * Stats, Connect).
  */
 class DesktopTopLevelDestinationParityTest {
 
@@ -45,6 +46,7 @@ class DesktopTopLevelDestinationParityTest {
                 NodesRoute.Nodes::class,
                 MapRoute.Map::class,
                 SettingsRoute.Settings::class,
+                StatsRoute.Stats::class,
                 ConnectionsRoute.Connections::class,
             )
 
