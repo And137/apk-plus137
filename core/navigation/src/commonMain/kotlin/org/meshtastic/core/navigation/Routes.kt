@@ -43,6 +43,12 @@ sealed interface ConnectionsRoute : Route {
         Graph
 }
 
+/** The Stats tab (FW+ 13720): the connected node's counters and the loudest senders of the last hour. */
+@Serializable
+sealed interface StatsRoute : Route {
+    @Serializable data object Stats : StatsRoute, Graph
+}
+
 @Serializable
 sealed interface ContactsRoute : Route {
     @Serializable data object Contacts : ContactsRoute, Graph

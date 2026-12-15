@@ -43,6 +43,7 @@ import org.meshtastic.core.navigation.MapRoute
 import org.meshtastic.core.navigation.MultiBackstack
 import org.meshtastic.core.navigation.NodesRoute
 import org.meshtastic.core.navigation.SettingsRoute
+import org.meshtastic.core.navigation.StatsRoute
 import org.meshtastic.core.navigation.rememberMultiBackstack
 import org.meshtastic.core.ui.theme.AppTheme
 import kotlin.test.Test
@@ -204,6 +205,7 @@ class MeshtasticNavDisplayTabStateTest {
         }
         entry<ContactsRoute.Contacts> { Text("messages tab") }
         entry<SettingsRoute.Settings> { Text("settings tab") }
+        entry<StatsRoute.Stats> { Text("stats tab") }
         entry<ConnectionsRoute.Connections> { Text("connections tab") }
     }
 

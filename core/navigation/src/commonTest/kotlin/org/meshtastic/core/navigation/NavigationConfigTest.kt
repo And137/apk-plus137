@@ -72,6 +72,8 @@ class NavigationConfigTest {
             // SettingsRoute
             SettingsRoute.Settings(),
             SettingsRoute.Settings(destNum = 999),
+            // StatsRoute
+            StatsRoute.Stats,
             SettingsRoute.DeviceConfiguration,
             SettingsRoute.ModuleConfiguration,
             SettingsRoute.Administration,
@@ -144,6 +146,7 @@ class NavigationConfigTest {
                         is NodesRoute -> "NodesRoute"
                         is NodeDetailRoute -> "NodeDetailRoute"
                         is SettingsRoute -> "SettingsRoute"
+                        is StatsRoute -> "StatsRoute"
                         is FirmwareRoute -> "FirmwareRoute"
                         is WifiProvisionRoute -> "WifiProvisionRoute"
                         else -> "Unknown(${route::class.simpleName})"
@@ -160,6 +163,7 @@ class NavigationConfigTest {
                 "NodesRoute",
                 "NodeDetailRoute",
                 "SettingsRoute",
+                "StatsRoute",
                 "FirmwareRoute",
                 "WifiProvisionRoute",
             )

@@ -83,6 +83,30 @@ section to the change log at the end (newest first).
 
 ## Change log for the iOS port
 
+### 137.29 (firmware FW+137 13720, not released yet): Stats tab, sender table
+
+- Added later in 137.29 (all shared code): frame to ignore a node picked in the sender table locally or remotely
+  ("Ignore remotely" sends `set_ignored_node` to every ticked admin node, one retry, failed ones stay listed);
+  frame with ignored nodes (trash button = `radioController.setIgnored(n, false)`) and nodes punished for flooding
+  (`SenderTable.flood_penalties`); the other OnDemand charts; sender table open to non-admins (10 min cooldown).
+- Stock firmware: `SenderTracker` (`@Single`, collects `serviceRepository.meshPacketFlow`, last hour, own node excluded)
+  builds a sender table in the app; noise floor chart and node statistics come from the LocalStats telemetry in the log
+  (`StockStats.kt`). FW+ nodes show the app-counted table at the bottom for comparison.
+
+Shared code (iOS picks it up); "check on iOS" items need a look on a device.
+
+- New main tab "Stats" between Settings and Connect (`TopLevelDestination.Stats`, `StatsRoute.Stats` registered in
+  `NavigationConfig`, entry in `nodesGraph` so every platform gets it, icon `ic_stats.xml` from the user's SVG, six tabs
+  now: check on iOS how the bottom bar looks with six items). `StatsScreen` asks the connected node (`OnDemandViewModel`
+  of our own node, `load()`): node statistics (`ResultCard` of `NODE_STATS`) and the sender table.
+- Sender table (OnDemand `REQUEST_SENDER_TABLE` = 35 / `RESPONSE_SENDER_TABLE` = 36, `OnDemandResponse.sender_table`
+  field 17, `fwplus.proto`): the loudest senders of the last hour (3 per kind of packet, 7 kinds, 4 bins of 15 min, 5
+  slots each in the firmware), admin key needed, FW+ 13720 (`FW_PLUS_SENDER_TABLE_MIN_VERSION`). `SenderTableContent`
+  shows the window, the totals and the top 3 with their share, and a warning when one sender has 40% or more of at
+  least 30 packets (`isDominated`). Also available as a query on the OnDemand screen.
+- Not done yet (next steps): flood warnings from the penalty list, nodes that remote nodes punished, blocking a node on
+  all nodes whose admin key we hold.
+
 ### 137.28 (firmware FW+137 13719): next hop checks, FW+ update card, version pick, BMnode
 
 Mostly shared code (iOS picks it up); the items marked "check on iOS" need a look on a device.

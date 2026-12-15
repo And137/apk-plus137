@@ -28,9 +28,6 @@ object FwPlusPortNum {
 
     /** [org.meshtastic.fwplus.proto.OnDemand] requests and responses. */
     const val ON_DEMAND_APP = 354
-
-    /** True for ports this app handles as FW+ traffic. */
-    fun isFwPlusPort(port: Int): Boolean = port == NODE_MOD_APP || port == ON_DEMAND_APP
 }
 
 /** `AdminMessage.ModuleConfigType` values FW+ firmware adds. */

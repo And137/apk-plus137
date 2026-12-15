@@ -175,6 +175,17 @@ class OnDemandViewModel(
         }
     }
 
+    /**
+     * Sends [query] for a screen that shows its result itself: unlike [onQueryClicked] it never closes the result, and
+     * it does nothing while the query is on its way or cooling down after an answer.
+     */
+    fun load(query: OnDemandQuery) {
+        val current = _state.value
+        val coolingDown = (current.cooldownUntil[query] ?: 0L) > nowMillis && current.results[query] != null
+        if (current.results[query] is OnDemandResult.Waiting || coolingDown) return
+        send(query)
+    }
+
     /** This session's FW+ version answer, else the version stored from an earlier answer, else the firmware string. */
     private fun knownFwPlusVersion(): Int? {
         val node = nodeRepository.nodeDBbyNum.value[destNum]

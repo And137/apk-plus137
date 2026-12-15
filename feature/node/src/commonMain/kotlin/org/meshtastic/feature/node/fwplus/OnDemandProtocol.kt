@@ -21,6 +21,7 @@ package org.meshtastic.feature.node.fwplus
 import okio.Buffer
 import okio.ByteString
 import org.meshtastic.core.fwplus.FwPlusPortNum
+import org.meshtastic.core.model.FW_PLUS_SENDER_TABLE_MIN_VERSION
 import org.meshtastic.fwplus.proto.OnDemand
 import org.meshtastic.fwplus.proto.OnDemandRequest
 import org.meshtastic.fwplus.proto.OnDemandResponse
@@ -80,6 +81,14 @@ enum class OnDemandQuery(
         OnDemandType.RESPONSE_ROUTING_TABLE,
         multiPacket = true,
         needsAdminKey = true,
+    ),
+
+    // FW+ 13720: the loudest senders of the last hour per kind of packet.
+    SENDER_TABLE(
+        OnDemandType.REQUEST_SENDER_TABLE,
+        OnDemandType.RESPONSE_SENDER_TABLE,
+        minFwPlusVersion = FW_PLUS_SENDER_TABLE_MIN_VERSION,
+        multiPacket = true,
     ),
     ;
 
@@ -226,6 +235,9 @@ fun movingAverageOf(values: List<Double>, window: Int): List<Double> = values.in
 /** Wait after a single-packet query before it is sent again, so repeated taps do not load the mesh. */
 const val ON_DEMAND_COOLDOWN_MS = 30_000L
 
+/** What a node without our admin key makes others wait between sender table requests (FW+ 13720). */
+const val SENDER_TABLE_OTHERS_COOLDOWN_MS = 600_000L
+
 /** Wait after a query answered by a series of packets (node and routing lists, packet log). */
 const val ON_DEMAND_MULTI_PACKET_COOLDOWN_MS = 60_000L
 
@@ -241,11 +253,15 @@ const val ON_DEMAND_NON_ADMIN_FACTOR = 3
  * limits us to [ON_DEMAND_NON_ADMIN_FACTOR] times the wait.
  */
 fun OnDemandQuery.cooldownMillis(toOwnNode: Boolean, nonAdmin: Boolean = false): Long {
-    val base =
-        when {
-            toOwnNode -> return 0L
-            multiPacket -> ON_DEMAND_MULTI_PACKET_COOLDOWN_MS
-            else -> ON_DEMAND_COOLDOWN_MS
-        }
-    return if (nonAdmin) base * ON_DEMAND_NON_ADMIN_FACTOR else base
+    val base = if (multiPacket) ON_DEMAND_MULTI_PACKET_COOLDOWN_MS else ON_DEMAND_COOLDOWN_MS
+    return when {
+        toOwnNode -> 0L
+
+        // The sender table is open to everyone, but a node without our admin key lets others ask only every 10 minutes.
+        this == OnDemandQuery.SENDER_TABLE && nonAdmin -> SENDER_TABLE_OTHERS_COOLDOWN_MS
+
+        nonAdmin -> base * ON_DEMAND_NON_ADMIN_FACTOR
+
+        else -> base
+    }
 }

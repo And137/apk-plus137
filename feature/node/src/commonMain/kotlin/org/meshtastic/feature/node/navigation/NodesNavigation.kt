@@ -34,6 +34,7 @@ import org.meshtastic.core.navigation.MapRoute
 import org.meshtastic.core.navigation.NodeDetailRoute
 import org.meshtastic.core.navigation.NodesRoute
 import org.meshtastic.core.navigation.Route
+import org.meshtastic.core.navigation.StatsRoute
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.air_quality
 import org.meshtastic.core.resources.device
@@ -64,6 +65,7 @@ import org.meshtastic.feature.node.detail.NodeDetailScreen
 import org.meshtastic.feature.node.detail.NodeDetailViewModel
 import org.meshtastic.feature.node.fwplus.OnDemandScreen
 import org.meshtastic.feature.node.fwplus.OnDemandViewModel
+import org.meshtastic.feature.node.fwplus.StatsScreen
 import org.meshtastic.feature.node.metrics.AirQualityMetricsScreen
 import org.meshtastic.feature.node.metrics.DeviceMetricsScreen
 import org.meshtastic.feature.node.metrics.EnvironmentMetricsScreen
@@ -96,6 +98,9 @@ fun EntryProviderScope<NavKey>.nodesGraph(
             onNavigateToConnections = onNavigateToConnections,
         )
     }
+
+    // The Stats tab lives here so every platform gets it from nodesGraph.
+    entry<StatsRoute.Stats> { StatsScreen() }
 
     nodeDetailGraph(backStack)
 }

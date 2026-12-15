@@ -107,6 +107,7 @@ import org.meshtastic.core.resources.fwplus_od_rx_avg_time
 import org.meshtastic.core.resources.fwplus_od_rx_avg_time_caption
 import org.meshtastic.core.resources.fwplus_od_rx_history
 import org.meshtastic.core.resources.fwplus_od_rx_history_caption
+import org.meshtastic.core.resources.fwplus_od_sender_table
 import org.meshtastic.core.resources.fwplus_od_series_ma
 import org.meshtastic.core.resources.fwplus_od_series_ma_noise
 import org.meshtastic.core.resources.fwplus_od_series_noise
@@ -203,6 +204,7 @@ private val OnDemandQuery.title: StringResource
             OnDemandQuery.PING -> Res.string.fwplus_od_ping
             OnDemandQuery.PING_ACK -> Res.string.fwplus_od_ping_ack
             OnDemandQuery.ROUTING_TABLE -> Res.string.fwplus_od_routing_table
+            OnDemandQuery.SENDER_TABLE -> Res.string.fwplus_od_sender_table
         }
 
 @Composable
@@ -263,7 +265,13 @@ private fun QueryButton(
 }
 
 @Composable
-private fun ResultCard(query: OnDemandQuery, result: OnDemandResult?, nodes: Map<Int, Node>, center: Node?) {
+internal fun ResultCard(
+    query: OnDemandQuery,
+    result: OnDemandResult?,
+    nodes: Map<Int, Node>,
+    center: Node?,
+    onSelectNode: ((Int) -> Unit)? = null,
+) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             when (result) {
@@ -286,7 +294,7 @@ private fun ResultCard(query: OnDemandQuery, result: OnDemandResult?, nodes: Map
 
                 is OnDemandResult.Received -> {
                     result.partial?.let { PartialNote(it) }
-                    ResultContent(query, result, nodes, center)
+                    ResultContent(query, result, nodes, center, onSelectNode)
                 }
             }
         }
@@ -299,6 +307,7 @@ private fun ResultContent(
     result: OnDemandResult.Received,
     nodes: Map<Int, Node>,
     center: Node?,
+    onSelectNode: ((Int) -> Unit)?,
 ) {
     val r = result.response
     when (query) {
@@ -337,6 +346,13 @@ private fun ResultContent(
         -> PingResult(r, result.ping)
 
         OnDemandQuery.ROUTING_TABLE -> RoutingTable(r, nodes)
+
+        OnDemandQuery.SENDER_TABLE ->
+            r.sender_table?.let {
+                SenderTableContent(it.withFirmwareOwn(center?.num), nodes, onSelectNode, center?.num)
+                // The Stats tab (it passes onSelectNode) shows the punished nodes in their own frame.
+                if (onSelectNode == null) PenaltyList(it.flood_penalties, nodes)
+            } ?: Empty()
     }
 }
 
@@ -537,8 +553,6 @@ private fun RoutingTable(r: OnDemandResponse, nodes: Map<Int, Node>) {
     )
     // A next hop is always a neighbour of the answering node, and its neighbours are the routes whose next hop is the
     // destination itself; those settle most last-byte collisions in a large mesh.
-    val neighbours = routes.filter { (it.dest and LAST_BYTE_MASK) == (it.next_hop and LAST_BYTE_MASK) }.map { it.dest }
-    val hopContext = NextHopContext(neighbours = neighbours.toSet(), destinations = routes.map { it.dest }.toSet())
     val manualText = stringResource(Res.string.fwplus_od_rt_manual)
     routes.forEach { route ->
         // FW+137 has no DV-ETX cost (always 0), and old firmware's Legacy entries carry neither cost nor age: show a
@@ -548,11 +562,11 @@ private fun RoutingTable(r: OnDemandResponse, nodes: Map<Int, Node>) {
             *listOfNotNull(
                 nodeLabel(route.dest, nodes),
                 // FW+137 13714: a permanent manual next hop; its backup is the hop the node learned itself.
-                nextHopLabel(route.next_hop, route.next_hop_node, nodes, hopContext).let {
+                nextHopLabel(route.next_hop, route.next_hop_node, nodes).let {
                     if (route.manual) "$it ($manualText)" else it
                 },
                 if (route.backup_next_hop != 0) {
-                    nextHopLabel(route.backup_next_hop, route.backup_next_hop_node, nodes, hopContext)
+                    nextHopLabel(route.backup_next_hop, route.backup_next_hop_node, nodes)
                 } else {
                     NO_VALUE
                 },
@@ -587,30 +601,21 @@ internal fun KeyValue(key: String, value: String) {
     }
 }
 
-private fun nodeLabel(num: Int, nodes: Map<Int, Node>): String =
+internal fun nodeLabel(num: Int, nodes: Map<Int, Node>): String =
     nodes[num]?.effectiveLongName?.takeIf { it.isNotBlank() } ?: NodeAddress.numToDefaultId(num)
 
-/** What the routing table itself says about who a next hop can be: [neighbours] of the answering node first. */
-private class NextHopContext(val neighbours: Set<Int>, val destinations: Set<Int>)
-
 /**
- * Older firmware reports the next hop as the last byte of its node number only. In a large mesh several known nodes
- * share a byte, so the candidates narrow step by step: every known node and every destination in the table with that
- * byte, then those the table shows as the answering node's neighbours (a next hop is always one), then those the table
- * lists at all. Named when one is left; otherwise the byte and how many known nodes share it.
+ * FW+137 13719 and newer send the full node number of a next hop whenever the node can tell it: shown by name or id.
+ * Older firmware reports only the last byte of the node number; that is shown as it is (`?4f`), without guessing which
+ * known node it could be.
  */
-private fun nextHopLabel(lastByte: Int, fullNode: Int, nodes: Map<Int, Node>, context: NextHopContext): String {
-    // FW+137 13719 and newer send the full node number whenever the node can tell it: no guessing then.
-    if (fullNode != 0 && (fullNode and LAST_BYTE_MASK) == (lastByte and LAST_BYTE_MASK)) {
-        return nodeLabel(fullNode, nodes)
-    }
+private fun nextHopLabel(lastByte: Int, fullNode: Int, nodes: Map<Int, Node>): String {
     val byte = lastByte and LAST_BYTE_MASK
-    val candidates = (nodes.keys + context.destinations).filter { (it and LAST_BYTE_MASK) == byte }.toSet()
-    val narrowed =
-        listOf(candidates.filter { it in context.neighbours }, candidates.filter { it in context.destinations })
-            .firstOrNull { it.size == 1 } ?: candidates.takeIf { it.size == 1 }?.toList()
-    return narrowed?.single()?.let { nodeLabel(it, nodes) }
-        ?: "?${byte.toString(HEX_RADIX).padStart(2, '0')} (${candidates.count { it in nodes }})"
+    return if (fullNode != 0 && (fullNode and LAST_BYTE_MASK) == byte) {
+        nodeLabel(fullNode, nodes)
+    } else {
+        "?${byte.toString(HEX_RADIX).padStart(2, '0')}"
+    }
 }
 
 private fun secondsUntil(epochMillis: Long): Long =

@@ -37,6 +37,7 @@ val MeshtasticNavSavedStateConfig = SavedStateConfiguration {
             subclassesOfSealed<NodesRoute>()
             subclassesOfSealed<NodeDetailRoute>()
             subclassesOfSealed<SettingsRoute>()
+            subclassesOfSealed<StatsRoute>()
             subclassesOfSealed<FirmwareRoute>()
             subclassesOfSealed<WifiProvisionRoute>()
             subclassesOfSealed<DiscoveryRoute>()

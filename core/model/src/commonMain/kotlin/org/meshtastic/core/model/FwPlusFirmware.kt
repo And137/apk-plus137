@@ -42,6 +42,9 @@ const val FW_PLUS_MANUAL_ROUTES_MIN_VERSION = 13714
 /** The first FW+ version answering OnDemand REQUEST_NODE_ID_LISTS (whole favorite and ignored lists). */
 const val FW_PLUS_NODE_ID_LISTS_MIN_VERSION = 13716
 
+/** The first FW+ build that answers the OnDemand sender table (loudest senders of the last hour). */
+const val FW_PLUS_SENDER_TABLE_MIN_VERSION = 13720
+
 /**
  * True for FW+ builds with the Bluetooth -> UDP bridge for RecoveryGateway (PlatformIO envs ending in "_bleudp"). The
  * bridge follows the network config's UDP switch.

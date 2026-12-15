@@ -1,0 +1,151 @@
+/*
+ * Copyright (c) 2026 Meshtastic LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package org.meshtastic.feature.node.fwplus
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.koin.core.annotation.Single
+import org.meshtastic.core.common.di.ServiceScope
+import org.meshtastic.core.common.util.nowSeconds
+import org.meshtastic.core.repository.NodeRepository
+import org.meshtastic.core.repository.ServiceRepository
+import org.meshtastic.fwplus.proto.SenderCount
+import org.meshtastic.fwplus.proto.SenderGroup
+import org.meshtastic.fwplus.proto.SenderTable
+import org.meshtastic.proto.MeshPacket
+import org.meshtastic.proto.PortNum
+
+/** One packet the node passed to the phone: when, from whom, and what kind (the firmware's group numbers). */
+internal data class HeardPacket(val timeSec: Long, val from: Int, val group: Int, val port: Int = 0)
+
+/** The kinds of packet in the sender table, numbered as the FW+ firmware numbers them. */
+internal object SenderKind {
+    const val TEXT = 0
+    const val POSITION = 1
+    const val NODEINFO = 2
+    const val TELEMETRY = 3
+    const val ROUTING = 4
+    const val UNKNOWN = 5
+    const val OTHER = 6
+}
+
+/** What the app counted in the last hour: the sender table and what our own node sent, as (port number, packets). */
+data class AppCounted(val table: SenderTable = SenderTable(), val ownSent: List<Pair<Int, Int>> = emptyList())
+
+private const val WINDOW_SECS = 3600L
+private const val TOP = 3
+private const val MAX_EVENTS = 20_000
+
+/** The kind of [port] as the sender table groups it; null port (the packet stayed encrypted) is "unknown". */
+internal fun senderKindOf(port: PortNum?): Int = when (port) {
+    null -> SenderKind.UNKNOWN
+
+    PortNum.TEXT_MESSAGE_APP,
+    PortNum.TEXT_MESSAGE_COMPRESSED_APP,
+    -> SenderKind.TEXT
+
+    PortNum.POSITION_APP -> SenderKind.POSITION
+
+    PortNum.NODEINFO_APP -> SenderKind.NODEINFO
+
+    PortNum.TELEMETRY_APP -> SenderKind.TELEMETRY
+
+    PortNum.ROUTING_APP,
+    PortNum.TRACEROUTE_APP,
+    -> SenderKind.ROUTING
+
+    else -> SenderKind.OTHER
+}
+
+/**
+ * The sender table for the last hour counted from [events], in the same shape the FW+ node answers with. The window is
+ * the time since [startedSec] when that is under an hour, so a short collection is not passed off as a full hour.
+ */
+internal fun buildSenderTable(
+    events: List<HeardPacket>,
+    nowSec: Long,
+    startedSec: Long,
+    ownNode: Int? = null,
+): SenderTable {
+    val since = nowSec - WINDOW_SECS
+    val recent = events.filter { it.timeSec >= since }
+    val others = recent.filter { it.from != ownNode }
+    val groups =
+        others
+            .groupBy { it.group }
+            .map { (group, packets) ->
+                val counts = packets.groupingBy { it.from }.eachCount().entries.sortedByDescending { it.value }
+                val top = counts.take(TOP).map { SenderCount(node_id = it.key, count = it.value) }
+                SenderGroup(group = group, total = packets.size, top = top)
+            }
+    val window = (nowSec - startedSec).coerceIn(0L, WINDOW_SECS)
+    val table = SenderTable(window_secs = window.toInt(), groups = groups)
+    if (ownNode == null) return table
+    val ownByGroup = recent.filter { it.from == ownNode }.groupingBy { it.group }.eachCount()
+    return table.withOwn(ownNode, ownByGroup)
+}
+
+/** The packets our own node sent in the last hour per port, most first. */
+internal fun buildOwnSent(events: List<HeardPacket>, nowSec: Long, ownNode: Int?): List<Pair<Int, Int>> = events
+    .filter { it.from == ownNode && it.timeSec >= nowSec - WINDOW_SECS }
+    .groupingBy { it.port }
+    .eachCount()
+    .toList()
+    .sortedByDescending { it.second }
+
+/**
+ * Counts, in the app, who the packets the connected node passes to the phone come from. This is the only sender table a
+ * stock firmware can have: it covers just what the app saw while it was running, and it is the node's own view only.
+ */
+@Single
+class SenderTracker(
+    serviceRepository: ServiceRepository,
+    private val nodeRepository: NodeRepository,
+    scope: ServiceScope,
+) {
+    private val events = MutableStateFlow<List<HeardPacket>>(emptyList())
+    private val startedSec = nowSeconds
+
+    private val _counted = MutableStateFlow(AppCounted())
+
+    /** The counts as of the last [refresh]. */
+    val counted: StateFlow<AppCounted> = _counted.asStateFlow()
+
+    init {
+        scope.launch { serviceRepository.meshPacketFlow.collect(::note) }
+    }
+
+    private fun note(packet: MeshPacket) {
+        val from = packet.from
+        if (from == 0) return
+        val now = nowSeconds
+        val port = packet.decoded?.portnum
+        val heard = HeardPacket(now, from, senderKindOf(port), port?.value ?: 0)
+        events.update { old -> (old.dropWhile { it.timeSec < now - WINDOW_SECS } + heard).takeLast(MAX_EVENTS) }
+    }
+
+    /** Recounts the table; the screen calls this on open and on refresh. */
+    fun refresh() {
+        val own = nodeRepository.myNodeInfo.value?.myNodeNum
+        val now = nowSeconds
+        _counted.value =
+            AppCounted(buildSenderTable(events.value, now, startedSec, own), buildOwnSent(events.value, now, own))
+    }
+}

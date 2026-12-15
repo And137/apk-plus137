@@ -261,7 +261,8 @@ class OnDemandProtocolTest {
 
     @Test
     fun adminOnlyQueriesAndTheirRefusal() {
-        // The routing table from 13711, routing errors, packet log and Broadcast Assist from 13713.
+        // The routing table from 13711, routing errors, packet log and Broadcast Assist from 13713, the sender table
+        // (13720) is open to everyone, so it is not in this set.
         assertEquals(
             setOf(
                 OnDemandQuery.ROUTING_TABLE,

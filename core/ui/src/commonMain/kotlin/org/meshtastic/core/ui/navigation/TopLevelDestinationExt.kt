@@ -23,6 +23,7 @@ import org.meshtastic.core.resources.ic_forum
 import org.meshtastic.core.resources.ic_map
 import org.meshtastic.core.resources.ic_nodes
 import org.meshtastic.core.resources.ic_settings
+import org.meshtastic.core.resources.ic_stats
 import org.meshtastic.core.resources.ic_wifi
 
 /** Maps a shared [TopLevelDestination] to its corresponding icon [DrawableResource]. */
@@ -33,5 +34,6 @@ val TopLevelDestination.icon: DrawableResource
             TopLevelDestination.Nodes -> Res.drawable.ic_nodes
             TopLevelDestination.Map -> Res.drawable.ic_map
             TopLevelDestination.Settings -> Res.drawable.ic_settings
+            TopLevelDestination.Stats -> Res.drawable.ic_stats
             TopLevelDestination.Connect -> Res.drawable.ic_wifi
         }
