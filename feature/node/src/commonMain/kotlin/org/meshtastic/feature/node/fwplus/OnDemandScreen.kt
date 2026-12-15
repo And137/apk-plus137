@@ -595,11 +595,22 @@ private fun TableRow(vararg cells: String, header: Boolean = false) {
 
 @Composable
 internal fun KeyValue(key: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(key, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+    if (value.length > LONG_VALUE_CHARS) {
+        // A long value (the clock line with its date) would take the whole row and squeeze the label into a column
+        // one letter wide, so the value goes under its label instead.
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(key, style = MaterialTheme.typography.bodyMedium)
+            Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+        }
+    } else {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(key, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
+
+private const val LONG_VALUE_CHARS = 28
 
 internal fun nodeLabel(num: Int, nodes: Map<Int, Node>): String =
     nodes[num]?.effectiveLongName?.takeIf { it.isNotBlank() } ?: NodeAddress.numToDefaultId(num)

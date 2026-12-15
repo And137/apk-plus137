@@ -26,8 +26,6 @@ import org.meshtastic.core.common.di.ServiceScope
 import org.meshtastic.core.common.util.nowSeconds
 import org.meshtastic.core.fwplus.FwPlusPortNum
 import org.meshtastic.core.fwplus.portNumValue
-import org.meshtastic.core.model.MeshLog
-import org.meshtastic.core.repository.MeshLogRepository
 import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.ServiceRepository
 import org.meshtastic.fwplus.proto.SenderCount
@@ -59,7 +57,6 @@ private const val TOP = 3
 /** The node feeds its own position and telemetry to the phone on a timer, apart from what it sends to the mesh. */
 private val PHONE_COPY_KINDS = setOf(SenderKind.POSITION, SenderKind.TELEMETRY)
 private const val MAX_EVENTS = 20_000
-private const val ANY_PORT = -1
 
 /** The app's own queries (on-demand statistics) and the admin chatter are not mesh traffic, so they are not counted. */
 private fun isAppTraffic(port: Int?): Boolean = port == FwPlusPortNum.ON_DEMAND_APP || port == PortNum.ADMIN_APP.value
@@ -122,24 +119,6 @@ internal fun buildOwnSent(events: List<HeardPacket>, nowSec: Long, ownNode: Int?
     .sortedByDescending { it.second }
 
 /**
- * A packet this app sent to its node, from the log of outgoing packets: it is the only way to see what the phone
- * originated (a traceroute, a message), because the node does not copy those back. The sender is filled in later.
- */
-internal fun heardFromSent(log: MeshLog): HeardPacket? {
-    val data = log.fromRadio.packet?.decoded
-    val port = data?.portnum
-    if (log.message_type != "Packet" || data == null || isAppTraffic(data.portNumValue)) return null
-    return HeardPacket(
-        log.received_date / MILLIS_PER_SEC,
-        from = 0,
-        group = senderKindOf(port),
-        port = port?.value ?: 0,
-    )
-}
-
-private const val MILLIS_PER_SEC = 1000L
-
-/**
  * Counts, in the app, who the packets the connected node passes to the phone come from. This is the only sender table a
  * stock firmware can have: it covers just what the app saw while it was running, and it is the node's own view only.
  */
@@ -147,11 +126,8 @@ private const val MILLIS_PER_SEC = 1000L
 class SenderTracker(
     serviceRepository: ServiceRepository,
     private val nodeRepository: NodeRepository,
-    meshLogRepository: MeshLogRepository,
     scope: ServiceScope,
 ) {
-    private val sent = MutableStateFlow<List<HeardPacket>>(emptyList())
-
     private val events = MutableStateFlow<List<HeardPacket>>(emptyList())
     private val startedSec = nowSeconds
 
@@ -162,11 +138,6 @@ class SenderTracker(
 
     init {
         scope.launch { serviceRepository.meshPacketFlow.collect(::note) }
-        scope.launch {
-            meshLogRepository.getLogsFrom(MeshLog.NODE_NUM_LOCAL, ANY_PORT).collect { logs ->
-                sent.value = logs.mapNotNull(::heardFromSent)
-            }
-        }
     }
 
     private fun note(packet: MeshPacket) {
@@ -184,7 +155,7 @@ class SenderTracker(
     fun refresh() {
         val own = nodeRepository.myNodeInfo.value?.myNodeNum
         val now = nowSeconds
-        val all = if (own == null) events.value else events.value + sent.value.map { it.copy(from = own) }
-        _counted.value = AppCounted(buildSenderTable(all, now, startedSec, own), buildOwnSent(all, now, own))
+        _counted.value =
+            AppCounted(buildSenderTable(events.value, now, startedSec, own), buildOwnSent(events.value, now, own))
     }
 }

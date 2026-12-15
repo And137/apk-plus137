@@ -16,14 +16,10 @@
  */
 package org.meshtastic.feature.node.fwplus
 
-import org.meshtastic.core.model.MeshLog
 import org.meshtastic.fwplus.proto.SenderCount
 import org.meshtastic.fwplus.proto.SenderGroup
 import org.meshtastic.fwplus.proto.SenderTable
-import org.meshtastic.proto.Data
-import org.meshtastic.proto.FromRadio
 import org.meshtastic.proto.LocalStats
-import org.meshtastic.proto.MeshPacket
 import org.meshtastic.proto.PortNum
 import org.meshtastic.proto.Telemetry
 import kotlin.test.Test
@@ -153,26 +149,5 @@ class StockStatsTest {
             )
         assertEquals(9, nodeStatsFromTelemetry(telemetry)?.node_stats?.num_packets_rx)
         assertNull(nodeStatsFromTelemetry(emptyList()))
-    }
-
-    private fun packetOn(port: PortNum): MeshPacket = MeshPacket.Builder()
-        .also { packet -> packet.decoded = Data.Builder().also { it.portnum = port }.build() }
-        .build()
-
-    @Test
-    fun packetsTheAppSentAreCountedButItsOwnQueriesAreNot() {
-        fun sent(port: PortNum, type: String = "Packet") = MeshLog(
-            uuid = "u",
-            message_type = type,
-            received_date = 5_000,
-            raw_message = "",
-            fromRadio = FromRadio.Builder().also { it.packet = packetOn(port) }.build(),
-        )
-        assertEquals(
-            HeardPacket(5, 0, SenderKind.ROUTING, PortNum.TRACEROUTE_APP.value),
-            heardFromSent(sent(PortNum.TRACEROUTE_APP)),
-        )
-        assertNull(heardFromSent(sent(PortNum.ADMIN_APP)))
-        assertNull(heardFromSent(sent(PortNum.TRACEROUTE_APP, type = "NodeInfo")))
     }
 }
