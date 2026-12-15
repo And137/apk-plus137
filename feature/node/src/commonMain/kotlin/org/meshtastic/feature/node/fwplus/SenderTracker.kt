@@ -24,6 +24,8 @@ import kotlinx.coroutines.launch
 import org.koin.core.annotation.Single
 import org.meshtastic.core.common.di.ServiceScope
 import org.meshtastic.core.common.util.nowSeconds
+import org.meshtastic.core.fwplus.FwPlusPortNum
+import org.meshtastic.core.fwplus.portNumValue
 import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.ServiceRepository
 import org.meshtastic.fwplus.proto.SenderCount
@@ -52,6 +54,9 @@ data class AppCounted(val table: SenderTable = SenderTable(), val ownSent: List<
 private const val WINDOW_SECS = 3600L
 private const val TOP = 3
 private const val MAX_EVENTS = 20_000
+
+/** The app's own queries (on-demand statistics) and the admin chatter are not mesh traffic, so they are not counted. */
+private fun isAppTraffic(port: Int?): Boolean = port == FwPlusPortNum.ON_DEMAND_APP || port == PortNum.ADMIN_APP.value
 
 /** The kind of [port] as the sender table groups it; null port (the packet stayed encrypted) is "unknown". */
 internal fun senderKindOf(port: PortNum?): Int = when (port) {
@@ -134,7 +139,7 @@ class SenderTracker(
 
     private fun note(packet: MeshPacket) {
         val from = packet.from
-        if (from == 0) return
+        if (from == 0 || isAppTraffic(packet.decoded?.portNumValue)) return
         val now = nowSeconds
         val port = packet.decoded?.portnum
         val heard = HeardPacket(now, from, senderKindOf(port), port?.value ?: 0)
