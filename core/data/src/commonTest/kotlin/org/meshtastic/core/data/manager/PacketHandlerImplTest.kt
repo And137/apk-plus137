@@ -626,7 +626,7 @@ class PacketHandlerImplTest {
 
         testScheduler.advanceTimeBy(PacketHandlerImpl.SEND_ACK_TIMEOUT + 1.seconds)
         testScheduler.runCurrent()
-        verifySuspend(exactly(0)) { packetRepository.timeOutEnroutePacket(PERSISTED_ID, any()) }
+        verifySuspend(exactly(0)) { packetRepository.timeOutEnroutePacket(PERSISTED_ID, any(), any()) }
     }
 
     @Test
@@ -655,7 +655,7 @@ class PacketHandlerImplTest {
         verifySuspend { packetRepository.applyOutgoingQueueStatus(any(), MessageStatus.ERROR) }
         testScheduler.advanceTimeBy(PacketHandlerImpl.SEND_ACK_TIMEOUT + 1.seconds)
         testScheduler.runCurrent()
-        verifySuspend(exactly(0)) { packetRepository.timeOutEnroutePacket(PERSISTED_ID, any()) }
+        verifySuspend(exactly(0)) { packetRepository.timeOutEnroutePacket(PERSISTED_ID, any(), any()) }
     }
 
     @Test
@@ -1587,7 +1587,7 @@ class PacketHandlerImplTest {
         testScheduler.advanceTimeBy(PacketHandlerImpl.SEND_ACK_TIMEOUT + 1.seconds)
         testScheduler.runCurrent()
 
-        verifySuspend { packetRepository.timeOutEnroutePacket(PERSISTED_ID, Routing.Error.TIMEOUT.value) }
+        verifySuspend { packetRepository.timeOutEnroutePacket(PERSISTED_ID, any(), Routing.Error.TIMEOUT.value) }
     }
 
     @Test
@@ -1600,7 +1600,7 @@ class PacketHandlerImplTest {
         testScheduler.advanceTimeBy(PacketHandlerImpl.SEND_ACK_TIMEOUT - 1.seconds)
         testScheduler.runCurrent()
 
-        verifySuspend(exactly(0)) { packetRepository.timeOutEnroutePacket(any(), any()) }
+        verifySuspend(exactly(0)) { packetRepository.timeOutEnroutePacket(any(), any(), any()) }
     }
 
     @Test
@@ -1617,7 +1617,7 @@ class PacketHandlerImplTest {
 
         verifySuspend { packetRepository.applyOutgoingReactionQueueStatus(125, MessageStatus.ENROUTE) }
         verifySuspend {
-            packetRepository.timeOutEnrouteReaction(PERSISTED_REACTION_ID, Routing.Error.TIMEOUT.value)
+            packetRepository.timeOutEnrouteReaction(PERSISTED_REACTION_ID, any(), Routing.Error.TIMEOUT.value)
         }
     }
 
@@ -1631,7 +1631,7 @@ class PacketHandlerImplTest {
         testScheduler.advanceTimeBy(PacketHandlerImpl.REARM_GRACE + 1.seconds)
         testScheduler.runCurrent()
 
-        verifySuspend { packetRepository.timeOutEnroutePacket(PERSISTED_ID, Routing.Error.TIMEOUT.value) }
+        verifySuspend { packetRepository.timeOutEnroutePacket(PERSISTED_ID, any(), Routing.Error.TIMEOUT.value) }
     }
 
     @Test
@@ -1646,7 +1646,7 @@ class PacketHandlerImplTest {
         testScheduler.runCurrent()
 
         verifySuspend {
-            packetRepository.timeOutEnrouteReaction(PERSISTED_REACTION_ID, Routing.Error.TIMEOUT.value)
+            packetRepository.timeOutEnrouteReaction(PERSISTED_REACTION_ID, any(), Routing.Error.TIMEOUT.value)
         }
     }
 
@@ -1663,8 +1663,8 @@ class PacketHandlerImplTest {
         testScheduler.advanceTimeBy(PacketHandlerImpl.REARM_GRACE + 1.seconds)
         testScheduler.runCurrent()
 
-        verifySuspend { packetRepository.timeOutEnrouteReaction(firstId, Routing.Error.TIMEOUT.value) }
-        verifySuspend { packetRepository.timeOutEnrouteReaction(secondId, Routing.Error.TIMEOUT.value) }
+        verifySuspend { packetRepository.timeOutEnrouteReaction(firstId, any(), Routing.Error.TIMEOUT.value) }
+        verifySuspend { packetRepository.timeOutEnrouteReaction(secondId, any(), Routing.Error.TIMEOUT.value) }
     }
 
     @Test
@@ -1676,11 +1676,11 @@ class PacketHandlerImplTest {
         handler.rearmSendAckTimeouts()
         testScheduler.advanceTimeBy(PacketHandlerImpl.REARM_GRACE + 1.seconds)
         testScheduler.runCurrent()
-        verifySuspend(exactly(0)) { packetRepository.timeOutEnroutePacket(any(), any()) }
+        verifySuspend(exactly(0)) { packetRepository.timeOutEnroutePacket(any(), any(), any()) }
 
         testScheduler.advanceTimeBy(PacketHandlerImpl.SEND_ACK_TIMEOUT + 1.seconds)
         testScheduler.runCurrent()
-        verifySuspend { packetRepository.timeOutEnroutePacket(PERSISTED_ID, Routing.Error.TIMEOUT.value) }
+        verifySuspend { packetRepository.timeOutEnroutePacket(PERSISTED_ID, any(), Routing.Error.TIMEOUT.value) }
     }
 
     @Test
@@ -1705,7 +1705,7 @@ class PacketHandlerImplTest {
         testScheduler.runCurrent()
 
         verifySuspend(exactly(1)) {
-            packetRepository.timeOutEnroutePacket(PERSISTED_ID, Routing.Error.TIMEOUT.value)
+            packetRepository.timeOutEnroutePacket(PERSISTED_ID, any(), Routing.Error.TIMEOUT.value)
         }
     }
 
@@ -1722,8 +1722,8 @@ class PacketHandlerImplTest {
         testScheduler.advanceTimeBy(PacketHandlerImpl.REARM_GRACE + 1.seconds)
         testScheduler.runCurrent()
 
-        verifySuspend { packetRepository.timeOutEnroutePacket(firstId, Routing.Error.TIMEOUT.value) }
-        verifySuspend { packetRepository.timeOutEnroutePacket(secondId, Routing.Error.TIMEOUT.value) }
+        verifySuspend { packetRepository.timeOutEnroutePacket(firstId, any(), Routing.Error.TIMEOUT.value) }
+        verifySuspend { packetRepository.timeOutEnroutePacket(secondId, any(), Routing.Error.TIMEOUT.value) }
     }
 
     @Test

@@ -552,6 +552,7 @@ class PacketHandlerImpl(
                 val remaining = persisted.packet.time + SEND_ACK_TIMEOUT.inWholeMilliseconds - nowMillis
                 scheduleSendAckTimeout(
                     PersistedStatusTarget.DataPacket(persisted.id),
+                    persisted.packet.id,
                     remaining.milliseconds.coerceAtLeast(REARM_GRACE),
                 )
             }
@@ -559,6 +560,7 @@ class PacketHandlerImpl(
                 val remaining = persisted.reaction.timestamp + SEND_ACK_TIMEOUT.inWholeMilliseconds - nowMillis
                 scheduleSendAckTimeout(
                     PersistedStatusTarget.Reaction(persisted.id),
+                    persisted.reaction.packetId,
                     remaining.milliseconds.coerceAtLeast(REARM_GRACE),
                 )
             }
@@ -571,9 +573,14 @@ class PacketHandlerImpl(
      * still upgrades it via handleAckNak.
      *
      * Packet and reaction timers are keyed by stable persisted-row identity. Re-arming supersedes the pending timer for
-     * the same target, and timers deliberately survive disconnects.
+     * the same target, and timers deliberately survive disconnects. A retry keeps the row but sends under a new packet
+     * ID, so the timer writes only while the row still carries [packetId].
      */
-    private suspend fun scheduleSendAckTimeout(target: PersistedStatusTarget, delayFor: Duration = SEND_ACK_TIMEOUT) {
+    private suspend fun scheduleSendAckTimeout(
+        target: PersistedStatusTarget,
+        packetId: Int,
+        delayFor: Duration = SEND_ACK_TIMEOUT,
+    ) {
         timeoutMutex.withLock {
             sendAckTimeoutJobs.remove(target)?.cancel()
             sendAckTimeoutJobs.values.removeAll { it.isCompleted }
@@ -582,10 +589,10 @@ class PacketHandlerImpl(
                 // Conditional in the DAO transaction: an ACK/NAK landing while this timer waited must win.
                 when (target) {
                     is PersistedStatusTarget.DataPacket ->
-                        packetRepository.value.timeOutEnroutePacket(target.id, Routing.Error.TIMEOUT.value)
+                        packetRepository.value.timeOutEnroutePacket(target.id, packetId, Routing.Error.TIMEOUT.value)
 
                     is PersistedStatusTarget.Reaction ->
-                        packetRepository.value.timeOutEnrouteReaction(target.id, Routing.Error.TIMEOUT.value)
+                        packetRepository.value.timeOutEnrouteReaction(target.id, packetId, Routing.Error.TIMEOUT.value)
                 }
             }
         }
@@ -643,7 +650,7 @@ class PacketHandlerImpl(
                     status == MessageStatus.ENROUTE &&
                         (current == MessageStatus.ENROUTE || shouldApplyOutgoingQueueStatus(current, status))
                 if (shouldPersist) {
-                    scheduleSendAckTimeout(PersistedStatusTarget.DataPacket(persisted.id))
+                    scheduleSendAckTimeout(PersistedStatusTarget.DataPacket(persisted.id), target.packet.id)
                 }
                 true
             }
@@ -656,7 +663,7 @@ class PacketHandlerImpl(
                     status == MessageStatus.ENROUTE &&
                     (current == MessageStatus.ENROUTE || shouldApplyOutgoingQueueStatus(current, status))
                 ) {
-                    scheduleSendAckTimeout(PersistedStatusTarget.Reaction(persisted.id))
+                    scheduleSendAckTimeout(PersistedStatusTarget.Reaction(persisted.id), target.packet.id)
                 }
                 true
             }
