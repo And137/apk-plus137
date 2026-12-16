@@ -74,9 +74,9 @@
     <string name="fwplus_zero_hop_direct_only">Tylko bezpośredni sąsiedzi</string>
     <string name="fwplus_zero_hop_direct_only_summary">Zachowuj skok tylko, gdy poprzedni router jest niedawno słyszanym sąsiadem.</string>
     <string name="fwplus_local_stats">Statystyki lokalne przez mesh</string>
-    <string name="fwplus_local_stats_summary">Statystyki lokalne zawierają liczniki RX, TX, duplikatów, przekazań i błędnych odbiorów. Wysyłane raz na godzinę (FW+ 1376 i nowsze).</string>
+    <string name="fwplus_local_stats_summary">Statystyki lokalne zawierają liczniki RX, TX, duplikatów, przekazań i błędnych odbiorów. Wysyłane co 4 godziny (FW+ 13721 i nowsze; wcześniej raz na godzinę).</string>
     <string name="fwplus_local_stats_extended">Rozszerzone statystyki lokalne przez mesh</string>
-    <string name="fwplus_local_stats_extended_summary">Rozszerzone statystyki zawierają zajętość i wolną pamięć RAM, obciążenie CPU, zajętość flash i inne. Wysyłane raz na godzinę (FW+ 1376 i nowsze).</string>
+    <string name="fwplus_local_stats_extended_summary">Rozszerzone statystyki zawierają zajętość i wolną pamięć RAM, obciążenie CPU, zajętość flash i inne. Wysyłane co 4 godziny (FW+ 13721 i nowsze; wcześniej raz na godzinę).</string>
     <string name="fwplus_hydra_udp_rx_copy">Kopie odbiorów Hydry przez UDP (port 4404)</string>
     <string name="fwplus_hydra_udp_rx_copy_summary">FW+ 1376 i nowsze. Wysyła kopię każdego odbioru LoRa do kolektora na porcie UDP 4404. Wymaga Wi-Fi i włączonego UDP broadcast w ustawieniach sieci.</string>
     <string name="fwplus_reset_routing_table">Resetuj tablicę routingu (FW+)</string>
@@ -421,7 +421,7 @@ Czekam na odpowiedź: %4$d s</string>
     <string name="stats_needs_fwplus">Firmware tego węzła nie obsługuje zaawansowanych statystyk</string>
     <string name="stats_connect_first">Połącz się z węzłem, aby zobaczyć jego statystyki.</string>
     <string name="fwplus_od_sender_table">Największe gaduły</string>
-    <string name="fwplus_sender_window">Statystyki godzinowe (zebrano: %1$s)</string>
+    <string name="fwplus_sender_window">Statystyki dwugodzinne (zebrano: %1$s)</string>
     <string name="fwplus_sender_empty">Jeszcze nie odebrano pakietów</string>
     <string name="fwplus_sender_line">%1$s: %2$s (%3$s%)</string>
     <plurals name="fwplus_sender_group_total">
@@ -468,7 +468,7 @@ Czekam na odpowiedź: %4$d s</string>
     <string name="stats_no_telemetry">Node nie zgłosił jeszcze statystyk. Przychodzą z jego okresową telemetrią.</string>
     <string name="penalty_unignore">Przestań ignorować</string>
     <string name="stats_own_sent_title">Wysłane przez ten węzeł</string>
-    <string name="stats_own_sent_note">Pakiety wysłane przez ten węzeł w ostatniej godzinie: to, co wysłała do niego ta aplikacja (traceroute, wiadomość, ...), oraz kopie, które węzeł przekazuje telefonowi, gdy aplikacja działała. Własna pozycja i telemetria są pominięte: węzeł przekazuje je też telefonowi cyklicznie, czego nie da się odróżnić od wysyłania do sieci. Porównaj z nadawcami powyżej; rodzaj pakietu wysyłany znacznie częściej niż u innych wskazuje na zbyt gęste ustawienia telemetrii.</string>
+    <string name="stats_own_sent_note">Pakiety wysłane przez ten węzeł w ostatnich dwóch godzinach: to, co wysłała do niego ta aplikacja (traceroute, wiadomość, ...), oraz kopie, które węzeł przekazuje telefonowi, gdy aplikacja działała. Własna pozycja i telemetria są pominięte: węzeł przekazuje je też telefonowi cyklicznie, czego nie da się odróżnić od wysyłania do sieci. Porównaj z nadawcami powyżej; rodzaj pakietu wysyłany znacznie częściej niż u innych wskazuje na zbyt gęste ustawienia telemetrii.</string>
     <string name="stats_fw_own_note">Zliczone przez sam węzeł dla wszystkiego, co nadaje do radia: pakiety z tego telefonu i z jego własnych modułów, razem z telemetrią i pozycją; przekazania i ponowienia nie są liczone. Najbardziej wiarygodna wartość.</string>
     <string name="stats_fw_own_title">Wysłane przez ten węzeł (liczone przez firmware)</string>
     <string name="stats_own_sent_none">Nie widziano jeszcze żadnych pakietów wysłanych przez ten węzeł</string>

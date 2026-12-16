@@ -210,18 +210,18 @@ class OnDemandProtocolTest {
 
     @Test
     fun cooldownIsLongerForMultiPacketQueriesAndNoneForOurOwnNode() {
-        assertEquals(30_000L, OnDemandQuery.NODE_STATS.cooldownMillis(toOwnNode = false))
-        assertEquals(30_000L, OnDemandQuery.NODES.cooldownMillis(toOwnNode = false)) // one packet from build 1373
-        assertEquals(60_000L, OnDemandQuery.ROUTING_TABLE.cooldownMillis(toOwnNode = false))
-        assertEquals(60_000L, OnDemandQuery.NODES_DIRECT.cooldownMillis(toOwnNode = false))
+        assertEquals(60_000L, OnDemandQuery.NODE_STATS.cooldownMillis(toOwnNode = false))
+        assertEquals(60_000L, OnDemandQuery.NODES.cooldownMillis(toOwnNode = false)) // one packet from build 1373
+        assertEquals(120_000L, OnDemandQuery.ROUTING_TABLE.cooldownMillis(toOwnNode = false))
+        assertEquals(120_000L, OnDemandQuery.NODES_DIRECT.cooldownMillis(toOwnNode = false))
         assertEquals(0L, OnDemandQuery.ROUTING_TABLE.cooldownMillis(toOwnNode = true))
     }
 
     @Test
-    fun aNodeWithoutOurAdminKeyWaitsThreeTimesAsLong() {
-        // Build 13713 answers others after 75 s / 165 s; the app waits 90 s / 180 s.
-        assertEquals(90_000L, OnDemandQuery.NODE_STATS.cooldownMillis(toOwnNode = false, nonAdmin = true))
-        assertEquals(180_000L, OnDemandQuery.ROUTING_TABLE.cooldownMillis(toOwnNode = false, nonAdmin = true))
+    fun aNodeWithoutOurAdminKeyWaitsLonger() {
+        // Build 13721 answers others after 295 s / 595 s; the app waits 300 s / 600 s.
+        assertEquals(300_000L, OnDemandQuery.NODE_STATS.cooldownMillis(toOwnNode = false, nonAdmin = true))
+        assertEquals(600_000L, OnDemandQuery.ROUTING_TABLE.cooldownMillis(toOwnNode = false, nonAdmin = true))
         assertEquals(0L, OnDemandQuery.ROUTING_TABLE.cooldownMillis(toOwnNode = true, nonAdmin = true))
     }
 

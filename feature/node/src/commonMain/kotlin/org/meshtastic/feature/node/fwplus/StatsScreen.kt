@@ -129,7 +129,7 @@ class StatsViewModel(
 
 /**
  * The Stats tab (FW+ 13720): the connected node's own counters (OnDemand node statistics) and the loudest senders of
- * the last hour per kind of packet (OnDemand sender table).
+ * the last two hours per kind of packet (OnDemand sender table).
  */
 @Composable
 fun StatsScreen(modifier: Modifier = Modifier, hostViewModel: StatsViewModel = koinViewModel()) {

@@ -1013,8 +1013,8 @@ Waiting for the reply: %4$d s</string>
     </plurals>
     <string name="fwplus_local_stats">Local stats over mesh</string>
     <string name="fwplus_local_stats_extended">Local stats extended over mesh</string>
-    <string name="fwplus_local_stats_extended_summary">Extended local stats contain RAM usage, free RAM, CPU usage, flash usage and more. Sent once an hour (FW+ 1376 and newer).</string>
-    <string name="fwplus_local_stats_summary">Local stats contain RX, TX, duplicates, relays and bad RX counters. Sent once an hour (FW+ 1376 and newer).</string>
+    <string name="fwplus_local_stats_extended_summary">Extended local stats contain RAM usage, free RAM, CPU usage, flash usage and more. Sent every 4 hours (FW+ 13721 and newer; once an hour before).</string>
+    <string name="fwplus_local_stats_summary">Local stats contain RX, TX, duplicates, relays and bad RX counters. Sent every 4 hours (FW+ 13721 and newer; once an hour before).</string>
     <string name="fwplus_manual_routes">Manual next hops</string>
     <string name="fwplus_modified_notice">Mesh+ 137 is a modified version of Meshtastic-Android, changed by And137 since 2026. Not affiliated with or endorsed by the Meshtastic project. Meshtastic® is a registered trademark of Meshtastic LLC.</string>
     <string name="fwplus_more">More…</string>
@@ -1212,7 +1212,7 @@ Waiting for the reply: %4$d s</string>
     </plurals>
     <string name="fwplus_sender_group_unknown">Unknown (cannot be decrypted)</string>
     <string name="fwplus_sender_line">%1$s: %2$s (%3$s%)</string>
-    <string name="fwplus_sender_window">Hourly statistics (collected: %1$s)</string>
+    <string name="fwplus_sender_window">Two-hour statistics (collected: %1$s)</string>
     <string name="fwplus_show_remembered_devices">Show out of range</string>
     <string name="fwplus_show_remembered_devices_count">Show out of range (%1$d)</string>
     <string name="fwplus_slot_card">Node %1$d</string>
@@ -2592,7 +2592,7 @@ Waiting for the reply: %4$d s</string>
     <string name="stats_node_summary">This node</string>
     <string name="stats_noise_from_app">Noise floor from the app</string>
     <string name="stats_own_sent_none">Nothing sent by this node was seen yet</string>
-    <string name="stats_own_sent_note">Packets this node sent in the last hour: what this app sent to it (a traceroute, a message, ...) and the copies the node passes to the phone, while the app was running. Its own position and telemetry are left out: the node also feeds those to the phone on a timer, which cannot be told apart from what it sends to the mesh. Compare with the senders above; a kind of packet sent far more often than by the others points to too busy telemetry settings.</string>
+    <string name="stats_own_sent_note">Packets this node sent in the last two hours: what this app sent to it (a traceroute, a message, ...) and the copies the node passes to the phone, while the app was running. Its own position and telemetry are left out: the node also feeds those to the phone on a timer, which cannot be told apart from what it sends to the mesh. Compare with the senders above; a kind of packet sent far more often than by the others points to too busy telemetry settings.</string>
     <string name="stats_own_sent_title">Sent by this node</string>
     <string name="stats_own_sent_total">Total</string>
     <string name="stats_refresh">Refresh</string>

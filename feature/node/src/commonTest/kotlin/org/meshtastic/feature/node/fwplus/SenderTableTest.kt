@@ -87,7 +87,10 @@ class SenderTableTest {
         assertFalse(query.needsAdminKey)
         assertTrue(query.multiPacket)
         assertEquals(0L, query.cooldownMillis(toOwnNode = true))
-        assertEquals(SENDER_TABLE_OTHERS_COOLDOWN_MS, query.cooldownMillis(toOwnNode = false, nonAdmin = true))
+        assertEquals(
+            ON_DEMAND_NON_ADMIN_MULTI_PACKET_COOLDOWN_MS,
+            query.cooldownMillis(toOwnNode = false, nonAdmin = true),
+        )
         assertEquals(ON_DEMAND_MULTI_PACKET_COOLDOWN_MS, query.cooldownMillis(toOwnNode = false))
         assertEquals(OnDemandType.REQUEST_SENDER_TABLE, query.request)
     }

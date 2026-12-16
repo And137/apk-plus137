@@ -233,35 +233,27 @@ fun movingAverageOf(values: List<Double>, window: Int): List<Double> = values.in
 }
 
 /** Wait after a single-packet query before it is sent again, so repeated taps do not load the mesh. */
-const val ON_DEMAND_COOLDOWN_MS = 30_000L
+const val ON_DEMAND_COOLDOWN_MS = 60_000L
 
-/** What a node without our admin key makes others wait between sender table requests (FW+ 13720). */
-const val SENDER_TABLE_OTHERS_COOLDOWN_MS = 600_000L
-
-/** Wait after a query answered by a series of packets (node and routing lists, packet log). */
-const val ON_DEMAND_MULTI_PACKET_COOLDOWN_MS = 60_000L
+/** Wait after a query answered by a series of packets (node and routing lists, packet log, sender table). */
+const val ON_DEMAND_MULTI_PACKET_COOLDOWN_MS = 120_000L
 
 /**
- * From build 13713 a node answers a node that does not hold one of its admin keys only after three times the wait, so
- * the app waits as long before it repeats such a request.
+ * From FW+ 13721 a node answers a node that does not hold one of its admin keys only after these waits (the node itself
+ * is 5 seconds shorter, so mesh delays never drop an allowed repeat).
  */
-const val ON_DEMAND_NON_ADMIN_FACTOR = 3
+const val ON_DEMAND_NON_ADMIN_COOLDOWN_MS = 300_000L
+const val ON_DEMAND_NON_ADMIN_MULTI_PACKET_COOLDOWN_MS = 600_000L
 
 /**
  * How long [this] query must wait after it was sent before it is sent again. A request to our own node goes over the
  * phone link, not over LoRa, so it needs no wait. [nonAdmin]: the node may not hold our key among its admin keys and
- * limits us to [ON_DEMAND_NON_ADMIN_FACTOR] times the wait.
+ * limits us to the longer waits.
  */
-fun OnDemandQuery.cooldownMillis(toOwnNode: Boolean, nonAdmin: Boolean = false): Long {
-    val base = if (multiPacket) ON_DEMAND_MULTI_PACKET_COOLDOWN_MS else ON_DEMAND_COOLDOWN_MS
-    return when {
-        toOwnNode -> 0L
-
-        // The sender table is open to everyone, but a node without our admin key lets others ask only every 10 minutes.
-        this == OnDemandQuery.SENDER_TABLE && nonAdmin -> SENDER_TABLE_OTHERS_COOLDOWN_MS
-
-        nonAdmin -> base * ON_DEMAND_NON_ADMIN_FACTOR
-
-        else -> base
-    }
+fun OnDemandQuery.cooldownMillis(toOwnNode: Boolean, nonAdmin: Boolean = false): Long = when {
+    toOwnNode -> 0L
+    multiPacket && nonAdmin -> ON_DEMAND_NON_ADMIN_MULTI_PACKET_COOLDOWN_MS
+    multiPacket -> ON_DEMAND_MULTI_PACKET_COOLDOWN_MS
+    nonAdmin -> ON_DEMAND_NON_ADMIN_COOLDOWN_MS
+    else -> ON_DEMAND_COOLDOWN_MS
 }

@@ -37,7 +37,14 @@ import org.meshtastic.proto.MeshPacket
 import org.meshtastic.proto.PortNum
 
 /** One packet the node passed to the phone: when, from whom, and what kind (the firmware's group numbers). */
-internal data class HeardPacket(val timeSec: Long, val from: Int, val group: Int, val port: Int = 0, val id: Int = 0)
+internal data class HeardPacket(
+    val timeSec: Long,
+    val from: Int,
+    val group: Int,
+    val port: Int = 0,
+    val id: Int = 0,
+    val to: Int = 0,
+)
 
 /** The kinds of packet in the sender table, numbered as the FW+ firmware numbers them. */
 internal object SenderKind {
@@ -50,19 +57,24 @@ internal object SenderKind {
     const val OTHER = 6
 }
 
-/** What the app counted in the last hour: the sender table and what our own node sent, as (port number, packets). */
+/**
+ * What the app counted in the last two hours: the sender table and what our own node sent, as (port number, packets).
+ */
 data class AppCounted(val table: SenderTable = SenderTable(), val ownSent: List<Pair<Int, Int>> = emptyList())
 
-private const val WINDOW_SECS = 3600L
+private const val WINDOW_SECS = 2 * 3600L
 private const val TOP = 3
 
 /** The node feeds its own position and telemetry to the phone on a timer, apart from what it sends to the mesh. */
 private val PHONE_COPY_KINDS = setOf(SenderKind.POSITION, SenderKind.TELEMETRY)
-private const val MAX_EVENTS = 20_000
+private const val MAX_EVENTS = 40_000
 private const val ANY_PORT = -1
 
 /** The app's own queries (on-demand statistics) and the admin chatter are not mesh traffic, so they are not counted. */
 private fun isAppTraffic(port: Int?): Boolean = port == FwPlusPortNum.ON_DEMAND_APP || port == PortNum.ADMIN_APP.value
+
+/** What the node and the app say to each other (settings, replies) never goes on the air. */
+private fun isLocalTalk(packet: MeshPacket, myNum: Int?): Boolean = packet.from == myNum && packet.to == myNum
 
 /** The kind of [port] as the sender table groups it; null port (the packet stayed encrypted) is "unknown". */
 internal fun senderKindOf(port: PortNum?): Int = when (port) {
@@ -86,8 +98,9 @@ internal fun senderKindOf(port: PortNum?): Int = when (port) {
 }
 
 /**
- * The sender table for the last hour counted from [events], in the same shape the FW+ node answers with. The window is
- * the time since [startedSec] when that is under an hour, so a short collection is not passed off as a full hour.
+ * The sender table for the last two hours counted from [events], in the same shape the FW+ node answers with. The
+ * window is the time since [startedSec] when that is under an hour, so a short collection is not passed off as a full
+ * hour.
  */
 internal fun buildSenderTable(
     events: List<HeardPacket>,
@@ -113,7 +126,7 @@ internal fun buildSenderTable(
     return table.withOwn(ownNode, ownByGroup)
 }
 
-/** The packets our own node sent in the last hour per port, most first. */
+/** The packets our own node sent in the last two hours per port, most first. */
 internal fun buildOwnSent(events: List<HeardPacket>, nowSec: Long, ownNode: Int?): List<Pair<Int, Int>> = events
     .filter { it.from == ownNode && it.timeSec >= nowSec - WINDOW_SECS }
     .groupingBy { it.port }
@@ -129,14 +142,18 @@ internal fun buildOwnSent(events: List<HeardPacket>, nowSec: Long, ownNode: Int?
 internal fun heardFromSent(log: MeshLog): HeardPacket? {
     val packet = log.fromRadio.packet
     val data = packet?.decoded
-    val port = data?.portnum
-    if (log.message_type != "Packet" || data == null || isAppTraffic(data.portNumValue)) return null
+    val port = data?.portNumValue
+    // The log of our own node holds both what the phone sent and the copies the node feeds the phone itself
+    // (telemetry, position, status), and the two cannot be told apart, so only what a person sends from the phone
+    // counts.
+    if (log.message_type != "Packet" || data == null || port !in SENT_FROM_PHONE_PORTS) return null
     return HeardPacket(
         timeSec = log.received_date / MILLIS_PER_SEC,
         from = 0,
-        group = senderKindOf(port),
-        port = port?.value ?: 0,
+        group = senderKindOf(data.portnum),
+        port = port ?: 0,
         id = packet.id,
+        to = packet.to,
     )
 }
 
@@ -147,10 +164,22 @@ internal fun heardFromSent(log: MeshLog): HeardPacket? {
 internal fun withSent(heard: List<HeardPacket>, sent: List<HeardPacket>, ownNode: Int?): List<HeardPacket> {
     if (ownNode == null) return heard
     val echoed = heard.filter { it.from == ownNode && it.id != 0 }.mapTo(HashSet()) { it.id }
-    return heard + sent.filter { it.id == 0 || it.id !in echoed }.map { it.copy(from = ownNode) }
+    // What is addressed to the node itself (settings, queries) never goes on the air.
+    val onAir = sent.filter { it.to != ownNode && (it.id == 0 || it.id !in echoed) }
+    return heard + onAir.map { it.copy(from = ownNode) }
 }
 
 private const val MILLIS_PER_SEC = 1000L
+
+/** What the phone sends on its own account: messages, positions it shares, node info, waypoints, traceroutes. */
+private val SENT_FROM_PHONE_PORTS =
+    setOf(
+        PortNum.TEXT_MESSAGE_APP.value,
+        PortNum.TEXT_MESSAGE_COMPRESSED_APP.value,
+        PortNum.NODEINFO_APP.value,
+        PortNum.WAYPOINT_APP.value,
+        PortNum.TRACEROUTE_APP.value,
+    )
 
 /**
  * Counts, in the app, who the packets the connected node passes to the phone come from. This is the only sender table a
@@ -183,11 +212,12 @@ class SenderTracker(
 
     private fun note(packet: MeshPacket) {
         val from = packet.from
-        if (from == 0 || isAppTraffic(packet.decoded?.portNumValue)) return
+        val myNum = nodeRepository.myNodeInfo.value?.myNodeNum
+        if (from == 0 || isAppTraffic(packet.decoded?.portNumValue) || isLocalTalk(packet, myNum)) return
         val now = nowSeconds
         val port = packet.decoded?.portnum
         val group = senderKindOf(port)
-        if (from == nodeRepository.myNodeInfo.value?.myNodeNum && group in PHONE_COPY_KINDS) return
+        if (from == myNum && group in PHONE_COPY_KINDS) return
         val heard = HeardPacket(now, from, group, port?.value ?: 0, packet.id)
         events.update { old -> (old.dropWhile { it.timeSec < now - WINDOW_SECS } + heard).takeLast(MAX_EVENTS) }
     }

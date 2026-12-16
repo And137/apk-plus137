@@ -58,7 +58,7 @@ class StockStatsTest {
         val now = 10_000L
         val events =
             listOf(
-                HeardPacket(now - 4000, 9, SenderKind.TEXT),
+                HeardPacket(now - 8000, 9, SenderKind.TEXT),
                 HeardPacket(now - 10, 1, SenderKind.TEXT),
                 HeardPacket(now - 20, 2, SenderKind.TEXT),
                 HeardPacket(now - 30, 2, SenderKind.TEXT),
@@ -125,8 +125,8 @@ class StockStatsTest {
     }
 
     @Test
-    fun windowIsAtMostOneHour() {
-        assertEquals(3600, buildSenderTable(emptyList(), 100_000L, 0L).window_secs)
+    fun windowIsAtMostTwoHours() {
+        assertEquals(7200, buildSenderTable(emptyList(), 100_000L, 0L).window_secs)
     }
 
     @Test
@@ -176,6 +176,9 @@ class StockStatsTest {
             heardFromSent(sent(PortNum.TRACEROUTE_APP)),
         )
         assertNull(heardFromSent(sent(PortNum.ADMIN_APP)))
+        // The node's own telemetry and position copies are logged with the phone's own packets: not counted.
+        assertNull(heardFromSent(sent(PortNum.TELEMETRY_APP)))
+        assertNull(heardFromSent(sent(PortNum.POSITION_APP)))
         assertNull(heardFromSent(sent(PortNum.TRACEROUTE_APP, type = "NodeInfo")))
     }
 
@@ -188,5 +191,8 @@ class StockStatsTest {
         assertEquals(listOf(7, 8), merged.map { it.id })
         assertEquals(listOf(99, 99), merged.map { it.from })
         assertEquals(listOf(7, 8), withSent(emptyList(), sent, ownNode = 99).map { it.id })
+        // A packet addressed to our own node (a setting, a query) is not on the air.
+        val local = listOf(HeardPacket(5, 0, SenderKind.OTHER, 278, id = 9, to = 99))
+        assertEquals(emptyList(), withSent(emptyList(), local, ownNode = 99))
     }
 }

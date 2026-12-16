@@ -117,7 +117,7 @@ private const val GROUP_TELEMETRY = 3
 private const val GROUP_ROUTING = 4
 private const val GROUP_UNKNOWN = 5
 
-/** The loudest senders of the last hour, one block per kind of packet. Shown on the Stats tab and in OnDemand. */
+/** The loudest senders of the last two hours, one block per kind of packet. Shown on the Stats tab and in OnDemand. */
 @Composable
 internal fun SenderTableContent(
     table: SenderTable,
