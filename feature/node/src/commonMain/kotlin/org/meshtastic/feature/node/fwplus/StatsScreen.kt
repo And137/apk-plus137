@@ -229,9 +229,14 @@ private fun LazyListScope.fwPlusItems(
     telemetry: List<Telemetry>,
 ) {
     CHART_QUERIES.forEach { query ->
-        item(key = query) {
-            StatsSection(query.sectionTitle) {
-                StatsResult(query, state, nodes, center, fallback = telemetryResponse(query, telemetry))
+        // A node that cannot answer the noise history (an older FW+ build) has no chart of its own: only the app's one
+        // is shown, not the same telemetry twice.
+        val noNodeNoise = query == OnDemandQuery.NOISE_FLOOR && state.results[query] is OnDemandResult.NotSupported
+        if (!noNodeNoise) {
+            item(key = query) {
+                StatsSection(query.sectionTitle) {
+                    StatsResult(query, state, nodes, center, fallback = telemetryResponse(query, telemetry))
+                }
             }
         }
         // The node keeps its own, denser noise history; the app's log of what the node reported comes
@@ -322,7 +327,7 @@ private fun LazyListScope.stockItems(telemetry: List<Telemetry>, nodes: Map<Int,
     val noise = noiseFloorFromTelemetry(telemetry, nowSeconds)
     val stats = nodeStatsFromTelemetry(telemetry)
     item {
-        StatsSection(Res.string.fwplus_od_noise_floor) {
+        StatsSection(Res.string.stats_noise_from_app) {
             StockResult(OnDemandQuery.NOISE_FLOOR, noise, nodes, center)
         }
     }

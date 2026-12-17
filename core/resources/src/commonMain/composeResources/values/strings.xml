@@ -928,9 +928,6 @@
     <string name="fwplus_ba_ports_note">Refloods text messages only (and encrypted broadcasts it cannot read).</string>
     <string name="fwplus_ba_window_ms">Window (ms)</string>
     <string name="fwplus_ba_window_ms_summary">Time in which copies of one broadcast are counted. Default 600 ms; 0 works as 600.</string>
-    <string name="fwplus_backup_auto">Check automatically</string>
-    <string name="fwplus_backup_auto_hours">Every how many hours (3 to 168)</string>
-    <string name="fwplus_backup_auto_summary">Every period, the node traces on its own, one at a time, the destinations of this list whose main or backup next hop is older than the period minus 30 minutes (or that have no backup yet); fresh ones are skipped. The replies refresh the main and backup next hops: an expired main hop is replaced by the one the trace found. Off by default (FW+ 13719 or newer).</string>
     <string name="fwplus_backup_check">Check next hop routes</string>
     <string name="fwplus_backup_check_done">Done. A late reply is still saved. The backups show in the OnDemand routing table.</string>
     <string name="fwplus_backup_check_pick_summary">Choose the nodes to trace. One traceroute goes out every 10 seconds, and each reply sets that node's backup next hop on your node (FW+ 13719 or newer). A reply that arrives late is saved too. You can stop at any time.</string>
@@ -1064,6 +1061,11 @@ Waiting for the reply: %4$d s</string>
     <string name="fwplus_od_ba_suppressed_degree">Suppressed: neighbor degree</string>
     <string name="fwplus_od_ba_suppressed_dup">Suppressed: duplicates</string>
     <string name="fwplus_od_broadcast_assist">Broadcast Assist stats</string>
+    <string name="fwplus_od_bt_button">Refresh backup routes</string>
+    <string name="fwplus_od_bt_done">Request sent for %1$d destinations. The node traces them one at a time, about every 10 seconds; load the routing table again in a few minutes.</string>
+    <string name="fwplus_od_bt_refused">The node refused the request: our key is not among its admin keys.</string>
+    <string name="fwplus_od_bt_sending">Sent %1$d of %2$d</string>
+    <string name="fwplus_od_bt_summary">The node sends a traceroute to each destination of this table by itself, so the replies refresh their backup next hops. Destinations without a backup and the oldest routes go first, 32 at most. Needs an admin key (FW+ 13719 or newer).</string>
     <string name="fwplus_od_cooldown">%1$d s</string>
     <string name="fwplus_od_empty">The node returned no data.</string>
     <string name="fwplus_od_flood_penalty">Flood guard: ignored for %1$s more (penalty %2$d)</string>

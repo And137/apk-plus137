@@ -163,6 +163,11 @@
     <string name="fwplus_od_no_response">Brak odpowiedzi. Węzeł może być poza zasięgiem albo nie działa na firmware FW+.</string>
     <string name="fwplus_od_no_favorites">Brak ulubionych węzłów.</string>
     <string name="fwplus_od_no_ignored">Brak blokowanych węzłów.</string>
+    <string name="fwplus_od_bt_button">Odśwież zapasowe trasy</string>
+    <string name="fwplus_od_bt_done">Wysłano prośbę dla %1$d celów. Node śledzi je po kolei, mniej więcej co 10 sekund; wczytaj tablicę routingu ponownie za kilka minut.</string>
+    <string name="fwplus_od_bt_refused">Node odrzucił prośbę: nasz klucz nie jest wśród jego kluczy administratora.</string>
+    <string name="fwplus_od_bt_sending">Wysłano %1$d z %2$d</string>
+    <string name="fwplus_od_bt_summary">Node sam wysyła traceroute do każdego celu z tej tablicy, a odpowiedzi odświeżają ich zapasowe next hopy. Najpierw cele bez zapasowego i najstarsze trasy, maksymalnie 32. Wymaga klucza administratora (FW+ 13719 lub nowszy).</string>
     <string name="fwplus_od_partial">Odebrano %1$d z %2$d pakietów, pozostałe nie dotarły.</string>
     <string name="fwplus_od_node_stats">Statystyki węzła</string>
     <string name="fwplus_od_nodes">Lista węzłów (10 ostatnio aktywnych)</string>
@@ -330,9 +335,6 @@
     <string name="fwplus_mr_summary">Next hop przypisane ręcznie. Stały wpis zostaje pierwszym wyborem dla swojego celu: gdy przestaje odpowiadać, węzeł używa next hop, którego nauczył się sam, i po 10 minutach znów próbuje stałego. Wpis niestały jest ustawiany raz, jak wyuczony next hop, tylko dla celu, który węzeł zna, i zwykłe zasady mogą go zastąpić. Zapis bez restartu.</string>
     <string name="fwplus_mr_fetch">Pobierz przypisane next hop</string>
     <string name="fwplus_backup_check">Sprawdź trasy next hop</string>
-    <string name="fwplus_backup_auto">Sprawdzaj automatycznie</string>
-    <string name="fwplus_backup_auto_summary">Node sam co wybrany czas wysyła traceroute, po jednym, do tych celów z tej listy, których główny lub zapasowy next hop jest starszy niż cykl minus 30 minut (albo nie ma jeszcze zapasowego); świeże są pomijane. Odpowiedzi odświeżają główny i zapasowy next hop: przeterminowany główny zostaje zastąpiony tym, który znalazł trace. Domyślnie wyłączone (FW+ 13719 lub nowszy).</string>
-    <string name="fwplus_backup_auto_hours">Co ile godzin (od 3 do 168)</string>
     <string name="fwplus_backup_check_pick_summary">Wybierz nody do sprawdzenia. Co 10 sekund wychodzi jeden traceroute, a każda odpowiedź odświeża główny i zapasowy next hop tego noda w Twoim nodzie (FW+ 13719 lub nowszy). Spóźniona odpowiedź też zostanie zapisana. Możesz przerwać w dowolnej chwili.</string>
     <string name="fwplus_backup_check_start">Start</string>
     <string name="fwplus_backup_check_stop">Przerwij</string>

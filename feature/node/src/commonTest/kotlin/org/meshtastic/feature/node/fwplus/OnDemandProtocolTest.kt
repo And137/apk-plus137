@@ -209,11 +209,11 @@ class OnDemandProtocolTest {
     }
 
     @Test
-    fun cooldownIsLongerForMultiPacketQueriesAndNoneForOurOwnNode() {
+    fun cooldownIsTheSameForMultiPacketQueriesAndNoneForOurOwnNode() {
         assertEquals(60_000L, OnDemandQuery.NODE_STATS.cooldownMillis(toOwnNode = false))
         assertEquals(60_000L, OnDemandQuery.NODES.cooldownMillis(toOwnNode = false)) // one packet from build 1373
-        assertEquals(120_000L, OnDemandQuery.ROUTING_TABLE.cooldownMillis(toOwnNode = false))
-        assertEquals(120_000L, OnDemandQuery.NODES_DIRECT.cooldownMillis(toOwnNode = false))
+        assertEquals(60_000L, OnDemandQuery.ROUTING_TABLE.cooldownMillis(toOwnNode = false))
+        assertEquals(60_000L, OnDemandQuery.NODES_DIRECT.cooldownMillis(toOwnNode = false))
         assertEquals(0L, OnDemandQuery.ROUTING_TABLE.cooldownMillis(toOwnNode = true))
     }
 

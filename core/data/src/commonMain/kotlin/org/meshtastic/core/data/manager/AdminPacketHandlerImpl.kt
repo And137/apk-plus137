@@ -25,6 +25,7 @@ import org.meshtastic.core.repository.MeshConfigHandler
 import org.meshtastic.core.repository.NodeManager
 import org.meshtastic.core.repository.RadioSessionContext
 import org.meshtastic.core.repository.SessionManager
+import org.meshtastic.core.repository.UiPrefs
 import org.meshtastic.proto.AdminMessage
 import org.meshtastic.proto.MeshPacket
 
@@ -39,6 +40,7 @@ class AdminPacketHandlerImpl(
     private val configFlowManager: Lazy<MeshConfigFlowManager>,
     private val sessionManager: SessionManager,
     private val adminRequestRegistry: AdminRequestRegistry,
+    private val uiPrefs: UiPrefs,
 ) : AdminPacketHandler {
 
     override fun handleAdminMessage(packet: MeshPacket, myNodeNum: Int, session: RadioSessionContext) {
@@ -51,6 +53,11 @@ class AdminPacketHandlerImpl(
         if (!adminRequestRegistry.consume(data.request_id)) {
             Logger.w { "Ignoring admin message from=${packet.from} with no outstanding request id=${data.request_id}" }
             return
+        }
+        // A remote node answers an admin request only when our key is among its admin keys, and it replies PKI
+        // encrypted: the OnDemand screens then treat it as one that holds our key (no key hint, the short waits).
+        if (packet.from != myNodeNum && packet.pki_encrypted) {
+            uiPrefs.setOnDemandAdmin(myNodeNum, packet.from, true)
         }
         // Firmware embeds the session_passkey in every admin response. A missing (default-empty)
         // field must not reset stored state, so only record refreshes when bytes arrived.

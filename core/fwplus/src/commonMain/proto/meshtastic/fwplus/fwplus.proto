@@ -140,9 +140,6 @@ message ManualRoutesConfig {
   // FW+ 13718, set only: more chunks follow. The node collects the chunks and replaces its list when the chunk without
   // this flag arrives (offset 0 starts a new upload); one chunk with offset 0 and no flag replaces it at once.
   bool more = 5;
-  // FW+ 13719: every this many hours the node traces every destination of the list, one at a time, so the replies
-  // refresh their backup next hops. 0: off (the default).
-  uint32 auto_trace_hours = 6;
 }
 
 // Telemetry.local_stats_extended (20)

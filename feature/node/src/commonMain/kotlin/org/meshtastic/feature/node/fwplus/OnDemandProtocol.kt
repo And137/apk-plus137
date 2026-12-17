@@ -235,8 +235,11 @@ fun movingAverageOf(values: List<Double>, window: Int): List<Double> = values.in
 /** Wait after a single-packet query before it is sent again, so repeated taps do not load the mesh. */
 const val ON_DEMAND_COOLDOWN_MS = 60_000L
 
-/** Wait after a query answered by a series of packets (node and routing lists, packet log, sender table). */
-const val ON_DEMAND_MULTI_PACKET_COOLDOWN_MS = 120_000L
+/**
+ * Wait after a query answered by a series of packets (node and routing lists, packet log, sender table). The same as
+ * for a single packet since FW+ 13722, where the node answers an admin after 55 s in both cases.
+ */
+const val ON_DEMAND_MULTI_PACKET_COOLDOWN_MS = 60_000L
 
 /**
  * From FW+ 13721 a node answers a node that does not hold one of its admin keys only after these waits (the node itself

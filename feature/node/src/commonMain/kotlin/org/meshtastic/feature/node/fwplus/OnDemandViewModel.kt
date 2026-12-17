@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import okio.ByteString
 import org.koin.core.annotation.InjectedParam
 import org.koin.core.annotation.KoinViewModel
 import org.meshtastic.core.common.util.nowMillis
@@ -47,6 +48,7 @@ import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.ServiceRepository
 import org.meshtastic.core.repository.UiPrefs
 import org.meshtastic.fwplus.proto.OnDemand
+import org.meshtastic.fwplus.proto.OnDemandRequest
 import org.meshtastic.fwplus.proto.OnDemandResponse
 import org.meshtastic.fwplus.proto.OnDemandType
 import org.meshtastic.proto.MeshPacket
@@ -87,6 +89,18 @@ data class PingMeasurement(
     val hops: Int?,
     val rxRssi: Int,
     val rxSnr: Float,
+)
+
+/**
+ * The remote refresh of backup next hops (OnDemand REQUEST_BACKUP_TRACE, FW+ 13719+): the node queues the destinations
+ * and traces them itself, one at a time. It sends no answer, so only the requests sent and a refusal are shown.
+ */
+data class BackupTraceState(
+    val sending: Boolean = false,
+    val sent: Int = 0,
+    val total: Int = 0,
+    /** The node answered RESPONSE_NOT_AUTHORIZED: our key is not among its admin keys. */
+    val refused: Boolean = false,
 )
 
 data class OnDemandUiState(
@@ -152,9 +166,66 @@ class OnDemandViewModel(
                 NodeAddress.numToDefaultId(destNum),
             )
 
+    private val _backupTrace = MutableStateFlow(BackupTraceState())
+    val backupTrace: StateFlow<BackupTraceState> = _backupTrace.asStateFlow()
+    private var backupTraceJob: Job? = null
+
     init {
-        viewModelScope.launch { serviceRepository.meshPacketFlow.collect(::onPacket) }
+        viewModelScope.launch {
+            serviceRepository.meshPacketFlow.collect {
+                onPacket(it)
+                onBackupTraceRefusal(it)
+            }
+        }
     }
+
+    /**
+     * Asks the node to trace the route to each of [targets] (at most [BACKUP_TRACE_MAX], the size of its queue), so the
+     * replies refresh their backup next hops. The requests go out [BACKUP_TRACE_SPACING] apart; the node needs one of
+     * our keys among its admin keys and does the tracing by itself, 10.5 s apart.
+     */
+    fun requestBackupTrace(targets: List<Int>) {
+        if (backupTraceJob?.isActive == true) return
+        val list = targets.filter { it != 0 && it != destNum }.distinct().take(BACKUP_TRACE_MAX)
+        if (list.isEmpty()) return
+        _backupTrace.value = BackupTraceState(sending = true, total = list.size)
+        backupTraceJob = viewModelScope.launch {
+            try {
+                list.forEachIndexed { index, target ->
+                    val request =
+                        OnDemandRequest(request_type = OnDemandType.REQUEST_BACKUP_TRACE, target_node = target)
+                    val packet = onDemandPacket(OnDemand(request = request).encodeByteString())
+                    safeCatching { commandSender.sendData(packet) }
+                        .onFailure { Logger.w(it) { "OnDemand backup trace request failed" } }
+                    _backupTrace.update { it.copy(sent = index + 1) }
+                    if (index < list.lastIndex) delay(BACKUP_TRACE_SPACING)
+                }
+            } finally {
+                _backupTrace.update { it.copy(sending = false) }
+            }
+        }
+    }
+
+    /** The node refuses the request when our key is not among its admin keys: it names the refused request. */
+    private fun onBackupTraceRefusal(packet: MeshPacket) {
+        if (!isFromTarget(packet)) return
+        val payload = packet.decoded?.takeIf { it.portNumValue == FwPlusPortNum.ON_DEMAND_APP }?.payload
+        val response = payload?.let { OnDemand.ADAPTER.decodeOrNull(it, Logger) }?.response
+        if (
+            response?.response_type == OnDemandType.RESPONSE_NOT_AUTHORIZED &&
+            response.refused_request == OnDemandType.REQUEST_BACKUP_TRACE
+        ) {
+            _backupTrace.update { it.copy(refused = true) }
+        }
+    }
+
+    private fun onDemandPacket(bytes: ByteString) = DataPacket(
+        to = NodeAddress.numToDefaultId(destNum),
+        bytes = bytes,
+        dataType = FwPlusPortNum.ON_DEMAND_APP,
+        channel = nodeRepository.nodeDBbyNum.value[destNum]?.channel ?: 0,
+        wantAck = false,
+    )
 
     /** Opens [query]'s result and sends the request; tapping an open query again closes only that one. */
     fun onQueryClicked(query: OnDemandQuery) {
@@ -270,14 +341,7 @@ class OnDemandViewModel(
             )
         }
 
-        val packet =
-            DataPacket(
-                to = NodeAddress.numToDefaultId(destNum),
-                bytes = query.requestPayload(),
-                dataType = FwPlusPortNum.ON_DEMAND_APP,
-                channel = nodeRepository.nodeDBbyNum.value[destNum]?.channel ?: 0,
-                wantAck = false,
-            )
+        val packet = onDemandPacket(query.requestPayload())
         viewModelScope.launch {
             safeCatching { commandSender.sendData(packet) }
                 .onFailure { Logger.w(it) { "OnDemand ${query.name} send failed" } }
@@ -436,5 +500,7 @@ class OnDemandViewModel(
         val RESPONSE_TIMEOUT = 45.seconds
         val FOLLOW_UP_DELAY = 2.seconds
         const val STOP_TIMEOUT_MS = 5_000L
+        const val BACKUP_TRACE_MAX = 32
+        val BACKUP_TRACE_SPACING = 3.seconds
     }
 }

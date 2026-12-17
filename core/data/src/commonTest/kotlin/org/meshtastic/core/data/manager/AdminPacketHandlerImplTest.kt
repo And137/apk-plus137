@@ -28,6 +28,7 @@ import org.meshtastic.core.repository.MeshConfigHandler
 import org.meshtastic.core.repository.NodeManager
 import org.meshtastic.core.repository.RadioSessionContext
 import org.meshtastic.core.repository.SessionManager
+import org.meshtastic.core.repository.UiPrefs
 import org.meshtastic.proto.AdminMessage
 import org.meshtastic.proto.Channel
 import org.meshtastic.proto.Config
@@ -47,6 +48,7 @@ class AdminPacketHandlerImplTest {
     private val configFlowManager = mock<MeshConfigFlowManager>(MockMode.autofill)
     private val sessionManager = mock<SessionManager>(MockMode.autofill)
     private val adminRequestRegistry = AdminRequestRegistryImpl()
+    private val uiPrefs = mock<UiPrefs>(MockMode.autofill)
 
     private lateinit var handler: AdminPacketHandlerImpl
 
@@ -62,16 +64,23 @@ class AdminPacketHandlerImplTest {
                 configFlowManager = lazy { configFlowManager },
                 sessionManager = sessionManager,
                 adminRequestRegistry = adminRequestRegistry,
+                uiPrefs = uiPrefs,
             )
     }
 
     /** Builds a response to a request this app sent unless [requestId] names one it did not. */
-    private fun makePacket(from: Int, adminMessage: AdminMessage, requestId: Int = SENT_REQUEST_ID): MeshPacket {
+    private fun makePacket(
+        from: Int,
+        adminMessage: AdminMessage,
+        requestId: Int = SENT_REQUEST_ID,
+        pkiEncrypted: Boolean = false,
+    ): MeshPacket {
         if (requestId == SENT_REQUEST_ID) adminRequestRegistry.register(requestId)
         val payload = adminMessage.encode().toByteString()
         return MeshPacket.Builder()
             .also { wb ->
                 wb.from = from
+                wb.pki_encrypted = pkiEncrypted
                 wb.decoded =
                     Data.Builder()
                         .also { wb ->
@@ -350,6 +359,26 @@ class AdminPacketHandlerImplTest {
 
         verify { sessionManager.recordSession(myNodeNum, passkey) }
         verify { configHandler.handleDeviceConfig(config, session) }
+    }
+
+    @Test
+    fun `pki encrypted answer from a remote node marks it as holding our admin key`() {
+        val remote = 777
+        val adminMsg = AdminMessage.Builder().also { wb -> wb.session_passkey = ByteString.of(1, 2, 3, 4) }.build()
+
+        handle(makePacket(remote, adminMsg, pkiEncrypted = true))
+
+        verify { uiPrefs.setOnDemandAdmin(myNodeNum, remote, true) }
+    }
+
+    @Test
+    fun `answer that is not pki encrypted or comes from the local node does not mark an admin key`() {
+        val adminMsg = AdminMessage.Builder().also { wb -> wb.session_passkey = ByteString.of(1, 2, 3, 4) }.build()
+
+        handle(makePacket(777, adminMsg, pkiEncrypted = false))
+        handle(makePacket(myNodeNum, adminMsg, pkiEncrypted = true))
+
+        verify(VerifyMode.not) { uiPrefs.setOnDemandAdmin(any(), any(), any()) }
     }
 
     private companion object {

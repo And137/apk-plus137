@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
@@ -56,9 +55,6 @@ import org.meshtastic.core.fwplus.manualRoutes
 import org.meshtastic.core.model.Node
 import org.meshtastic.core.model.effectiveLongName
 import org.meshtastic.core.resources.Res
-import org.meshtastic.core.resources.fwplus_backup_auto
-import org.meshtastic.core.resources.fwplus_backup_auto_hours
-import org.meshtastic.core.resources.fwplus_backup_auto_summary
 import org.meshtastic.core.resources.fwplus_backup_check
 import org.meshtastic.core.resources.fwplus_manual_routes
 import org.meshtastic.core.resources.fwplus_mr_add
@@ -85,7 +81,6 @@ import org.meshtastic.core.resources.fwplus_mr_not_permanent
 import org.meshtastic.core.resources.fwplus_mr_permanent
 import org.meshtastic.core.resources.fwplus_mr_permanent_summary
 import org.meshtastic.core.resources.fwplus_mr_summary
-import org.meshtastic.core.ui.component.EditTextPreference
 import org.meshtastic.core.ui.component.SwitchPreference
 import org.meshtastic.core.ui.component.TitledCard
 import org.meshtastic.core.ui.icon.Delete
@@ -105,13 +100,6 @@ internal val ManualRoutesConfig.capacity: Int
     get() = max_routes.takeIf { it > 0 } ?: MANUAL_ROUTES_MAX
 
 private const val MILLIS_PER_SECOND = 1_000L
-
-/** Period switched on by the automatic backup check, and the longest the node accepts. */
-private const val AUTO_TRACE_DEFAULT_HOURS = 6
-private const val AUTO_TRACE_MAX_HOURS = 168
-
-/** The shortest cycle the node accepts (it clamps shorter values to this too). */
-private const val AUTO_TRACE_MIN_HOURS = 3
 
 /**
  * [routes] with [route] added: an entry for the same destination is replaced in place, a new one goes last. Null when
@@ -180,17 +168,7 @@ fun FwPlusManualRoutesScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit
         responseState = state.responseState,
         showConnectPrompt = state.connectPromptVisible,
         onDismissPacketResponse = viewModel::clearPacketResponse,
-        onSave = { config ->
-            // Typing "12" passes through "1", so the minimum is applied when saving.
-            val hours = config.auto_trace_hours
-            viewModel.setManualRoutes(
-                if (hours in 1 until AUTO_TRACE_MIN_HOURS) {
-                    config.copy(auto_trace_hours = AUTO_TRACE_MIN_HOURS)
-                } else {
-                    config
-                },
-            )
-        },
+        onSave = { config -> viewModel.setManualRoutes(config) },
     ) {
         fieldItem(noManualRouteFields) {
             ManualRoutesListCard(
@@ -227,44 +205,6 @@ fun FwPlusManualRoutesScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit
                     checkedCount = null
                 },
             )
-        }
-        fieldItem(noManualRouteFields) {
-            TitledCard(title = stringResource(Res.string.fwplus_backup_check)) {
-                SwitchPreference(
-                    title = stringResource(Res.string.fwplus_backup_auto),
-                    summary = stringResource(Res.string.fwplus_backup_auto_summary),
-                    checked = formState.value.auto_trace_hours > 0,
-                    enabled = enabled,
-                    onCheckedChange = {
-                        formState.value =
-                            formState.value.copy(auto_trace_hours = if (it) AUTO_TRACE_DEFAULT_HOURS else 0)
-                    },
-                )
-                if (formState.value.auto_trace_hours > 0) {
-                    HorizontalDivider()
-                    val focusManager = LocalFocusManager.current
-                    EditTextPreference(
-                        title = stringResource(Res.string.fwplus_backup_auto_hours),
-                        value = formState.value.auto_trace_hours,
-                        enabled = enabled,
-                        keyboardActions =
-                        KeyboardActions(
-                            onDone = {
-                                val hours = formState.value.auto_trace_hours
-                                if (hours < AUTO_TRACE_MIN_HOURS) {
-                                    formState.value = formState.value.copy(auto_trace_hours = AUTO_TRACE_MIN_HOURS)
-                                }
-                                focusManager.clearFocus()
-                            },
-                        ),
-                        onValueChanged = { hours ->
-                            if (hours in 1..AUTO_TRACE_MAX_HOURS) {
-                                formState.value = formState.value.copy(auto_trace_hours = hours)
-                            }
-                        },
-                    )
-                }
-            }
         }
         fieldItem(noManualRouteFields) {
             ManualRouteAddCard(

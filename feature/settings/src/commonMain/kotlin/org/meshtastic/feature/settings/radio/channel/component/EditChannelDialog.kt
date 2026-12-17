@@ -19,8 +19,10 @@ package org.meshtastic.feature.settings.radio.channel.component
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,7 +78,8 @@ fun EditChannelDialog(
         modifier = modifier,
         title = "", // Title is handled internally by specific items if needed, or we could add one
         text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            // Scrolls when the body does not fit (large font or display size), so the slider caption stays reachable.
+            Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 EditTextPreference(
                     title = stringResource(Res.string.channel_name),
                     value =
