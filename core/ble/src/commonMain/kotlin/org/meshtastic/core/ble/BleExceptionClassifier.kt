@@ -119,8 +119,8 @@ private fun Throwable.isSessionFatalBleExceptionInternal(maxDepth: Int): Boolean
  * through. Tearing the link down for it fixes nothing and restarts the whole config exchange, so the stock Meshtastic
  * iOS app never reconnects on an ATT error, and neither should we.
  *
- * Kable on Apple reports a failed read or write as an IOException carrying the NSError description, so the error
- * domain is matched in the message. No other platform produces it.
+ * Kable on Apple reports a failed read or write as an IOException carrying the NSError description, so the error domain
+ * is matched in the message. No other platform produces it.
  */
 fun Throwable.isAttRefusalOnLiveLink(): Boolean =
     generateSequence(this) { it.cause }.take(MAX_CAUSE_DEPTH).any { APPLE_ATT_ERROR_DOMAIN in it.message.orEmpty() }

@@ -112,8 +112,8 @@ private val SUBSCRIPTION_READY_TIMEOUT = 5.seconds
  * Android bonds before connecting, so its subscription confirms at once. iOS pairs during the GATT connection instead:
  * the PIN sheet appears when FROMNUM notifications are turned on, and iOS holds the confirmation until the PIN is
  * entered. Reading a PIN off the radio's screen takes longer than [SUBSCRIPTION_READY_TIMEOUT], which cut the pairing
- * off and left the reconnect loop to pick up the pieces. The stock Meshtastic iOS app gives a first pairing 90 s too.
- * A link that drops while waiting still fails at once, because the observation throws.
+ * off and left the reconnect loop to pick up the pieces. The stock Meshtastic iOS app gives a first pairing 90 s too. A
+ * link that drops while waiting still fails at once, because the observation throws.
  */
 private val PAIRING_SUBSCRIPTION_TIMEOUT = 90.seconds
 
