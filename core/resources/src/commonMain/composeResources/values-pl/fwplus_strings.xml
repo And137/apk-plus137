@@ -167,7 +167,7 @@
     <string name="fwplus_od_bt_done">Wysłano prośbę dla %1$d celów. Node śledzi je po kolei, mniej więcej co 10 sekund; wczytaj tablicę routingu ponownie za kilka minut.</string>
     <string name="fwplus_od_bt_refused">Node odrzucił prośbę: nasz klucz nie jest wśród jego kluczy administratora.</string>
     <string name="fwplus_od_bt_sending">Wysłano %1$d z %2$d</string>
-    <string name="fwplus_od_bt_summary">Node sam wysyła traceroute do każdego celu z tej tablicy, a odpowiedzi odświeżają ich zapasowe next hopy. Najpierw cele bez zapasowego i najstarsze trasy, maksymalnie 32. Wymaga klucza administratora (FW+ 13719 lub nowszy).</string>
+    <string name="fwplus_od_bt_summary">Node sam wysyła traceroute do każdego celu z tej tablicy. Odpowiedzi odświeżają zapasowe next hopy, a trasa stała jest przy tym testowana: jeśli traceroute poszedł jej hopem, trasa działa (FW+ 13723 lub nowszy). Najpierw trasy stałe, potem cele bez zapasowego i najstarsze trasy, maksymalnie 32. Wymaga klucza administratora (FW+ 13719 lub nowszy).</string>
     <string name="fwplus_od_partial">Odebrano %1$d z %2$d pakietów, pozostałe nie dotarły.</string>
     <string name="fwplus_od_node_stats">Statystyki węzła</string>
     <string name="fwplus_od_nodes">Lista węzłów (10 ostatnio aktywnych)</string>
@@ -334,10 +334,24 @@
     <string name="fwplus_mr_entries">Przypisane next hop</string>
     <string name="fwplus_mr_summary">Next hop przypisane ręcznie. Stały wpis zostaje pierwszym wyborem dla swojego celu: gdy przestaje odpowiadać, węzeł używa next hop, którego nauczył się sam, i po 10 minutach znów próbuje stałego. Wpis niestały jest ustawiany raz, jak wyuczony next hop, tylko dla celu, który węzeł zna, i zwykłe zasady mogą go zastąpić. Zapis bez restartu.</string>
     <string name="fwplus_mr_fetch">Pobierz przypisane next hop</string>
-    <string name="fwplus_backup_check">Sprawdź trasy next hop</string>
+    <string name="fwplus_backup_check">Testuj zapasowe next hopy</string>
+    <string name="fwplus_backup_check_summary">Odświeża zapasowe next hopy stałych tras: dla wybranych celów Twój node wysyła traceroute, a hop, którym poszedł, zostaje zapasowym tego celu (FW+ 13719 lub nowszy). Główny hop stałej trasy testuje karta wyżej.</string>
+    <string name="fwplus_mrt_cooldown">Następny test będzie można zacząć za %1$s</string>
     <string name="fwplus_backup_check_pick_summary">Wybierz nody do sprawdzenia. Co 10 sekund wychodzi jeden traceroute, a każda odpowiedź odświeża główny i zapasowy next hop tego noda w Twoim nodzie (FW+ 13719 lub nowszy). Spóźniona odpowiedź też zostanie zapisana. Możesz przerwać w dowolnej chwili.</string>
     <string name="fwplus_backup_check_start">Start</string>
     <string name="fwplus_backup_check_stop">Przerwij</string>
+    <string name="fwplus_mrt_button">Testuj stałe trasy</string>
+    <string name="fwplus_mrt_summary">Node śledzi trasę do każdego celu ze stałym wpisem i podaje, którym hopem wyszedł traceroute. Wpis, którego hop nie odpowiada, można zastąpić: wpis jest usuwany, a hop, który zadziałał, zostaje zwykłym next hopem, który się przedawnia i może być zastąpiony jak każdy inny (FW+ 13723 lub nowszy; inny node wymaga naszego klucza wśród swoich kluczy administratora).</string>
+    <string name="fwplus_mrt_progress">Wysłane żądania: %1$d z %2$d. Każdy traceroute trwa do 90 s.</string>
+    <string name="fwplus_mrt_waiting">Czekam na traceroute…</string>
+    <string name="fwplus_mrt_works">Działa: traceroute wyszedł tym hopem</string>
+    <string name="fwplus_mrt_other">Hop nie odpowiada. Traceroute wyszedł zamiast niego przez %1$s.</string>
+    <string name="fwplus_mrt_silent">Brak odpowiedzi na traceroute. Cel może być wyłączony albo hop nie działa.</string>
+    <string name="fwplus_mrt_no_entry">Node nie ma stałego wpisu dla tego celu.</string>
+    <string name="fwplus_mrt_replace">Zastąp zwykłym next hopem</string>
+    <string name="fwplus_mrt_remove">Usuń, zostaw wyuczony hop</string>
+    <string name="fwplus_mrt_refused">Node odrzucił test: nasz klucz nie jest wśród jego kluczy administratora.</string>
+    <string name="fwplus_mrt_no_answer">Node nie odpowiedział. Jego firmware może być starszy niż FW+ 13723.</string>
     <string name="fwplus_backup_check_progress">Traceroute %1$d z %2$d: %3$s
 Czekam na odpowiedź: %4$d s</string>
     <string name="fwplus_backup_check_done">Gotowe. Spóźniona odpowiedź nadal zostanie zapisana. Zapasowe widać w tabeli routingu OnDemand.</string>

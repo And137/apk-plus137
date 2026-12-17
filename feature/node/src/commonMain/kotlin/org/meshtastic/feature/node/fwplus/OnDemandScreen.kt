@@ -374,13 +374,16 @@ private fun ResultContent(
 }
 
 /**
- * The destinations of the routing table whose backup next hop is most in need of a refresh, at most 32 (the node's
- * queue): those with no backup first, then the ones whose route is the oldest.
+ * The destinations of the routing table to trace, at most 32 (the node's queue): the permanent manual routes first (the
+ * trace tests them, FW+ 13723), then those with no backup, then the ones whose route is the oldest.
  */
-private fun backupTraceTargets(routes: List<RoutingTableEntry>): List<Int> =
-    routes.sortedWith(compareBy<RoutingTableEntry> { it.backup_next_hop != 0 }.thenByDescending { it.age_secs }).map {
-        it.dest
-    }
+private fun backupTraceTargets(routes: List<RoutingTableEntry>): List<Int> = routes
+    .sortedWith(
+        compareBy<RoutingTableEntry> { !it.manual }
+            .thenBy { it.backup_next_hop != 0 }
+            .thenByDescending { it.age_secs },
+    )
+    .map { it.dest }
 
 /** The button that has the node trace its routes by itself, and what became of the request. */
 @Composable

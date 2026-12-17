@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,7 +56,6 @@ import org.meshtastic.core.fwplus.manualRoutes
 import org.meshtastic.core.model.Node
 import org.meshtastic.core.model.effectiveLongName
 import org.meshtastic.core.resources.Res
-import org.meshtastic.core.resources.fwplus_backup_check
 import org.meshtastic.core.resources.fwplus_manual_routes
 import org.meshtastic.core.resources.fwplus_mr_add
 import org.meshtastic.core.resources.fwplus_mr_add_button
@@ -133,6 +133,25 @@ fun FwPlusManualRoutesScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit
             parametersOf(targetNum)
         }
     val nodes by neighborsViewModel.nodes.collectAsStateWithLifecycle()
+    val testViewModel =
+        koinViewModel<ManualRouteTestViewModel>(key = "manualRouteTest-$targetNum") { parametersOf(targetNum) }
+    val testState by testViewModel.state.collectAsStateWithLifecycle()
+    val testCooldownKey = ManualRouteCooldown.key("test", targetNum)
+    val backupCooldownKey = ManualRouteCooldown.key("backup", targetNum)
+    // Re-read when a check starts: the stored end of the cooldown changes, the screen state does not.
+    var cooldownVersion by remember { mutableIntStateOf(0) }
+    val testCooldownLeft =
+        rememberCooldownSecondsLeft(
+            remember(cooldownVersion, testCooldownKey) {
+                ManualRouteCooldown.untilMillis(testCooldownKey)
+            },
+        )
+    val backupCooldownLeft =
+        rememberCooldownSecondsLeft(
+            remember(cooldownVersion, backupCooldownKey) {
+                ManualRouteCooldown.untilMillis(backupCooldownKey)
+            },
+        )
 
     // The new entry's fields live here, outside the list items, so they survive scrolling.
     var destText by rememberSaveable { mutableStateOf("") }
@@ -148,10 +167,12 @@ fun FwPlusManualRoutesScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit
     var showBackupPicker by remember { mutableStateOf(false) }
     if (showBackupPicker) {
         BackupCheckPicker(
-            destinations = formState.value.routes.map { it.dest },
+            destinations = formState.value.routes.filter { it.permanent }.map { it.dest },
             nodes = nodes,
             onStart = {
                 showBackupPicker = false
+                ManualRouteCooldown.start(backupCooldownKey)
+                cooldownVersion++
                 backupCheck.start(it)
             },
             onDismiss = { showBackupPicker = false },
@@ -177,7 +198,6 @@ fun FwPlusManualRoutesScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit
                 enabled = enabled,
                 canFetch = state.connected,
                 onFetch = { viewModel.setResponseStateLoading(ModuleRoute.FW_PLUS_MANUAL_ROUTES) },
-                onCheckBackups = if (state.isLocal) ({ showBackupPicker = true }) else null,
                 onDelete = {
                     formState.value = formState.value.withoutRoute(it)
                     selected = selected - it
@@ -205,6 +225,38 @@ fun FwPlusManualRoutesScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit
                     checkedCount = null
                 },
             )
+        }
+        fieldItem(noManualRouteFields) {
+            ManualRouteTestCard(
+                state = testState,
+                config = formState.value,
+                nodes = nodes,
+                enabled = enabled,
+                cooldownSecondsLeft = testCooldownLeft,
+                onStart = { destinations ->
+                    ManualRouteCooldown.start(testCooldownKey)
+                    cooldownVersion++
+                    testViewModel.start(destinations)
+                },
+                onReplace = { dest ->
+                    // Saved at once: the node then keeps the hop the test found, or the one it learned, as a normal
+                    // one.
+                    val updated = formState.value.withoutRoute(dest)
+                    formState.value = updated
+                    selected = selected - dest
+                    viewModel.setManualRoutes(updated)
+                },
+            )
+        }
+        if (state.isLocal) {
+            fieldItem(noManualRouteFields) {
+                BackupCheckCard(
+                    hasPermanent = formState.value.routes.any { it.permanent },
+                    enabled = enabled,
+                    cooldownSecondsLeft = backupCooldownLeft,
+                    onStart = { showBackupPicker = true },
+                )
+            }
         }
         fieldItem(noManualRouteFields) {
             ManualRouteAddCard(
@@ -235,7 +287,7 @@ fun FwPlusManualRoutesScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit
 
 private val noManualRouteFields = emptyList<String>()
 
-private fun nodeLabel(nodeNum: Int, nodes: Map<Int, Node>, fallbackName: String? = null): String {
+internal fun nodeLabel(nodeNum: Int, nodes: Map<Int, Node>, fallbackName: String? = null): String {
     val name = nodes[nodeNum]?.effectiveLongName ?: fallbackName
     val id = formatNodeId(nodeNum)
     return if (name.isNullOrBlank() || name == id) id else "$name ($id)"
@@ -249,7 +301,6 @@ private fun ManualRoutesListCard(
     enabled: Boolean,
     canFetch: Boolean,
     onFetch: () -> Unit,
-    onCheckBackups: (() -> Unit)?,
     onDelete: (Int) -> Unit,
     selected: Set<Int>,
     checkedCount: Int?,
@@ -274,11 +325,6 @@ private fun ManualRoutesListCard(
                 )
             }
             OutlinedButton(onClick = onFetch, enabled = canFetch) { Text(stringResource(Res.string.fwplus_mr_fetch)) }
-            if (onCheckBackups != null && config.routes.isNotEmpty()) {
-                OutlinedButton(onClick = onCheckBackups, enabled = enabled) {
-                    Text(stringResource(Res.string.fwplus_backup_check))
-                }
-            }
         }
         if (config.routes.isNotEmpty()) {
             HorizontalDivider()

@@ -928,13 +928,14 @@
     <string name="fwplus_ba_ports_note">Refloods text messages only (and encrypted broadcasts it cannot read).</string>
     <string name="fwplus_ba_window_ms">Window (ms)</string>
     <string name="fwplus_ba_window_ms_summary">Time in which copies of one broadcast are counted. Default 600 ms; 0 works as 600.</string>
-    <string name="fwplus_backup_check">Check next hop routes</string>
+    <string name="fwplus_backup_check">Test backup next hops</string>
     <string name="fwplus_backup_check_done">Done. A late reply is still saved. The backups show in the OnDemand routing table.</string>
     <string name="fwplus_backup_check_pick_summary">Choose the nodes to trace. One traceroute goes out every 10 seconds, and each reply sets that node's backup next hop on your node (FW+ 13719 or newer). A reply that arrives late is saved too. You can stop at any time.</string>
     <string name="fwplus_backup_check_progress">Traceroute %1$d of %2$d: %3$s
 Waiting for the reply: %4$d s</string>
     <string name="fwplus_backup_check_start">Start</string>
     <string name="fwplus_backup_check_stop">Stop</string>
+    <string name="fwplus_backup_check_summary">Refreshes the backup next hops of the permanent routes: for the chosen destinations your node sends a traceroute, and the hop that carried it becomes that destination's backup (FW+ 13719 or newer). The main hop of a permanent route is tested by the card above.</string>
     <string name="fwplus_ble_udp_bridge">UDP over Bluetooth gateway</string>
     <string name="fwplus_ble_udp_bridge_summary">FW+ bleudp builds. A Bluetooth gateway (e.g. a Mesh Gateway 137 with the BLE image) connects to this node and carries its mesh packets to UDP multicast and back, like UDP on an ESP32 node. From build 1379 a phone can stay connected next to the gateway. From build 13710 the gateway can also offer this node to the app over TCP; a phone connected over Bluetooth has priority. Saving restarts the node.</string>
     <string name="fwplus_broadcast_assist">FW+ Broadcast Assist</string>
@@ -1042,6 +1043,19 @@ Waiting for the reply: %4$d s</string>
     <string name="fwplus_mr_permanent">Permanent entry</string>
     <string name="fwplus_mr_permanent_summary">Stays the first choice even when it stops answering</string>
     <string name="fwplus_mr_summary">Next hops assigned by hand. A permanent entry stays the first choice for its destination: when it stops answering, the node uses the next hop it learned itself and tries the permanent one again after 10 minutes. An entry that is not permanent is set once, like a learned next hop, only for a destination the node knows, and the usual rules may replace it. Saved without a reboot.</string>
+    <string name="fwplus_mrt_button">Test permanent routes</string>
+    <string name="fwplus_mrt_cooldown">The next test can start in %1$s</string>
+    <string name="fwplus_mrt_no_answer">The node did not answer. Its firmware may be older than FW+ 13723.</string>
+    <string name="fwplus_mrt_no_entry">The node has no permanent entry for this destination.</string>
+    <string name="fwplus_mrt_other">The hop does not answer. The trace went out through %1$s instead.</string>
+    <string name="fwplus_mrt_progress">Requests sent: %1$d of %2$d. Each trace takes up to 90 s.</string>
+    <string name="fwplus_mrt_refused">The node refused the test: our key is not among its admin keys.</string>
+    <string name="fwplus_mrt_remove">Remove, keep the learned hop</string>
+    <string name="fwplus_mrt_replace">Replace with a normal next hop</string>
+    <string name="fwplus_mrt_silent">No reply to the trace. The node may be off, or the hop may not work.</string>
+    <string name="fwplus_mrt_summary">The node traces the route to each permanent destination and tells which hop the trace went out through. An entry whose hop does not answer can be replaced: it is removed, and a hop that worked becomes an ordinary next hop that ages out and can be replaced like any other (FW+ 13723 or newer; another node needs our key among its admin keys).</string>
+    <string name="fwplus_mrt_waiting">Waiting for the trace…</string>
+    <string name="fwplus_mrt_works">Works: the trace went out through this hop</string>
     <string name="fwplus_ni_broadcast">Broadcast received</string>
     <string name="fwplus_ni_received">Received (not requested by us)</string>
     <string name="fwplus_no">No</string>
