@@ -110,3 +110,20 @@ private fun Throwable.isSessionFatalBleExceptionInternal(maxDepth: Int): Boolean
         else -> cause?.isSessionFatalBleExceptionInternal(maxDepth - 1) ?: false
     }
 }
+
+/**
+ * Returns `true` if this throwable (or one of its causes) is an ATT error a peripheral answered with on iOS.
+ *
+ * Such an answer means the link is up and the radio refused this one request. The usual case is
+ * `insufficientResources`: an ESP32 NimBLE radio briefly out of buffers for a larger write while smaller ones still go
+ * through. Tearing the link down for it fixes nothing and restarts the whole config exchange, so the stock Meshtastic
+ * iOS app never reconnects on an ATT error, and neither should we.
+ *
+ * Kable on Apple reports a failed read or write as an IOException carrying the NSError description, so the error
+ * domain is matched in the message. No other platform produces it.
+ */
+fun Throwable.isAttRefusalOnLiveLink(): Boolean =
+    generateSequence(this) { it.cause }.take(MAX_CAUSE_DEPTH).any { APPLE_ATT_ERROR_DOMAIN in it.message.orEmpty() }
+
+private const val APPLE_ATT_ERROR_DOMAIN = "CBATTErrorDomain"
+private const val MAX_CAUSE_DEPTH = 10

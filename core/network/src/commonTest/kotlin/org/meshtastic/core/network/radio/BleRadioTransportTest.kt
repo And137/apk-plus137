@@ -220,6 +220,33 @@ class BleRadioTransportTest {
     }
 
     @Test
+    fun `a write the radio refuses with an iOS ATT error drops the packet but keeps the link`() = runTest {
+        val device = FakeBleDevice(address = address, name = "Test Device")
+        bluetoothRepository.bond(device)
+        scanner.emitDevice(device)
+        val bleTransport = bleTransportOn(this, FakeRadioInterfaceService())
+        bleTransport.start()
+
+        try {
+            advanceTimeBy(4_000L)
+            val disconnectsBefore = connection.disconnectCalls
+            connection.service.writeException =
+                RuntimeException("Error Domain=CBATTErrorDomain Code=17 \"Resources are insufficient.\"")
+            assertTrue(bleTransport.handleSendToRadio(byteArrayOf(1, 2, 3)))
+            advanceTimeBy(2_000L)
+            assertEquals(disconnectsBefore, connection.disconnectCalls, "an ATT refusal must not cycle the link")
+
+            // The same session still carries the next write.
+            connection.service.writeException = null
+            assertTrue(bleTransport.handleSendToRadio(byteArrayOf(4, 5, 6)))
+            advanceTimeBy(1_000L)
+            assertTrue(connection.service.writes.any { it.data.contentEquals(byteArrayOf(4, 5, 6)) })
+        } finally {
+            bleTransport.close()
+        }
+    }
+
+    @Test
     fun `close drains every write admitted by the active BLE profile generation`() = runTest {
         val device = FakeBleDevice(address = address, name = "Test Device")
         bluetoothRepository.bond(device)

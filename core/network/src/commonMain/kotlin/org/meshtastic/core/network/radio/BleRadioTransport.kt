@@ -54,6 +54,7 @@ import org.meshtastic.core.ble.DisconnectReason
 import org.meshtastic.core.ble.MeshtasticBleConstants.SERVICE_UUID
 import org.meshtastic.core.ble.MeshtasticRadioProfile
 import org.meshtastic.core.ble.classifyBleException
+import org.meshtastic.core.ble.isAttRefusalOnLiveLink
 import org.meshtastic.core.ble.retryBleOperation
 import org.meshtastic.core.ble.toMeshtasticRadioProfile
 import org.meshtastic.core.common.util.nowMillis
@@ -104,6 +105,23 @@ private val CONNECTED_GATE_TIMEOUT = 5.seconds
  * subscriptionReady completes, this timeout prevents a permanent hang.
  */
 private val SUBSCRIPTION_READY_TIMEOUT = 5.seconds
+
+/**
+ * Wait for the FROMNUM subscription when the platform reports no bond for the radio.
+ *
+ * Android bonds before connecting, so its subscription confirms at once. iOS pairs during the GATT connection instead:
+ * the PIN sheet appears when FROMNUM notifications are turned on, and iOS holds the confirmation until the PIN is
+ * entered. Reading a PIN off the radio's screen takes longer than [SUBSCRIPTION_READY_TIMEOUT], which cut the pairing
+ * off and left the reconnect loop to pick up the pieces. The stock Meshtastic iOS app gives a first pairing 90 s too.
+ * A link that drops while waiting still fails at once, because the observation throws.
+ */
+private val PAIRING_SUBSCRIPTION_TIMEOUT = 90.seconds
+
+/** Profile setup budget (the [org.meshtastic.core.ble.BleConnection.profile] default). */
+private val PROFILE_TIMEOUT = 30.seconds
+
+/** Profile setup budget for a radio that may still be pairing: the pairing window plus the normal setup time. */
+private val PAIRING_PROFILE_TIMEOUT = PAIRING_SUBSCRIPTION_TIMEOUT + PROFILE_TIMEOUT
 
 /**
  * Delay after onConnect before downgrading BLE connection priority to Balanced.
@@ -580,8 +598,12 @@ class BleRadioTransport(
     @Suppress("LongMethod", "ThrowsCount", "SuspendFunSwallowedCancellation")
     private suspend fun discoverServicesAndSetupCharacteristics(): BleSession {
         var setupSession: BleSession? = null
+        // No bond on record: iOS (which never reports one) or a radio paired during this connection.
+        val mayBePairing = !bluetoothRepository.isBonded(address)
+        val subscriptionTimeout = if (mayBePairing) PAIRING_SUBSCRIPTION_TIMEOUT else SUBSCRIPTION_READY_TIMEOUT
         try {
-            bleConnection.profile(serviceUuid = SERVICE_UUID) { service ->
+            val profileTimeout = if (mayBePairing) PAIRING_PROFILE_TIMEOUT else PROFILE_TIMEOUT
+            bleConnection.profile(serviceUuid = SERVICE_UUID, timeout = profileTimeout) { service ->
                 val radioService = service.toMeshtasticRadioProfile()
                 val session = BleSession(radioService)
                 setupSession = session
@@ -620,7 +642,7 @@ class BleRadioTransport(
                 // send CCCD confirmation). We MUST abort setup on timeout — proceeding without
                 // subscription readiness creates a half-initialized session.
                 val subscriptionReady =
-                    withTimeoutOrNull(SUBSCRIPTION_READY_TIMEOUT) {
+                    withTimeoutOrNull(subscriptionTimeout) {
                         radioService.awaitSubscriptionReady()
                         true
                     } ?: false
@@ -817,14 +839,27 @@ class BleRadioTransport(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (activeSession.value === session) {
-                Logger.w(e) {
-                    "[${address.anonymize()}] Failed to write packet to toRadioCharacteristic after " +
-                        "${packetsSent.value} successful writes"
+            when {
+                activeSession.value !== session ->
+                    Logger.d(e) {
+                        "[${address.anonymize()}] Stale write failure ignored because the session was replaced"
+                    }
+
+                // The radio answered and refused this one write (iOS ATT error, usually out of buffers): the link is
+                // fine, so only this packet is lost. Reconnecting would restart the config exchange for nothing.
+                e.isAttRefusalOnLiveLink() ->
+                    Logger.w(e) {
+                        "[${address.anonymize()}] Radio refused a ${packet.size}-byte write after retries; " +
+                            "packet dropped, link left up"
+                    }
+
+                else -> {
+                    Logger.w(e) {
+                        "[${address.anonymize()}] Failed to write packet to toRadioCharacteristic after " +
+                            "${packetsSent.value} successful writes"
+                    }
+                    handleFailure(e, session)
                 }
-                handleFailure(e, session)
-            } else {
-                Logger.d(e) { "[${address.anonymize()}] Stale write failure ignored because the session was replaced" }
             }
         }
     }

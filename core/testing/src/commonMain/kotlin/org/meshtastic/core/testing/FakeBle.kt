@@ -398,6 +398,8 @@ class FakeBluetoothRepository :
                     addBondedDevice(device)
                     null
                 }
+
+                BondOutcome.PairsDuringConnection -> null
             }
         error?.let { throw it }
     }
@@ -434,6 +436,12 @@ class FakeBluetoothRepository :
 
         /** bond() throws [error] — models a missing-permission (BLUETOOTH_CONNECT) failure. */
         data class Security(val error: Throwable) : BondOutcome
+
+        /**
+         * bond() returns without recording a bond — models iOS, which pairs during the GATT connection itself and never
+         * reports a bond to the app.
+         */
+        data object PairsDuringConnection : BondOutcome
     }
 }
 

@@ -117,4 +117,20 @@ class BleExceptionClassifierTest {
         val wrapper = RuntimeException("wrapper", transient)
         assertFalse(wrapper.isSessionFatalBleException())
     }
+
+    @Test
+    fun `an iOS ATT refusal is recognised directly and through a wrapper`() {
+        // Kable on Apple throws an IOException carrying the NSError description of the failed request.
+        val refusal = RuntimeException("Error Domain=CBATTErrorDomain Code=17 \"Resources are insufficient.\"")
+        assertTrue(refusal.isAttRefusalOnLiveLink())
+        assertTrue(RuntimeException("wrapper", refusal).isAttRefusalOnLiveLink())
+    }
+
+    @Test
+    fun `link-level and Android errors are not ATT refusals`() {
+        val linkLost = RuntimeException("Error Domain=CBErrorDomain Code=7 \"The specified device has disconnected\"")
+        assertFalse(linkLost.isAttRefusalOnLiveLink())
+        assertFalse(GattStatusException(status = 17, message = "insufficient resources").isAttRefusalOnLiveLink())
+        assertFalse(NotConnectedException("disconnected").isAttRefusalOnLiveLink())
+    }
 }

@@ -83,6 +83,22 @@ section to the change log at the end (newest first).
 
 ## Change log for the iOS port
 
+### From the Mac session (2026-12-17): iOS Bluetooth fixes in shared BLE code
+
+Both changes are in commonMain, but only iOS takes the new paths; Android behaves as before. They follow what the stock
+Meshtastic iOS app does (`BLEConnection.swift`, `AccessoryManager+Connect.swift`).
+
+- A write the radio refuses with an ATT error no longer cycles the link (`isAttRefusalOnLiveLink()` in
+  `BleExceptionClassifier.kt`, used in `BleRadioTransport.writePacket`). ESP32 NimBLE radios answer a larger write
+  with `insufficientResources` when briefly out of buffers while the link is fine; after the usual retries only that
+  packet is dropped. Kable on Apple reports it as an IOException with the NSError description, so it is matched by
+  `CBATTErrorDomain`, which no other platform produces. Reported by TestFlight testers as unstable Bluetooth on one
+  ESP32 board (Hydra with a module from another factory), fine on Android.
+- First pairing on iOS: the FROMNUM subscription wait is 90 s instead of 5 s when the platform reports no bond
+  (`PAIRING_SUBSCRIPTION_TIMEOUT` in `BleRadioTransport.kt`). iOS shows the PIN sheet during the connection and holds
+  the subscription until the PIN is typed; the 5 s wait cut the pairing off, and only a manual reconnect helped.
+  Android bonds before connecting, so it keeps 5 s. Test fake: `BondOutcome.PairsDuringConnection`.
+
 ### 137.29 (firmware FW+137 13720, not released yet): Stats tab, sender table
 
 - Added later in 137.29 (all shared code): frame to ignore a node picked in the sender table locally or remotely

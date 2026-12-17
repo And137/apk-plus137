@@ -987,6 +987,43 @@ class BleRadioTransportReconnectCrashTest {
     }
 
     @Test
+    fun `a radio pairing during the connection gets the long PIN window before setup aborts`() = runTest {
+        // iOS pairs during the GATT connection and never reports a bond: the FROMNUM subscription confirms only once
+        // the user has typed the PIN, so the short readiness timeout must not cut the pairing off.
+        bluetoothRepository.bondOutcome = FakeBluetoothRepository.BondOutcome.PairsDuringConnection
+        val device = FakeBleDevice(address = address, name = "Test Radio")
+        scanner.emitDevice(device)
+
+        connection.service.addCharacteristic(FROMNUM_CHARACTERISTIC)
+        connection.service.observeNeverSubscribeCharacteristics += FROMNUM_CHARACTERISTIC
+        every { service.onConnect() } returns Unit
+        every { service.onDisconnect(any(), any()) } returns Unit
+
+        val bleTransport =
+            BleRadioTransport(
+                scope = this,
+                scanner = scanner,
+                bluetoothRepository = bluetoothRepository,
+                connectionFactory = connectionFactory,
+                callback = service,
+                address = address,
+            )
+        try {
+            bleTransport.start()
+
+            // Well past the short readiness timeout, still inside the pairing window.
+            advanceTimeBy(30_000L)
+            assertEquals(0, connection.disconnectCalls, "the PIN window must not be cut off after a few seconds")
+
+            // Past the 90 s pairing window: a subscription that never confirms still ends the attempt.
+            advanceTimeBy(80_000L)
+            assertTrue(connection.disconnectCalls >= 1, "setup must still abort once the pairing window is over")
+        } finally {
+            bleTransport.close()
+        }
+    }
+
+    @Test
     fun `FROMNUM subscription readiness timeout aborts setup clears stale service and retries`() = runTest {
         val device = FakeBleDevice(address = address, name = "Test Radio")
         bluetoothRepository.bond(device)
