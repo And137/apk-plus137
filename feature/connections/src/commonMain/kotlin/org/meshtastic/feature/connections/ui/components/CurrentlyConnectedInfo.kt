@@ -16,8 +16,8 @@
  */
 package org.meshtastic.feature.connections.ui.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -83,6 +83,7 @@ private const val RSSI_TIMEOUT = 1
 
 /** The one read made when the signal is tapped: more time than the background poll, nothing else waits on it. */
 private const val RSSI_TAP_TIMEOUT = 3
+private const val READING_ALPHA = 0.3f
 
 /**
  * Plain text resolved outside the animated connected-device subtree.
@@ -252,7 +253,7 @@ private fun BluetoothSignalButton(
             Icon(
                 imageVector = MeshtasticIcons.Refresh,
                 contentDescription = null,
-                modifier = Modifier.size(18.dp).alpha(if (reading) 0.3f else 1f),
+                modifier = Modifier.size(18.dp).alpha(if (reading) READING_ALPHA else 1f),
                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
             )
         }
