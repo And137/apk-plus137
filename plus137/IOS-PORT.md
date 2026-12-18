@@ -78,10 +78,85 @@ section to the change log at the end (newest first).
   The tester had "Exclude infrastructure" on, which hides routers and repeaters, and did not notice. The "Filters hide
   N nodes" row with "Show all" (this series) now says so. No bug in the list query; a temporary diagnostic was added
   and removed again.
-- The ESP32 OTA loader update was dropped from the plans by the user on 2026-12-06: do not start it. (The nRF52
-  bootloader update over Bluetooth is done on both platforms: 137.21, iOS tested 2026-12-06.)
+- **ESP32 OTA loader with a new BLE address per OTA boot: wanted again (user, 2026-12-18), for the PC session.** The
+  2026-12-06 decision to drop the loader update is reversed: Bluetooth OTA of an ESP32 from an iPhone cannot work with
+  the released loader v1.0.1. Prepare a FW+ loader release; details and the app change it needs in the entry "From the
+  Mac session (2026-12-18)" below. (The nRF52 bootloader update over Bluetooth is done on both platforms: 137.21, iOS
+  tested 2026-12-06.)
 
 ## Change log for the iOS port
+
+### From the Mac session (2026-12-18): ESP32 Bluetooth OTA from an iPhone, the loader has to change
+
+**Result:** Bluetooth OTA of an ESP32 node (tested on Hydra, firmware 2.8.3.13722Hy -> 13724) fails on iOS in every
+app, the stock Meshtastic iOS app included (same error: "The request is not supported"). The cause is the OTA loader
+(`meshtastic/esp32-unified-ota`, released v1.0.1, 2026-01-20), not the apps. Wi-Fi OTA from the iPhone works. Android
+works because it can clear its GATT cache (`refreshGattCache`), and iOS gives apps no such call.
+
+**What happens, step by step (from the iPhone link log):**
+
+1. The node reboots into the loader. The loader advertises under the chip's public address, the same one the main
+   firmware uses, so iOS takes it for the same peripheral (same CoreBluetooth identifier).
+2. A full service discovery (Kable, `discoverServices(nil)`) is answered from the iOS attribute cache: the main
+   firmware's table (`6ba1b218-...` Meshtastic + `180f` battery), no OTA service `4fafc201-...`. "Forget This Device"
+   and Bluetooth off/on do not help: the app connects to the main firmware first, which fills the cache again.
+3. A targeted discovery (`discoverServices([4fafc201-...])`, as the stock iOS app does) finds the OTA service, both
+   characteristics (`...0003` notify with its CCCD `2902`, `...0005` write) and the descriptor.
+4. Enabling notifications on `...0003` (the CCCD write) is refused by the loader: ATT error 6, Request Not Supported.
+   Same with PIN or without PIN (bond forgotten on the phone). The stock iOS app stops at exactly this step.
+5. After a failed attempt iOS keeps the loader's table and serves it to the main firmware later: the app saw only
+   `180f` + `4fafc201`, could not find the Meshtastic service and could not connect ("Ts" shown as the name). The app
+   now repairs that itself (see "App side, done" below).
+
+**The fix exists upstream but is not released:** PR meshtastic/esp32-unified-ota#14 "Advertise a new BLE address on
+each OTA boot" (jake-b, opened 2026-10-05, still open, CLA not signed). In `src/ble_ota.cpp`, right after
+`NimBLEDevice::init(...)`, `useOtaRandomAddress()` picks a new static random address
+(`esp_fill_random`, top two bits of `addr[5]` set to `11`, rejects an all-0 / all-1 random part, up to 5 tries,
+`NimBLEDevice::setOwnAddr` + `setOwnAddrType(BLE_OWN_ADDR_RANDOM)`, falls back to the public address). The phone sees
+a new peripheral with no cached table and no bond, finds it by the OTA service UUID and connects unencrypted. Bonds of
+the main firmware stay in NVS and apply again when the main firmware boots on the public address. The NVS SHA-256 of
+the expected image still decides what may be flashed. The PR also reports the `esp_err` of a failed `esp_ota_begin`
+(`ERR OTA Begin Failed (<code>)`, `ota_processor.cpp`). The diff is small (29 lines + 6/2 lines); patch:
+`https://patch-diff.githubusercontent.com/raw/meshtastic/esp32-unified-ota/pull/14.diff`.
+
+Also unreleased on the loader's main branch: stack overflow fix for Wi-Fi OTA on ESP32-S3 (issue #8, `02e63d91`, merged
+in #9 on 2026-10-05). Open and worth knowing before shipping: issue #17, an upload that is not an app image erases
+ota_0 first and leaves the node stuck in the loader until it is reflashed over USB (#16 is related).
+
+**For the PC session (firmware side):**
+
+- Build a FW+ loader from the loader's current main + PR #14 (and, if cheap, a guard for #17: validate the first chunk
+  before `esp_ota_begin`, or do not erase before the image header is checked) for the ESP32 chips FW+ ships (Hydra is
+  ESP32-S3; check the others). Version it so the firmware's loader check (`OTA Loader does not support ...`) and the
+  app can tell it from v1.0.1.
+- Decide how it reaches nodes: the loader sits in its own partition, so the normal OTA does not replace it. Probably a
+  USB flash (web flasher / release zip) once; document that in the release notes.
+- Test on a node: Bluetooth OTA from Android (after the app change below), from the iPhone (Mac session), and Wi-Fi
+  OTA, plus reconnecting to the main firmware afterwards on both phones.
+
+**App side, needed with that loader (shared code, `BleScanSupport.kt`):** the app finds the loader by the node's MAC or
+MAC + 1 (`scanForOtaDevice` in `BleOtaTransport.kt`). With a random address neither matches. iOS already falls back to
+the only device advertising the OTA service (`soleCandidateWithoutMac`), but that fallback skips MAC addresses, so
+**Android would no longer find the new loader**. Fix: also take the sole OTA candidate when its address is a static
+random address (first octet of Android's `AA:BB:...` string has the top bits `11`, i.e. `C0`-`FF`), still only when
+exactly one device advertises the OTA service. **Done on the Mac with this note** (`soleCandidateWithoutMac`, tests in
+`BleScanSupportTest`). Caveat: some Espressif public MACs also start with C0-FF, so with the old loader an Android phone
+may now take the only node in update mode it sees even when it is not the one it sent there; this needs exactly one
+foreign node in update mode in range and the own node not found, and matches what iOS already does.
+
+**App side, done on the Mac (iOS only paths, committed with this note):**
+
+- `Esp32OtaUpdateHandler.isBleTarget()`: a CoreBluetooth identifier (UUID) counts as a Bluetooth target. Before, an
+  iPhone's Bluetooth OTA went down the Wi-Fi path and failed with a Wi-Fi error. Test in `Esp32OtaRoutingTest`.
+- `CoreBluetoothBleConnection` (core/ble iosMain): a `BleConnection` straight on CoreBluetooth with its own
+  `CBCentralManager`, used only for ESP32 OTA on iOS (`esp32OtaConnectionFactory()`, expect/actual in feature/firmware;
+  Android and desktop keep Kable). It asks for the OTA service by UUID, like the stock iOS app. Kable cannot: on Apple
+  it discovers only with a nil filter, and calling CoreBluetooth on Kable's peripheral would break Kable's response
+  queue.
+- `refreshServiceCache()` (expect/actual in core/ble, iOS only; Android/desktop return false): when Kable's discovery
+  lacks the service a profile asks for, the iPhone looks that service up with a targeted discovery, which makes iOS
+  re-read the table; the reconnect that follows sees the right services. Fixes the "cannot connect after an OTA
+  attempt" case in step 5 above; seen working on Hydra (one failed attempt, then connected).
 
 ### 137.33 (firmware FW+137 13724): one test mechanism for manual and backup next hops, BM-NODE, Bluetooth signal on tap
 
