@@ -17,6 +17,7 @@
 package org.meshtastic.feature.connections.ui.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,6 +39,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -65,6 +69,7 @@ import org.meshtastic.core.ui.component.NodeChip
 import org.meshtastic.core.ui.icon.Bluetooth
 import org.meshtastic.core.ui.icon.ChevronRight
 import org.meshtastic.core.ui.icon.MeshtasticIcons
+import org.meshtastic.core.ui.icon.Refresh
 import org.meshtastic.core.ui.theme.AppTheme
 import org.meshtastic.feature.connections.model.DeviceListEntry
 import org.meshtastic.proto.Config
@@ -215,7 +220,7 @@ private fun BluetoothSignalButton(
     var reading by remember { mutableStateOf(false) }
     Box(
         modifier =
-        Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) {
+        Modifier.heightIn(min = 48.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button) {
             if (reading) return@clickable
             reading = true
             scope.launch {
@@ -234,7 +239,23 @@ private fun BluetoothSignalButton(
         },
         contentAlignment = Alignment.CenterEnd,
     ) {
-        BluetoothSignal(rssi = rssi, unknownLabel = unknownLabel)
+        Row(
+            modifier =
+            Modifier.clip(MaterialTheme.shapes.small)
+                .background(MaterialTheme.colorScheme.secondaryContainer)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            BluetoothSignal(rssi = rssi, unknownLabel = unknownLabel)
+            // Shows that the signal is a button; dimmed while the read is running.
+            Icon(
+                imageVector = MeshtasticIcons.Refresh,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp).alpha(if (reading) 0.3f else 1f),
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+        }
     }
 }
 
