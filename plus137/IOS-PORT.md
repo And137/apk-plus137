@@ -83,6 +83,43 @@ section to the change log at the end (newest first).
 
 ## Change log for the iOS port
 
+### 137.33 (firmware FW+137 13724): one test mechanism for manual and backup next hops, BM-NODE, Bluetooth signal on tap
+
+All shared code; iOS picks it up with the next merge. Nothing here needs iOS-only work, but the items marked "check on
+iOS" need a look on a device.
+
+- Protocol: OnDemandType `REQUEST_BACKUP_ROUTE_TEST` = 39 / `RESPONSE_BACKUP_ROUTE_TEST` = 40 (`fwplus.proto`), answered
+  like 37/38: a RoutingTable with one entry; `confidence` 0 = the trace went out through the main hop, 1 = through
+  another hop (`backup_next_hop_node`, saved as the backup), 2 = no reply, 3 = no route. Needs FW+ 13724.
+- `ManualRouteTestViewModel` now takes two `@InjectedParam` (`destNum`, `RouteTestKind.MANUAL`/`BACKUP`); the screen
+  `FwPlusManualRoutesScreen` creates one per kind (`parametersOf(targetNum, kind)`), `ManualRouteTestCard(kind = ...)`
+  shows both. Check on iOS that the Koin annotation with two injected parameters resolves (it does on Android and
+  desktop). Removed: `BackupCheckViewModel`, `BackupCheckDialogs` (the phone-side traceroute check and its dialogs), the
+  "Refresh backup routes" button and its state in `OnDemandScreen` / `OnDemandViewModel`, six strings
+  (`fwplus_backup_check_*` except the title and summary, `fwplus_od_bt_*`).
+- Texts: card "Test manual next hops" (was "Test permanent routes"), "Waiting for a traceroute to return takes up to
+  90 s", traceroutes of a series 15 s apart. New strings `fwplus_bkt_*`; `fwplus_mrt_no_answer` takes the FW+ version.
+- BM-NODE: `FW_PLUS_FIRMWARE_VERSION` in `FwPlusFirmware.kt` accepts the `nB` suffix (it matched only `nF`), so the app
+  takes a BM-NODE for FW+ (options shown, update channel FW+). Test in `FwPlusFirmwareTest`.
+- Connection card (`CurrentlyConnectedInfo`): the app no longer reads the Bluetooth signal from the live link every
+  3 s (apk-plus137 had made that poll work in 137.17; stock never reads, because the list entry's own state stays
+  Disconnected). It reads once when the signal icon is tapped (`BluetoothSignalButton`; before the first tap the value
+  shows "unknown"). Reason: one Hydra node dropped its Bluetooth link on the Android app of 137.17 or later, not on
+  stock. Check on iOS: `readRssi()` on an active iOS link (Kable `peripheral.rssi()`), and the tap target size.
+- OnDemand: the long-value layout (`KeyValue`, e.g. the clock line) is right-aligned like the short rows.
+- Related to the Mac session's note below: the ATT-refusal fix covers only iOS. On Android the same overload (GATT
+  status 0x11, insufficient resources, from an ESP32 NimBLE node) still cycles the link; this may be part of the Hydra
+  drops with the heavier traffic of this app. Not changed yet.
+
+### 137.30 - 137.32 (firmware FW+137 13721 - 13723), short
+
+- 137.30: Stats tab: app counts the packets it sends itself once; own-node phone-fed position/telemetry and the app's
+  own OnDemand/admin traffic are left out of the app-counted stats; long values go under their label.
+- 137.31: backup trace on request (OnDemand `REQUEST_BACKUP_TRACE` = 32), admin key remembered, a single noise chart on
+  stock firmware, scrollable channel dialog.
+- 137.32: test of the permanent manual next hops (OnDemand 37/38, `ManualRouteTestViewModel`, `ManualRouteCooldown`:
+  10 minutes, process-wide), replace a dead entry in one tap, the backup test as its own card.
+
 ### From the Mac session (2026-12-17): iOS Bluetooth fixes in shared BLE code
 
 Both changes are in commonMain, but only iOS takes the new paths; Android behaves as before. They follow what the stock
