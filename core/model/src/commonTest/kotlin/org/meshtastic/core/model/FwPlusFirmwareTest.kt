@@ -29,6 +29,8 @@ class FwPlusFirmwareTest {
         assertEquals(1371, fwPlusVersionOf("2.8.3.1371PR"))
         assertEquals(1373, fwPlusVersionOf("2.8.3.1373He3"))
         assertEquals(1373, fwPlusVersionOf("2.8.3.1373nF"))
+        // BMnode (nrf52_promicro_diy_bmnode) reports "nB" after the build.
+        assertEquals(13723, fwPlusVersionOf("2.8.3.13723nB"))
         // Build 10 and later keep the 137 prefix: "137" + "10".
         assertEquals(13710, fwPlusVersionOf("2.8.3.13710HyPR"))
         assertEquals(137123, fwPlusVersionOf("2.8.3.137123nF"))
@@ -40,6 +42,7 @@ class FwPlusFirmwareTest {
     @Test
     fun aFwPlusNodeMatchesTheReleaseVersionWithItsBoardSuffix() {
         assertTrue(firmwareVersionMatches("2.8.3.1373He3", "2.8.3.1373"))
+        assertTrue(firmwareVersionMatches("2.8.3.13723nB", "2.8.3.13723"))
         assertTrue(firmwareVersionMatches("2.8.3.1373HyPR", "2.8.3.1373"))
         assertTrue(firmwareVersionMatches("2.7.26.54e0d8d", "2.7.26.54e0d8d"))
         assertFalse(firmwareVersionMatches("2.8.3.1372He3", "2.8.3.1373"))

@@ -44,12 +44,25 @@ import org.meshtastic.fwplus.proto.OnDemandType
 import org.meshtastic.proto.MeshPacket
 import kotlin.time.Duration.Companion.seconds
 
-/** What a test of one permanent manual next hop found (FW+ 13723, RESPONSE_MANUAL_ROUTE_TEST). */
+/**
+ * The two tests the node runs with the same mechanism (a traceroute per destination from its own trace queue, an answer
+ * when the reply is back or has timed out): of the permanent manual next hops (FW+ 13723) and of the backup next hops
+ * (FW+ 13724).
+ */
+enum class RouteTestKind(val request: OnDemandType, val response: OnDemandType) {
+    MANUAL(OnDemandType.REQUEST_MANUAL_ROUTE_TEST, OnDemandType.RESPONSE_MANUAL_ROUTE_TEST),
+    BACKUP(OnDemandType.REQUEST_BACKUP_ROUTE_TEST, OnDemandType.RESPONSE_BACKUP_ROUTE_TEST),
+}
+
+/** What a test of one route found (FW+ 13723, RESPONSE_MANUAL_ROUTE_TEST; 13724, RESPONSE_BACKUP_ROUTE_TEST). */
 enum class ManualRouteTestOutcome {
-    /** The trace went out through the manual hop and came back: the route works. */
+    /** The trace went out through the main hop (the manual one) and came back: that route works. */
     WORKS,
 
-    /** The manual hop did not take the trace; another hop did ([ManualRouteTestResult.altHop]). */
+    /**
+     * The trace went out through another hop ([ManualRouteTestResult.altHop]); for a backup test it is saved as the
+     * backup.
+     */
     OTHER_HOP,
 
     /** No reply to the trace: the destination may be off, or the hop does not work. */
@@ -78,7 +91,7 @@ data class ManualRouteTestState(
 internal fun manualRouteTestResult(response: OnDemandResponse): ManualRouteTestResult? {
     val entry =
         response.routing_table?.routes?.firstOrNull()?.takeIf {
-            response.response_type == OnDemandType.RESPONSE_MANUAL_ROUTE_TEST
+            RouteTestKind.entries.any { kind -> response.response_type == kind.response }
         }
     return entry?.let { ManualRouteTestResult(it.dest, outcomeOf(it.confidence), it.backup_next_hop_node) }
 }
@@ -95,13 +108,15 @@ private const val RESULT_OTHER_HOP = 1
 private const val RESULT_NO_REPLY = 2
 
 /**
- * Asks the node being configured to test its permanent manual next hops (OnDemand REQUEST_MANUAL_ROUTE_TEST, FW+
- * 13723): for each destination it sends a traceroute and answers when the reply is back or has timed out. What to do
- * with a route that does not answer is left to the screen.
+ * Asks the node being configured to test its next hops ([kind]: the permanent manual ones, OnDemand
+ * REQUEST_MANUAL_ROUTE_TEST, FW+ 13723, or the backup ones, REQUEST_BACKUP_ROUTE_TEST, FW+ 13724): for each destination
+ * it sends a traceroute and answers when the reply is back or has timed out. What to do with a route that does not
+ * answer is left to the screen.
  */
 @KoinViewModel
 class ManualRouteTestViewModel(
     @InjectedParam private val destNum: Int,
+    @InjectedParam private val kind: RouteTestKind,
     private val commandSender: CommandSender,
     private val nodeRepository: NodeRepository,
     serviceRepository: ServiceRepository,
@@ -124,8 +139,7 @@ class ManualRouteTestViewModel(
         sendJob = viewModelScope.launch {
             try {
                 list.forEachIndexed { index, dest ->
-                    val request =
-                        OnDemandRequest(request_type = OnDemandType.REQUEST_MANUAL_ROUTE_TEST, target_node = dest)
+                    val request = OnDemandRequest(request_type = kind.request, target_node = dest)
                     val packet =
                         DataPacket(
                             to = NodeAddress.numToDefaultId(destNum),
@@ -135,7 +149,7 @@ class ManualRouteTestViewModel(
                             wantAck = false,
                         )
                     safeCatching { commandSender.sendData(packet) }
-                        .onFailure { Logger.w(it) { "Manual route test request failed" } }
+                        .onFailure { Logger.w(it) { "Route test request ($kind) failed" } }
                     _state.update { it.copy(sent = index + 1) }
                     if (index < list.lastIndex) delay(SPACING)
                 }
@@ -145,7 +159,7 @@ class ManualRouteTestViewModel(
         }
         watchdog?.cancel()
         watchdog = viewModelScope.launch {
-            // The node traces one destination per 10.5 s and waits up to 90 s for each reply.
+            // The node traces one destination per 15 s and waits up to 90 s for each reply.
             delay(TRACE_SPACING * list.size + REPLY_WAIT)
             _state.update { it.copy(noAnswer = it.results.isEmpty() && !it.refused, pending = emptySet()) }
         }
@@ -163,9 +177,8 @@ class ManualRouteTestViewModel(
 
     private fun onResponse(response: OnDemandResponse) {
         val refused =
-            response.response_type == OnDemandType.RESPONSE_NOT_AUTHORIZED &&
-                response.refused_request == OnDemandType.REQUEST_MANUAL_ROUTE_TEST
-        val result = manualRouteTestResult(response)
+            response.response_type == OnDemandType.RESPONSE_NOT_AUTHORIZED && response.refused_request == kind.request
+        val result = manualRouteTestResult(response)?.takeIf { response.response_type == kind.response }
         when {
             refused -> _state.update { it.copy(refused = true, pending = emptySet()) }
 
@@ -179,7 +192,7 @@ class ManualRouteTestViewModel(
     private companion object {
         const val MAX_TESTS = 32
         val SPACING = 3.seconds
-        val TRACE_SPACING = 11.seconds
+        val TRACE_SPACING = 15.seconds
         val REPLY_WAIT = 100.seconds
     }
 }

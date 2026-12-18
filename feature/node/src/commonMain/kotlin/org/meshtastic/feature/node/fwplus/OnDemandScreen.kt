@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -45,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,11 +65,6 @@ import org.meshtastic.core.resources.fwplus_od_air_rx_bad
 import org.meshtastic.core.resources.fwplus_od_air_tx
 import org.meshtastic.core.resources.fwplus_od_average_last
 import org.meshtastic.core.resources.fwplus_od_broadcast_assist
-import org.meshtastic.core.resources.fwplus_od_bt_button
-import org.meshtastic.core.resources.fwplus_od_bt_done
-import org.meshtastic.core.resources.fwplus_od_bt_refused
-import org.meshtastic.core.resources.fwplus_od_bt_sending
-import org.meshtastic.core.resources.fwplus_od_bt_summary
 import org.meshtastic.core.resources.fwplus_od_cooldown
 import org.meshtastic.core.resources.fwplus_od_empty
 import org.meshtastic.core.resources.fwplus_od_fw_version
@@ -125,7 +120,6 @@ import org.meshtastic.core.ui.component.MainAppBar
 import org.meshtastic.core.ui.icon.Key
 import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.fwplus.proto.OnDemandResponse
-import org.meshtastic.fwplus.proto.RoutingTableEntry
 
 private const val MA_WINDOW = 6
 private const val WINDOW_MINUTES = 10
@@ -146,7 +140,6 @@ fun OnDemandScreen(viewModel: OnDemandViewModel, onNavigateUp: () -> Unit, modif
     val nodes by viewModel.nodes.collectAsStateWithLifecycle()
     val adminConfirmed by viewModel.adminConfirmed.collectAsStateWithLifecycle()
     val center = nodes[viewModel.destNum]
-    val backupTrace by viewModel.backupTrace.collectAsStateWithLifecycle()
 
     Scaffold(
         modifier = modifier,
@@ -187,15 +180,6 @@ fun OnDemandScreen(viewModel: OnDemandViewModel, onNavigateUp: () -> Unit, modif
                             showKey = query.needsAdminKey && !viewModel.isOwnNode && !adminConfirmed,
                         )
                         if (query in state.expanded) ResultCard(query, state.results[query], nodes, center)
-                        if (query == OnDemandQuery.ROUTING_TABLE && query in state.expanded) {
-                            val table = (state.results[query] as? OnDemandResult.Received)?.response?.routing_table
-                            if (table != null && table.routes.isNotEmpty()) {
-                                BackupTraceCard(
-                                    state = backupTrace,
-                                    onRefresh = { viewModel.requestBackupTrace(backupTraceTargets(table.routes)) },
-                                )
-                            }
-                        }
                     }
                 }
             }
@@ -370,51 +354,6 @@ private fun ResultContent(
                 // The Stats tab (it passes onSelectNode) shows the punished nodes in their own frame.
                 if (onSelectNode == null) PenaltyList(it.flood_penalties, nodes)
             } ?: Empty()
-    }
-}
-
-/**
- * The destinations of the routing table to trace, at most 32 (the node's queue): the permanent manual routes first (the
- * trace tests them, FW+ 13723), then those with no backup, then the ones whose route is the oldest.
- */
-private fun backupTraceTargets(routes: List<RoutingTableEntry>): List<Int> = routes
-    .sortedWith(
-        compareBy<RoutingTableEntry> { !it.manual }
-            .thenBy { it.backup_next_hop != 0 }
-            .thenByDescending { it.age_secs },
-    )
-    .map { it.dest }
-
-/** The button that has the node trace its routes by itself, and what became of the request. */
-@Composable
-private fun BackupTraceCard(state: BackupTraceState, onRefresh: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(Res.string.fwplus_od_bt_summary), style = MaterialTheme.typography.bodySmall)
-            Button(onClick = onRefresh, enabled = !state.sending, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(Res.string.fwplus_od_bt_button))
-            }
-            when {
-                state.refused ->
-                    Text(
-                        stringResource(Res.string.fwplus_od_bt_refused),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-
-                state.sending ->
-                    Text(
-                        stringResource(Res.string.fwplus_od_bt_sending, state.sent, state.total),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-
-                state.total > 0 ->
-                    Text(
-                        stringResource(Res.string.fwplus_od_bt_done, state.total),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-            }
-        }
     }
 }
 
@@ -662,7 +601,14 @@ internal fun KeyValue(key: String, value: String) {
         // one letter wide, so the value goes under its label instead.
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(key, style = MaterialTheme.typography.bodyMedium)
-            Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            // Right-aligned like the values of the short rows.
+            Text(
+                value,
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.End,
+            )
         }
     } else {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

@@ -133,9 +133,17 @@ fun FwPlusManualRoutesScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit
             parametersOf(targetNum)
         }
     val nodes by neighborsViewModel.nodes.collectAsStateWithLifecycle()
+    // The manual and the backup next hops are tested with the same mechanism, one view model each.
     val testViewModel =
-        koinViewModel<ManualRouteTestViewModel>(key = "manualRouteTest-$targetNum") { parametersOf(targetNum) }
+        koinViewModel<ManualRouteTestViewModel>(key = "manualRouteTest-$targetNum") {
+            parametersOf(targetNum, RouteTestKind.MANUAL)
+        }
     val testState by testViewModel.state.collectAsStateWithLifecycle()
+    val backupViewModel =
+        koinViewModel<ManualRouteTestViewModel>(key = "backupRouteTest-$targetNum") {
+            parametersOf(targetNum, RouteTestKind.BACKUP)
+        }
+    val backupState by backupViewModel.state.collectAsStateWithLifecycle()
     val testCooldownKey = ManualRouteCooldown.key("test", targetNum)
     val backupCooldownKey = ManualRouteCooldown.key("backup", targetNum)
     // Re-read when a check starts: the stored end of the cooldown changes, the screen state does not.
@@ -161,23 +169,6 @@ fun FwPlusManualRoutesScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit
     // Entries ticked for a quick clean-up: those whose destination or next hop was not heard for a chosen time.
     var selected by remember { mutableStateOf(emptySet<Int>()) }
     var checkedCount by remember { mutableStateOf<Int?>(null) }
-    // The traceroutes go out from the phone's own node, so only its own backups can be refreshed this way.
-    val backupCheck = koinViewModel<BackupCheckViewModel>()
-    BackupCheckDialogs(backupCheck, nodes)
-    var showBackupPicker by remember { mutableStateOf(false) }
-    if (showBackupPicker) {
-        BackupCheckPicker(
-            destinations = formState.value.routes.filter { it.permanent }.map { it.dest },
-            nodes = nodes,
-            onStart = {
-                showBackupPicker = false
-                ManualRouteCooldown.start(backupCooldownKey)
-                cooldownVersion++
-                backupCheck.start(it)
-            },
-            onDismiss = { showBackupPicker = false },
-        )
-    }
 
     RadioConfigScreenList(
         modifier = modifier,
@@ -228,6 +219,7 @@ fun FwPlusManualRoutesScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit
         }
         fieldItem(noManualRouteFields) {
             ManualRouteTestCard(
+                kind = RouteTestKind.MANUAL,
                 state = testState,
                 config = formState.value,
                 nodes = nodes,
@@ -248,15 +240,21 @@ fun FwPlusManualRoutesScreen(viewModel: RadioConfigViewModel, onBack: () -> Unit
                 },
             )
         }
-        if (state.isLocal) {
-            fieldItem(noManualRouteFields) {
-                BackupCheckCard(
-                    hasPermanent = formState.value.routes.any { it.permanent },
-                    enabled = enabled,
-                    cooldownSecondsLeft = backupCooldownLeft,
-                    onStart = { showBackupPicker = true },
-                )
-            }
+        fieldItem(noManualRouteFields) {
+            ManualRouteTestCard(
+                kind = RouteTestKind.BACKUP,
+                state = backupState,
+                config = formState.value,
+                nodes = nodes,
+                enabled = enabled,
+                cooldownSecondsLeft = backupCooldownLeft,
+                onStart = { destinations ->
+                    ManualRouteCooldown.start(backupCooldownKey)
+                    cooldownVersion++
+                    backupViewModel.start(destinations)
+                },
+                onReplace = {},
+            )
         }
         fieldItem(noManualRouteFields) {
             ManualRouteAddCard(

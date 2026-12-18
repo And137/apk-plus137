@@ -18,11 +18,11 @@ package org.meshtastic.core.model
 
 /**
  * firmware-plus137 firmware versions end in "137<build>" plus a board suffix: up to build 1371 only P (E22P) / R
- * (PSRAM), e.g. "2.8.3.1371PR"; from 1372 a board code first ("Hy", "HyPR", "nF", "Xn", "Xs", "HeW", "He3", ...). A
- * board code starts with a capital letter (or is "nF"), which keeps upstream versions ending in a lowercase hex commit
- * hash out.
+ * (PSRAM), e.g. "2.8.3.1371PR"; from 1372 a board code first ("Hy", "HyPR", "nF", "nB", "Xn", "Xs", "HeW", "He3", ...).
+ * A board code starts with a capital letter, or is "n" and a capital ("nF" Pro Micro, "nB" BMnode), which keeps
+ * upstream versions ending in a lowercase hex commit hash out.
  */
-private val FW_PLUS_FIRMWARE_VERSION = Regex("""^\d+\.\d+\.\d+\.(137\d+)(?:nF|[A-Z][A-Za-z0-9]{0,4})?$""")
+private val FW_PLUS_FIRMWARE_VERSION = Regex("""^\d+\.\d+\.\d+\.(137\d+)(?:n[A-Z]|[A-Z][A-Za-z0-9]{0,4})?$""")
 
 /**
  * The first FW+ version with the flood guard, the ignored / favorite OnDemand lists and the routing table reset admin

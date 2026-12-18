@@ -18,6 +18,7 @@ package org.meshtastic.feature.connections.ui.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +48,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.ble.BleConnectionState
@@ -72,6 +75,9 @@ import kotlin.time.Duration.Companion.seconds
 
 private const val RSSI_DELAY = 3
 private const val RSSI_TIMEOUT = 1
+
+/** The one read made when the signal is tapped: more time than the background poll, nothing else waits on it. */
+private const val RSSI_TAP_TIMEOUT = 3
 
 /**
  * Plain text resolved outside the animated connected-device subtree.
@@ -123,14 +129,16 @@ fun CurrentlyConnectedInfo(
         if (bleDevice == null) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             bleDevice.device.state.collectLatest { state ->
+                // apk-plus137: as in stock. The list entry's own state stays Disconnected for the whole link (the
+                // transport connects another object), so no background read touches a live link; it would add GATT
+                // operations next to the app's traffic, and a Hydra node dropped the link under them. The signal is
+                // read
+                // once when the user taps it (below).
+                if (state != BleConnectionState.Connected) {
+                    if (rssi != null) rssi = null
+                    return@collectLatest
+                }
                 while (true) {
-                    // apk-plus137: the list's device object is not the one the transport connected, so its own state
-                    // can stay Disconnected for the whole link; isConnected also checks the active connection.
-                    if (state != BleConnectionState.Connected && !bleDevice.device.isConnected) {
-                        if (rssi != null) rssi = null
-                        delay(RSSI_DELAY.seconds)
-                        continue
-                    }
                     try {
                         val latestRssi = withTimeout(RSSI_TIMEOUT.seconds) { bleDevice.device.readRssi() }
                         if (latestRssi != rssi) rssi = latestRssi
@@ -153,8 +161,13 @@ fun CurrentlyConnectedInfo(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MaterialBatteryInfo(level = node.batteryLevel, voltage = node.voltage, unknownLabel = text.unknownLabel)
-            // apk-plus137: the phone's Bluetooth signal to the node, as bars and dBm.
-            rssi?.let { BluetoothSignal(rssi = it) }
+            // apk-plus137: the phone's Bluetooth signal to the node, as bars and dBm. A tap reads it once from the
+            // link.
+            if (bleDevice != null) {
+                BluetoothSignalButton(bleDevice = bleDevice, rssi = rssi, unknownLabel = text.unknownLabel) {
+                    rssi = it
+                }
+            }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NodeChip(node = node, onClick = { onNavigateToNodeDetails(it.num) })
@@ -189,15 +202,52 @@ fun CurrentlyConnectedInfo(
     }
 }
 
+/** The signal bars with their dBm; a tap reads the signal once from the link and hands it to [onRssi]. */
+@Suppress("TooGenericExceptionCaught")
+@Composable
+private fun BluetoothSignalButton(
+    bleDevice: DeviceListEntry.Ble,
+    rssi: Int?,
+    unknownLabel: String,
+    onRssi: (Int) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var reading by remember { mutableStateOf(false) }
+    Box(
+        modifier =
+        Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) {
+            if (reading) return@clickable
+            reading = true
+            scope.launch {
+                try {
+                    withTimeout(RSSI_TAP_TIMEOUT.seconds) { bleDevice.device.readRssi() }?.let(onRssi)
+                } catch (_: TimeoutCancellationException) {
+                    Logger.d { "RSSI read timed out" }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Logger.d(e) { "Failed to read RSSI" }
+                } finally {
+                    reading = false
+                }
+            }
+        },
+        contentAlignment = Alignment.CenterEnd,
+    ) {
+        BluetoothSignal(rssi = rssi, unknownLabel = unknownLabel)
+    }
+}
+
 /**
  * apk-plus137: Bluetooth bars plus dBm, without resource lookups inside this animated subtree (see
  * [CurrentlyConnectedText]); the bar thresholds match MaterialBluetoothSignalInfo.
  */
 @Suppress("MagicNumber")
 @Composable
-private fun BluetoothSignal(rssi: Int) {
+private fun BluetoothSignal(rssi: Int?, unknownLabel: String) {
     val bars =
         when {
+            rssi == null -> 0
             rssi > -60 -> 4
             rssi > -70 -> 3
             rssi > -80 -> 2
@@ -206,7 +256,7 @@ private fun BluetoothSignal(rssi: Int) {
         }
     MaterialSignalInfo(
         signalBars = bars,
-        signalStrengthValue = MetricFormatter.rssi(rssi),
+        signalStrengthValue = rssi?.let { MetricFormatter.rssi(it) } ?: unknownLabel,
         typeIcon = MeshtasticIcons.Bluetooth,
     )
 }

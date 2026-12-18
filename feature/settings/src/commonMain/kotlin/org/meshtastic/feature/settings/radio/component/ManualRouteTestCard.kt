@@ -33,6 +33,10 @@ import org.meshtastic.core.model.Node
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.fwplus_backup_check
 import org.meshtastic.core.resources.fwplus_backup_check_summary
+import org.meshtastic.core.resources.fwplus_bkt_main
+import org.meshtastic.core.resources.fwplus_bkt_no_route
+import org.meshtastic.core.resources.fwplus_bkt_saved
+import org.meshtastic.core.resources.fwplus_bkt_silent
 import org.meshtastic.core.resources.fwplus_mrt_button
 import org.meshtastic.core.resources.fwplus_mrt_cooldown
 import org.meshtastic.core.resources.fwplus_mrt_no_answer
@@ -50,13 +54,15 @@ import org.meshtastic.core.ui.component.TitledCard
 import org.meshtastic.fwplus.proto.ManualRoutesConfig
 
 /**
- * The permanent entries of [config] with what the test found for each. An entry whose hop did not work can be replaced
+ * The permanent entries of [config] with what the test of [kind] found for each: of the manual hop or of the backup hop
+ * (the same card, buttons and progress; only the texts differ). A manual entry whose hop did not work can be replaced
  * ([onReplace]): the entry goes from the list, which is saved at once, and the node keeps the hop that worked (or the
  * one it learned) as an ordinary next hop.
  */
 @Suppress("LongMethod")
 @Composable
 internal fun ManualRouteTestCard(
+    kind: RouteTestKind,
     state: ManualRouteTestState,
     config: ManualRoutesConfig,
     nodes: Map<Int, Node>,
@@ -67,10 +73,20 @@ internal fun ManualRouteTestCard(
 ) {
     val permanent = config.routes.filter { it.permanent }
     if (permanent.isEmpty()) return
-    TitledCard(title = stringResource(Res.string.fwplus_mrt_button)) {
+    val title =
+        stringResource(
+            if (kind == RouteTestKind.MANUAL) Res.string.fwplus_mrt_button else Res.string.fwplus_backup_check,
+        )
+    TitledCard(title = title) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                stringResource(Res.string.fwplus_mrt_summary),
+                stringResource(
+                    if (kind == RouteTestKind.MANUAL) {
+                        Res.string.fwplus_mrt_summary
+                    } else {
+                        Res.string.fwplus_backup_check_summary
+                    },
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -78,7 +94,7 @@ internal fun ManualRouteTestCard(
                 onClick = { onStart(permanent.map { it.dest }) },
                 enabled = enabled && !state.running && state.pending.isEmpty() && cooldownSecondsLeft == 0L,
             ) {
-                Text(stringResource(Res.string.fwplus_mrt_button))
+                Text(title)
             }
             CooldownLine(cooldownSecondsLeft)
             if (state.total > 0 && (state.running || state.pending.isNotEmpty())) {
@@ -88,7 +104,14 @@ internal fun ManualRouteTestCard(
                 )
             }
             if (state.refused) ErrorLine(stringResource(Res.string.fwplus_mrt_refused))
-            if (state.noAnswer) ErrorLine(stringResource(Res.string.fwplus_mrt_no_answer))
+            if (state.noAnswer) {
+                ErrorLine(
+                    stringResource(
+                        Res.string.fwplus_mrt_no_answer,
+                        if (kind == RouteTestKind.MANUAL) "13723" else "13724",
+                    ),
+                )
+            }
         }
         permanent.forEach { route ->
             val result = state.results[route.dest]
@@ -102,7 +125,7 @@ internal fun ManualRouteTestCard(
                 }
                 if (result != null) {
                     Text(
-                        resultText(result, nodes),
+                        resultText(kind, result, nodes),
                         style = MaterialTheme.typography.bodyMedium,
                         color =
                         if (result.outcome == ManualRouteTestOutcome.WORKS) {
@@ -111,7 +134,8 @@ internal fun ManualRouteTestCard(
                             MaterialTheme.colorScheme.onSurface
                         },
                     )
-                    when (result.outcome) {
+                    // Only a manual entry can be replaced; a backup test just reports.
+                    when (result.outcome.takeIf { kind == RouteTestKind.MANUAL }) {
                         ManualRouteTestOutcome.OTHER_HOP ->
                             Button(onClick = { onReplace(route.dest) }, enabled = enabled) {
                                 Text(stringResource(Res.string.fwplus_mrt_replace))
@@ -141,37 +165,29 @@ internal fun CooldownLine(secondsLeft: Long) {
     )
 }
 
-/**
- * Refreshes the backup next hops of the permanent routes with traceroutes from the phone's own node (the main hop is
- * tested by [ManualRouteTestCard]). Only for the node the phone is connected to.
- */
-@Composable
-internal fun BackupCheckCard(hasPermanent: Boolean, enabled: Boolean, cooldownSecondsLeft: Long, onStart: () -> Unit) {
-    if (!hasPermanent) return
-    TitledCard(title = stringResource(Res.string.fwplus_backup_check)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                stringResource(Res.string.fwplus_backup_check_summary),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            OutlinedButton(onClick = onStart, enabled = enabled && cooldownSecondsLeft == 0L) {
-                Text(stringResource(Res.string.fwplus_backup_check))
-            }
-            CooldownLine(cooldownSecondsLeft)
-        }
-    }
-}
-
 @Composable
 private fun ErrorLine(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
 }
 
 @Composable
-private fun resultText(result: ManualRouteTestResult, nodes: Map<Int, Node>): String = when (result.outcome) {
-    ManualRouteTestOutcome.WORKS -> stringResource(Res.string.fwplus_mrt_works)
-    ManualRouteTestOutcome.OTHER_HOP -> stringResource(Res.string.fwplus_mrt_other, nodeLabel(result.altHop, nodes))
-    ManualRouteTestOutcome.NO_REPLY -> stringResource(Res.string.fwplus_mrt_silent)
-    ManualRouteTestOutcome.NO_ENTRY -> stringResource(Res.string.fwplus_mrt_no_entry)
+private fun resultText(kind: RouteTestKind, result: ManualRouteTestResult, nodes: Map<Int, Node>): String {
+    val hop = nodeLabel(result.altHop, nodes)
+    return when (kind) {
+        RouteTestKind.MANUAL ->
+            when (result.outcome) {
+                ManualRouteTestOutcome.WORKS -> stringResource(Res.string.fwplus_mrt_works)
+                ManualRouteTestOutcome.OTHER_HOP -> stringResource(Res.string.fwplus_mrt_other, hop)
+                ManualRouteTestOutcome.NO_REPLY -> stringResource(Res.string.fwplus_mrt_silent)
+                ManualRouteTestOutcome.NO_ENTRY -> stringResource(Res.string.fwplus_mrt_no_entry)
+            }
+
+        RouteTestKind.BACKUP ->
+            when (result.outcome) {
+                ManualRouteTestOutcome.WORKS -> stringResource(Res.string.fwplus_bkt_main)
+                ManualRouteTestOutcome.OTHER_HOP -> stringResource(Res.string.fwplus_bkt_saved, hop)
+                ManualRouteTestOutcome.NO_REPLY -> stringResource(Res.string.fwplus_bkt_silent)
+                ManualRouteTestOutcome.NO_ENTRY -> stringResource(Res.string.fwplus_bkt_no_route)
+            }
+    }
 }
