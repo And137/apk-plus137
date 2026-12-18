@@ -102,3 +102,6 @@ internal actual fun Peripheral.requestBalancedConnectionPriority(): Boolean {
         .onFailure { Logger.w(it) { "requestConnectionPriority(Balanced) threw" } }
         .getOrDefault(false)
 }
+
+// Android refreshes its cache through refreshGattCache; the desktop keeps none worth refreshing.
+internal actual suspend fun refreshServiceCache(address: String, serviceUuid: kotlin.uuid.Uuid): Boolean = false

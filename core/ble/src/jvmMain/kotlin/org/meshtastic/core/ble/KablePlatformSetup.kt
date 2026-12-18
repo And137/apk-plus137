@@ -49,3 +49,6 @@ internal actual fun Peripheral.requestBalancedConnectionPriority(): Boolean = fa
 internal actual fun Peripheral.refreshGattCache(): Boolean = false
 
 private const val DEFAULT_JVM_MTU = 512
+
+// Android refreshes its cache through refreshGattCache; the desktop keeps none worth refreshing.
+internal actual suspend fun refreshServiceCache(address: String, serviceUuid: kotlin.uuid.Uuid): Boolean = false

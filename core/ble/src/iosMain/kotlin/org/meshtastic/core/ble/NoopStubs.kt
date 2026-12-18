@@ -54,3 +54,7 @@ internal actual fun Peripheral.requestHighConnectionPriority(): Boolean = false
 internal actual fun Peripheral.requestBalancedConnectionPriority(): Boolean = false
 
 internal actual fun Peripheral.refreshGattCache(): Boolean = false
+
+// A targeted CoreBluetooth lookup is the one way an app can make iOS read a service table again.
+internal actual suspend fun refreshServiceCache(address: String, serviceUuid: kotlin.uuid.Uuid): Boolean =
+    CoreBluetoothBleConnection.refreshService(address, serviceUuid)

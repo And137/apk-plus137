@@ -25,24 +25,31 @@ class Esp32OtaRoutingTest {
 
     @Test
     fun `MAC address is a BLE target`() {
-        assertTrue(isBleMacAddress("AA:BB:CC:DD:EE:FF"))
-        assertTrue(isBleMacAddress("00:11:22:33:44:55"))
+        assertTrue(isBleTarget("AA:BB:CC:DD:EE:FF"))
+        assertTrue(isBleTarget("00:11:22:33:44:55"))
+    }
+
+    @Test
+    fun `iOS CoreBluetooth identifier is a BLE target`() {
+        // iOS shows apps no MACs: a node connected over Bluetooth there is addressed by a UUID.
+        assertTrue(isBleTarget("6A1F0C2E-3B4D-4E5F-8A9B-0C1D2E3F4A5B"))
+        assertTrue(isBleTarget("6a1f0c2e-3b4d-4e5f-8a9b-0c1d2e3f4a5b"))
     }
 
     @Test
     fun `IPv4 address is not a BLE target`() {
-        assertFalse(isBleMacAddress("192.168.1.100"))
+        assertFalse(isBleTarget("192.168.1.100"))
     }
 
     @Test
     fun `IPv6 literal is not a BLE target`() {
         // The bug this guards: an IPv6 literal carries colons but must route to WiFi, not be mistaken for a MAC.
-        assertFalse(isBleMacAddress("fe80::1"))
-        assertFalse(isBleMacAddress("2001:db8::ff00:42:8329"))
+        assertFalse(isBleTarget("fe80::1"))
+        assertFalse(isBleTarget("2001:db8::ff00:42:8329"))
     }
 
     @Test
     fun `hostname is not a BLE target`() {
-        assertFalse(isBleMacAddress("meshtastic.local"))
+        assertFalse(isBleTarget("meshtastic.local"))
     }
 }

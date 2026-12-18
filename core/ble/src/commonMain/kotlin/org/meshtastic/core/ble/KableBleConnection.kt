@@ -291,7 +291,18 @@ class KableBleConnection(private val scope: CoroutineScope, private val loggingC
             // connection-scope shutdown during caller setup to NotConnectedException instead of waiting for timeout.
             withContext(ioDispatcher) {
                 val profileExecution = async {
-                    p.services.first { it != null }
+                    val discovered = p.services.first { it != null }
+                    val address = device?.address
+                    if (address != null && discovered?.none { it.serviceUuid == serviceUuid } == true) {
+                        Logger.w {
+                            "BLE service $serviceUuid missing; discovered services: ${discovered.map {
+                                it.serviceUuid
+                            }}"
+                        }
+                        // The setup below still fails on this connection; the refreshed table serves the reconnect.
+                        val refreshed = refreshServiceCache(address, serviceUuid)
+                        Logger.i { "BLE service table refresh for $serviceUuid: $refreshed" }
+                    }
                     cScope.setup(service)
                 }
 

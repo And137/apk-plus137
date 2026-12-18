@@ -19,6 +19,7 @@ package org.meshtastic.core.ble
 import com.juul.kable.Peripheral
 import com.juul.kable.PeripheralBuilder
 import com.juul.kable.ScannerBuilder
+import kotlin.uuid.Uuid
 
 /** Platform-specific configuration for the Scanner builder (e.g. Android's `preConflate`). */
 internal expect fun ScannerBuilder.platformScanConfig()
@@ -74,3 +75,12 @@ internal expect fun Peripheral.requestBalancedConnectionPriority(): Boolean
  * `false`.
  */
 internal expect fun Peripheral.refreshGattCache(): Boolean
+
+/**
+ * apk-plus137: makes the platform look up [serviceUuid] on the device at [address] again, for a platform that keeps
+ * serving a cached service table nothing else can clear (iOS: a node and its ESP32 OTA loader share one identity, so
+ * after an update iOS hands the normal firmware the loader's services, or the other way round). The current connection
+ * keeps its stale table; the next connection sees the refreshed one. Returns `true` if the service was found; `false`
+ * where this is not needed (Android, JVM) or it did not help.
+ */
+internal expect suspend fun refreshServiceCache(address: String, serviceUuid: Uuid): Boolean

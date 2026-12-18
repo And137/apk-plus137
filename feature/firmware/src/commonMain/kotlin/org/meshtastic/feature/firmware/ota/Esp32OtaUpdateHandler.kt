@@ -79,6 +79,10 @@ private const val OTA_CONFIRM_PREFIX = "Rebooting to"
 // — keeps an IPv6 WiFi target (which also has colons) from being misrouted to the BLE path.
 private val MAC_ADDRESS_REGEX = Regex("([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}")
 
+// apk-plus137: iOS shows apps no MACs. A node connected over Bluetooth there is addressed by its CoreBluetooth
+// identifier, a UUID (8-4-4-4-12 hex digits), which no IP address or usable hostname looks like.
+private val COREBLUETOOTH_ID_REGEX = Regex("[0-9A-Fa-f]{8}-([0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}")
+
 private data class TransportFactoryResolution(
     val factory: () -> UnifiedOtaProtocol,
     val readinessAlreadyWaited: Boolean,
@@ -122,14 +126,21 @@ class DefaultEsp32OtaUpdateEnvironment : Esp32OtaUpdateEnvironment {
         bleConnectionFactory: BleConnectionFactory,
         address: String,
         dispatcher: CoroutineDispatcher,
-    ): UnifiedOtaProtocol = BleOtaTransport(bleScanner, bleConnectionFactory, address, dispatcher)
+    ): UnifiedOtaProtocol =
+        BleOtaTransport(bleScanner, esp32OtaConnectionFactory(bleConnectionFactory), address, dispatcher)
 
     override fun createWifiTransport(deviceIp: String): UnifiedOtaProtocol = WifiOtaTransport(deviceIp)
 
     override suspend fun discoverWifiOtaDevice(): String? = WifiOtaDiscovery.discoverOtaDevice()
 }
 
-internal fun isBleMacAddress(target: String): Boolean = MAC_ADDRESS_REGEX.matches(target)
+/**
+ * Whether [target] is a Bluetooth address: a MAC, or on iOS a CoreBluetooth identifier. Anything else is a Wi-Fi
+ * target. Before the iOS identifier was recognised, a Bluetooth update from an iPhone went down the Wi-Fi path: the
+ * node rebooted into its Wi-Fi OTA loader and every TCP attempt at the identifier failed at once.
+ */
+internal fun isBleTarget(target: String): Boolean =
+    MAC_ADDRESS_REGEX.matches(target) || COREBLUETOOTH_ID_REGEX.matches(target)
 
 /**
  * KMP handler for ESP32 firmware updates using the Unified OTA protocol. Supports both BLE and WiFi/TCP transports via
@@ -151,14 +162,14 @@ class Esp32OtaUpdateHandler(
     private val dispatchers: CoroutineDispatchers,
 ) : FirmwareUpdateHandler {
 
-    /** Entry point for FirmwareUpdateHandler interface. Routes to BLE (target is a MAC) or WiFi (anything else). */
+    /** Entry point for FirmwareUpdateHandler interface. Routes to BLE (see [isBleTarget]) or WiFi (anything else). */
     override suspend fun startUpdate(
         release: FirmwareRelease,
         hardware: DeviceHardware,
         target: String,
         updateState: (FirmwareUpdateState) -> Unit,
         firmwareUri: CommonUri?,
-    ): FirmwareArtifact? = if (isBleMacAddress(target)) {
+    ): FirmwareArtifact? = if (isBleTarget(target)) {
         startBleUpdate(release, hardware, target, updateState, firmwareUri)
     } else {
         startWifiUpdate(release, hardware, target, updateState, firmwareUri)
