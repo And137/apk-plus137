@@ -151,7 +151,7 @@ class ManualRouteTestViewModel(
                     safeCatching { commandSender.sendData(packet) }
                         .onFailure { Logger.w(it) { "Route test request ($kind) failed" } }
                     _state.update { it.copy(sent = index + 1) }
-                    if (index < list.lastIndex) delay(SPACING)
+                    if (index < list.lastIndex) delay(TRACE_SPACING)
                 }
             } finally {
                 _state.update { it.copy(running = false) }
@@ -191,7 +191,6 @@ class ManualRouteTestViewModel(
 
     private companion object {
         const val MAX_TESTS = 32
-        val SPACING = 3.seconds
         val TRACE_SPACING = 15.seconds
         val REPLY_WAIT = 100.seconds
     }
