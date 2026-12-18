@@ -82,7 +82,9 @@ internal suspend fun scanForBleDevice(
             return device
         }
         soleCandidateWithoutMac(foundDevices.values)?.let { sole ->
-            Logger.i { "$tag: Using the only device in update mode (name=${sole.name}); this platform hides MACs" }
+            Logger.i {
+                "$tag: Using the only device in update mode (name=${sole.name}); its address is not the node MAC"
+            }
             return sole
         }
         Logger.w { "$tag: Target not in ${foundDevices.size} devices found" }
@@ -94,14 +96,26 @@ internal suspend fun scanForBleDevice(
 /**
  * apk-plus137: the device to update when its address cannot be matched, or null.
  *
- * The predicates find a device in update mode by its MAC (the node's own, or MAC + 1 after the reboot). iOS shows apps
- * no MACs, only a CoreBluetooth identifier per peripheral, and the node in update mode is a new peripheral with a new
- * identifier, so the match can never succeed there. When the addresses are not MACs and exactly one device advertises
- * the update service, that is the node the app just sent into update mode. With two or more, none is taken: the wrong
- * one could be someone else's node. Android's addresses are MACs, so it never gets here.
+ * The predicates find a device in update mode by its MAC (the node's own, or MAC + 1 after the reboot). That fails in
+ * two cases, and then the only device advertising the update service is the node the app just sent into update mode:
+ * - iOS shows apps no MACs, only a CoreBluetooth identifier per peripheral, and the node in update mode is a new
+ *   peripheral with a new identifier.
+ * - An ESP32 OTA loader that advertises a new static random address on each OTA boot (meshtastic/esp32-unified-ota
+ *   PR #14, wanted for FW+ so that iPhones can update over Bluetooth). On Android that address is a MAC-shaped string
+ *   whose first octet has the top two bits set (C0-FF). With two or more candidates none is taken: the wrong one could
+ *   be someone else's node.
  */
-private fun soleCandidateWithoutMac(found: Collection<BleDevice>): BleDevice? =
-    found.singleOrNull()?.takeIf { !MAC_ADDRESS.matches(it.address) }
+internal fun soleCandidateWithoutMac(found: Collection<BleDevice>): BleDevice? =
+    found.singleOrNull()?.takeIf { !MAC_ADDRESS.matches(it.address) || isStaticRandomAddress(it.address) }
+
+/** A MAC-shaped address whose first octet has the top two bits set, the form of a BLE static random address. */
+private fun isStaticRandomAddress(address: String): Boolean {
+    val firstOctet = address.substringBefore(':').toIntOrNull(HEX_RADIX) ?: return false
+    return firstOctet and STATIC_RANDOM_MASK == STATIC_RANDOM_MASK
+}
+
+private const val HEX_RADIX = 16
+private const val STATIC_RANDOM_MASK = 0xC0
 
 private val MAC_ADDRESS = Regex("^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$")
 

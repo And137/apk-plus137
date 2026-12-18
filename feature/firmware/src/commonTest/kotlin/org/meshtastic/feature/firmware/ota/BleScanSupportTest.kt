@@ -22,6 +22,7 @@ import org.meshtastic.core.testing.FakeBleScanner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.uuid.Uuid
 
 class BleScanSupportTest {
@@ -91,5 +92,30 @@ class BleScanSupportTest {
 
         assertNotNull(result)
         assertEquals("AA:BB:CC:DD:EE:FF", result.address)
+    }
+
+    // ── soleCandidateWithoutMac ─────────────────────────────────────────────
+
+    @Test
+    fun `sole candidate with a CoreBluetooth identifier is taken`() {
+        val device = FakeBleDevice(address = "1B2E7C1A-8F3D-4C55-9A0B-6D2E1F3A47D2")
+        assertEquals(device, soleCandidateWithoutMac(listOf(device)))
+    }
+
+    @Test
+    fun `sole candidate with a static random address is taken`() {
+        val device = FakeBleDevice(address = "D3:41:7A:0C:55:E9")
+        assertEquals(device, soleCandidateWithoutMac(listOf(device)))
+    }
+
+    @Test
+    fun `sole candidate with a public MAC is not taken`() {
+        assertNull(soleCandidateWithoutMac(listOf(FakeBleDevice(address = "24:6F:28:AA:BB:CC"))))
+    }
+
+    @Test
+    fun `two candidates are never taken`() {
+        val found = listOf(FakeBleDevice(address = "D3:41:7A:0C:55:E9"), FakeBleDevice(address = "C8:00:11:22:33:44"))
+        assertNull(soleCandidateWithoutMac(found))
     }
 }
