@@ -106,6 +106,10 @@ iOS" need a look on a device.
   Disconnected). It reads once when the signal icon is tapped (`BluetoothSignalButton`; before the first tap the value
   shows "unknown"). Reason: one Hydra node dropped its Bluetooth link on the Android app of 137.17 or later, not on
   stock. Check on iOS: `readRssi()` on an active iOS link (Kable `peripheral.rssi()`), and the tap target size.
+- After 137.33 (commit 775aa3aef7, not released yet): the route test requests (manual and backup) are sent to the node 
+  15 s apart (was 3 s; `ManualRouteTestViewModel`, constant `SPACING` removed). The node already spaces its traces by 15 s
+  and queued the rest, so the "sent" counter ran ahead of the real traces. Shared code only; check on iOS that the counter
+  and the arriving results keep pace, also when testing a remote node.
 - OnDemand: the long-value layout (`KeyValue`, e.g. the clock line) is right-aligned like the short rows.
 - Related to the Mac session's note below: the ATT-refusal fix covers only iOS. On Android the same overload (GATT
   status 0x11, insufficient resources, from an ESP32 NimBLE node) still cycles the link; this may be part of the Hydra
