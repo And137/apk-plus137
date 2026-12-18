@@ -16,11 +16,10 @@
  */
 package org.meshtastic.feature.connections.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -28,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -40,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -128,8 +127,10 @@ fun CurrentlyConnectedInfo(
     onClickLora: () -> Unit = {},
     deviceLabel: String? = null,
 ) {
-    // Null until the first successful read: 0 dBm is the strongest value on this scale, not "unknown".
-    var rssi by remember(bleDevice?.device?.address) { mutableStateOf<Int?>(null) }
+    // Null until the first successful read: 0 dBm is the strongest value on this scale, not "unknown". apk-plus137:
+    // starts from the last reading of this node, so switching cards and back keeps it.
+    val address = bleDevice?.device?.address
+    var rssi by remember(address) { mutableStateOf(address?.let(BluetoothSignalMemory::reading)) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(bleDevice, lifecycle) {
         if (bleDevice == null) return@LaunchedEffect
@@ -140,10 +141,9 @@ fun CurrentlyConnectedInfo(
                 // operations next to the app's traffic, and a Hydra node dropped the link under them. The signal is
                 // read
                 // once when the user taps it (below).
-                if (state != BleConnectionState.Connected) {
-                    if (rssi != null) rssi = null
-                    return@collectLatest
-                }
+                // The last reading stays: this entry is Disconnected even while the node is connected, so clearing
+                // here wiped the remembered value every time the card came back.
+                if (state != BleConnectionState.Connected) return@collectLatest
                 while (true) {
                     try {
                         val latestRssi = withTimeout(RSSI_TIMEOUT.seconds) { bleDevice.device.readRssi() }
@@ -172,6 +172,7 @@ fun CurrentlyConnectedInfo(
             if (bleDevice != null) {
                 BluetoothSignalButton(bleDevice = bleDevice, rssi = rssi, unknownLabel = text.unknownLabel) {
                     rssi = it
+                    BluetoothSignalMemory.remember(bleDevice.device.address, it)
                 }
             }
         }
@@ -219,10 +220,10 @@ private fun BluetoothSignalButton(
 ) {
     val scope = rememberCoroutineScope()
     var reading by remember { mutableStateOf(false) }
-    Box(
-        modifier =
-        Modifier.heightIn(min = 48.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button) {
-            if (reading) return@clickable
+    // An outlined button like the others on this card, so the signal reads as something to tap.
+    OutlinedButton(
+        onClick = {
+            if (reading) return@OutlinedButton
             reading = true
             scope.launch {
                 try {
@@ -238,25 +239,42 @@ private fun BluetoothSignalButton(
                 }
             }
         },
-        contentAlignment = Alignment.CenterEnd,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
     ) {
-        Row(
-            modifier =
-            Modifier.clip(MaterialTheme.shapes.small)
-                .background(MaterialTheme.colorScheme.secondaryContainer)
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             BluetoothSignal(rssi = rssi, unknownLabel = unknownLabel)
-            // Shows that the signal is a button; dimmed while the read is running.
+            // Dimmed while the read is running.
             Icon(
                 imageVector = MeshtasticIcons.Refresh,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp).alpha(if (reading) READING_ALPHA else 1f),
-                tint = MaterialTheme.colorScheme.onSecondaryContainer,
             )
         }
+    }
+}
+
+/**
+ * apk-plus137: what the connection card remembers per node for the whole app session. The card is rebuilt on every
+ * switch between node cards, and on iOS the scan list that supplies the node's Bluetooth entry starts empty again (iOS
+ * lists no bonded devices), so without this the signal button vanished and its reading went back to unknown.
+ */
+internal object BluetoothSignalMemory {
+    private val readings = mutableMapOf<String, Int>()
+    private val entries = mutableMapOf<String, DeviceListEntry.Ble>()
+
+    fun reading(address: String): Int? = readings[address]
+
+    fun remember(address: String, rssi: Int) {
+        readings[address] = rssi
+    }
+
+    /**
+     * The node's Bluetooth entry: [found] in the current list, else the last one seen for [address]. A read through
+     * either goes to the live link (`readRssi` uses the active connection for that address).
+     */
+    fun entry(address: String, found: DeviceListEntry.Ble?): DeviceListEntry.Ble? {
+        if (found != null) entries[address] = found
+        return found ?: entries[address]
     }
 }
 

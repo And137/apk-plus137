@@ -156,6 +156,7 @@ import org.meshtastic.core.ui.viewmodel.ConnectionsViewModel
 import org.meshtastic.feature.connections.NO_DEVICE_SELECTED
 import org.meshtastic.feature.connections.ScannerViewModel
 import org.meshtastic.feature.connections.model.DeviceListEntry
+import org.meshtastic.feature.connections.ui.components.BluetoothSignalMemory
 import org.meshtastic.feature.connections.ui.components.ConnectingDeviceInfo
 import org.meshtastic.feature.connections.ui.components.CurrentlyConnectedInfo
 import org.meshtastic.feature.connections.ui.components.CurrentlyConnectedText
@@ -1008,7 +1009,11 @@ private fun ConnectedDeviceContent(
             text = text,
             deviceLabel = deviceLabel,
             onClickLora = onClickLora,
-            bleDevice = bleDevices.find { it.fullAddress == selectedDevice } as DeviceListEntry.Ble?,
+            bleDevice =
+            BluetoothSignalMemory.entry(
+                selectedDevice,
+                bleDevices.find { it.fullAddress == selectedDevice } as DeviceListEntry.Ble?,
+            ),
             onNavigateToNodeDetails = onNavigateToNodeDetails,
             onClickDisconnect = onClickDisconnect,
         )
