@@ -86,6 +86,59 @@ section to the change log at the end (newest first).
 
 ## Change log for the iOS port
 
+### From the Mac session (2026-12-18, later): Hydra Bluetooth drops on iOS come from light sleep (firmware)
+
+The TestFlight tester whose Hydra (module from another factory) drops the Bluetooth link on the iPhone, not on
+Android, sent serial logs after flashing FW. **The node enters ESP32 light sleep about every 30 s, and the link fails
+right when it does; after the wake the BLE advertising does not come back.** So this is firmware, not the app (the
+app-side ATT-refusal fix of 2026-12-17 covers a different failure).
+
+From the tester's monitor (no phone connected, after boot):
+
+```
+DEBUG | 4  [PowerFSM] BLE Advertising started
+WARN  | 7  [PowerFSM] Detaching power interrupts for sleep
+INFO  | 7  [PowerFSM] Wake on LoRa DIO1 (GPIO33) gpio interrupt
+INFO  | 37 [PowerFSM] Exit light sleep cause: 4
+WARN  | 37 [PowerFSM] Detaching power interrupts for sleep
+...
+INFO  | 38 [Power] Power: battery hardware absent (USB-only)
+...
+INFO  | 68 [PowerFSM] Exit light sleep cause: 4
+```
+
+And while the phone was connecting (the two lines are interleaved in the original output):
+
+```
+WARN  | 342 [PowerFSM] Detaching power interrupts for sleep
+[342393][E][BLEServer.cpp:798] handleGATTServerEvent(): Connection failed
+INFO  | 342 [PowerFSM] Wake on LoRa DIO1 (GPIO33) gpio interrupt
+[372411][E][BLEAdvertising.cpp:1792] start(): Error enabling advertising; rc=6
+```
+
+Reading:
+
+- Cause 4 is `ESP_SLEEP_WAKEUP_TIMER`: the node sleeps in ~30 s slices and wakes on the timer or on LoRa DIO1.
+- At 342 s the GATT server reports "Connection failed" in the same moment the node goes to sleep: the link (or the
+  connection being set up) dies with the sleep.
+- At 372 s, after the wake, re-enabling advertising fails with rc=6, which in NimBLE is `BLE_HS_ENOMEM`. Without
+  advertising the phone cannot reconnect until advertising is restarted some other way (or the node reboots).
+- The node runs from USB ("battery hardware absent"), yet it light-sleeps. Unknown yet whether the tester has power
+  saving on or a role that implies it, or whether this Hydra variant sleeps by default. Asked the tester to turn
+  Power saving off and check the role; if the sleep lines disappear and the drops stop, the cause is confirmed.
+- Why iOS more than Android: iOS keeps stricter connection supervision and reconnects differently; a link that
+  pauses for a sleep slice is dropped there first. Our own Hydras do not sleep, so they never showed it.
+
+**For the PC session (firmware):**
+
+1. Do not enter light sleep while a phone is connected over Bluetooth or a connection is being set up (PowerFSM:
+   the BLE-connected state should keep the CPU awake, as it does for the serial/API client case).
+2. After a wake, handle a failed advertising start (`rc=6` / ENOMEM): retry after a short delay, or tear down and
+   re-init advertising, instead of leaving the node invisible.
+3. Check why a USB-powered Hydra light-sleeps at all (config default for the variant, role, or power saving), and
+   whether `battery hardware absent (USB-only)` should rule light sleep out.
+4. Then ask the tester to retest on the iPhone (iOS 27) with TestFlight build 6.
+
 ### From the Mac session (2026-12-18): ESP32 Bluetooth OTA from an iPhone, the loader has to change
 
 **Result:** Bluetooth OTA of an ESP32 node (tested on Hydra, firmware 2.8.3.13722Hy -> 13724) fails on iOS in every
