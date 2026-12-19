@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -162,8 +163,17 @@ fun PositionConfigScreenCommon(viewModel: RadioConfigViewModel, onBack: () -> Un
         }
     val formState = rememberConfigState(initialValue = sanitizedPositionConfig)
     // Position is not Bundle-storable, so persist it through a custom Saver of its primitive fields.
-    var locationInput by
-        rememberSaveable(currentPosition, stateSaver = PositionStateSaver) { mutableStateOf(currentPosition) }
+    // apk-plus137: not keyed on the node's position. Keyed, every position packet the node sent reset what the user was
+    // typing, so a save often went out with the old values. The field follows the node only while the user has not
+    // changed it (it still equals the place the node reported before).
+    var locationInput by rememberSaveable(stateSaver = PositionStateSaver) { mutableStateOf(currentPosition) }
+    var shownNodePosition by remember { mutableStateOf(currentPosition) }
+    LaunchedEffect(currentPosition) {
+        if (currentPosition != shownNodePosition) {
+            if (locationInput == shownNodePosition) locationInput = currentPosition
+            shownNodePosition = currentPosition
+        }
+    }
 
     val focusManager = LocalFocusManager.current
     RadioConfigScreenList(

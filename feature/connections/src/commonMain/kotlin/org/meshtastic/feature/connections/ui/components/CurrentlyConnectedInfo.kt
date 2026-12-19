@@ -262,7 +262,10 @@ internal object BluetoothSignalMemory {
     private val readings = mutableMapOf<String, Int>()
     private val entries = mutableMapOf<String, DeviceListEntry.Ble>()
 
-    fun reading(address: String): Int? = readings[address]
+    // The signal the scan list showed for the node before the link came up; a tap's reading replaces it.
+    private val scanned = mutableMapOf<String, Int>()
+
+    fun reading(address: String): Int? = readings[address] ?: scanned[address]
 
     fun remember(address: String, rssi: Int) {
         readings[address] = rssi
@@ -273,7 +276,10 @@ internal object BluetoothSignalMemory {
      * either goes to the live link (`readRssi` uses the active connection for that address).
      */
     fun entry(address: String, found: DeviceListEntry.Ble?): DeviceListEntry.Ble? {
-        if (found != null) entries[address] = found
+        if (found != null) {
+            entries[address] = found
+            found.device.rssi?.let { scanned[found.device.address] = it }
+        }
         return found ?: entries[address]
     }
 }

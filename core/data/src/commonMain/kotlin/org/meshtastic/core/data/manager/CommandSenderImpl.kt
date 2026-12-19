@@ -47,7 +47,6 @@ import org.meshtastic.core.repository.RadioConfigRepository
 import org.meshtastic.core.repository.SessionManager
 import org.meshtastic.core.repository.TracerouteHandler
 import org.meshtastic.core.repository.toFixedPositionAdminMessage
-import org.meshtastic.core.repository.toFixedPositionProto
 import org.meshtastic.proto.AdminMessage
 import org.meshtastic.proto.AirQualityMetrics
 import org.meshtastic.proto.ChannelSet
@@ -328,16 +327,13 @@ class CommandSenderImpl(
 
     override suspend fun setFixedPosition(destNum: Int, pos: Position) {
         val removesFixedPosition = pos.isFixedPositionRemoval()
-        val myNodeNum =
-            if (removesFixedPosition) {
-                null
-            } else {
-                nodeManager.myNodeNum.value ?: throw LocalNodeUnavailableException("Fixed position")
-            }
-        sendAdmin(destNum) { pos.toFixedPositionAdminMessage() }
-        if (myNodeNum != null) {
-            nodeManager.handleReceivedPosition(destNum, myNodeNum, pos.toFixedPositionProto(), nowMillis)
+        if (!removesFixedPosition) {
+            nodeManager.myNodeNum.value ?: throw LocalNodeUnavailableException("Fixed position")
         }
+        // apk-plus137: no local projection of the position. It used to be written into the app's own node database
+        // before the node confirmed anything, so a refused or lost command left the app showing a place the node never
+        // had. The position screen now shows what the node itself reports (its NodeInfo after the reboot).
+        sendAdmin(destNum) { pos.toFixedPositionAdminMessage() }
     }
 
     override suspend fun requestUserInfo(destNum: Int, requestId: Int) {
