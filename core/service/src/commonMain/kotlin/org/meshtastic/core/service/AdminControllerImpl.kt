@@ -93,7 +93,10 @@ internal class AdminControllerImpl(
 
     override suspend fun setOwner(destNum: Int, user: User, packetId: Int) {
         commandSender.sendAdmin(destNum, packetId) { AdminMessage.Builder().also { wb -> wb.set_owner = user }.build() }
-        nodeManager.handleReceivedUser(destNum, user)
+        // apk-plus137: only the local node is projected into the app's own database. A remote node may refuse or never
+        // see the command, and then the app would keep showing a name the node does not have; the remote node's own
+        // NodeInfo brings the real one.
+        if (destNum == nodeManager.myNodeNum.value) nodeManager.handleReceivedUser(destNum, user)
     }
 
     override suspend fun getOwner(destNum: Int, packetId: Int) {
@@ -122,6 +125,7 @@ internal class AdminControllerImpl(
             AdminMessage.Builder().also { wb -> wb.set_ham_mode = params }.build()
         }
         val currentUser = nodeManager.nodeDBbyNodeNum[destNum]?.user ?: User.Builder().build()
+        // Ham onboarding targets the local node only (checked above), so this projection is of the local node.
         nodeManager.handleReceivedUser(
             destNum,
             currentUser
@@ -201,7 +205,8 @@ internal class AdminControllerImpl(
             AdminMessage.Builder().also { wb -> wb.set_module_config = config }.build()
         }
         if (destNum == nodeManager.myNodeNum.value) {
-            config.statusmessage?.let { sm -> nodeManager.updateNodeStatus(destNum, sm.node_status) }
+            // apk-plus137: the status text is not projected here; it comes back with the node's module config, so the
+            // app shows only what the node has stored.
             scope.handledLaunch { radioConfigRepository.setLocalModuleConfig(config) }
         }
     }
@@ -416,7 +421,7 @@ internal class AdminControllerImpl(
             commandSender.sendAdminForConnection(destNum, connectionVersion) {
                 AdminMessage.Builder().also { wb -> wb.set_owner = user }.build()
             }
-            stageProjection { nodeManager.handleReceivedUser(destNum, user) }
+            if (isLocalDestination) stageProjection { nodeManager.handleReceivedUser(destNum, user) }
         }
 
         override suspend fun setConfig(config: Config) {
@@ -431,10 +436,7 @@ internal class AdminControllerImpl(
                 AdminMessage.Builder().also { wb -> wb.set_module_config = config }.build()
             }
             if (isLocalDestination) {
-                stageProjection {
-                    config.statusmessage?.let { status -> nodeManager.updateNodeStatus(destNum, status.node_status) }
-                    radioConfigRepository.setLocalModuleConfig(config)
-                }
+                stageProjection { radioConfigRepository.setLocalModuleConfig(config) }
             }
         }
 

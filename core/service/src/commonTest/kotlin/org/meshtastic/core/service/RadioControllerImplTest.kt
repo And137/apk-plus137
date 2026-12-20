@@ -1088,7 +1088,8 @@ class RadioControllerImplTest {
         advanceUntilIdle()
 
         verify(exactly(1)) { nodeManager.handleReceivedUser(1234, user, any(), any(), any()) }
-        verify(exactly(1)) { nodeManager.updateNodeStatus(1234, "Ready") }
+        // The status text is not projected locally; it returns with the node's own module config.
+        verify(exactly(0)) { nodeManager.updateNodeStatus(any(), any()) }
         verify(exactly(1)) { nodeManager.handleReceivedPosition(1234, 1234, any(), any(), any()) }
         verifySuspend(exactly(1)) { radioConfigRepository.setLocalConfig(config) }
         verifySuspend(exactly(1)) { radioConfigRepository.setLocalModuleConfig(moduleConfig) }
@@ -1127,7 +1128,8 @@ class RadioControllerImplTest {
         advanceUntilIdle()
 
         verify(exactly(1)) { nodeManager.handleReceivedUser(1234, user, any(), any(), any()) }
-        verify(exactly(1)) { nodeManager.updateNodeStatus(1234, "Ready") }
+        // The status text is not projected locally; it returns with the node's own module config.
+        verify(exactly(0)) { nodeManager.updateNodeStatus(any(), any()) }
         verifySuspend(exactly(1)) { radioConfigRepository.setLocalConfig(config) }
         verifySuspend(exactly(1)) { radioConfigRepository.setLocalModuleConfig(moduleConfig) }
     }
