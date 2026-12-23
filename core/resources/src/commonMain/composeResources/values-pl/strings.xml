@@ -34,11 +34,11 @@
     <string name="admin_keys">Klucze administratora</string>
     <string name="administration">Zarządzanie</string>
     <string name="advanced">Zaawansowane</string>
-    <string name="advanced_device_gps">Zaawansowanie ustawienia GPS</string>
+    <string name="advanced_device_gps">Zaawansowane ustawienia GPS</string>
     <string name="advanced_title">Zaawansowane</string>
     <!-- AIR -->
     <string name="air_quality_icon">Ikona jakości powietrza</string>
-    <string name="air_util_definition">Procent czasu  wykorzystanego do transmisji w ciągu ostatniej godziny.</string>
+    <string name="air_util_definition">Procent czasu wykorzystanego do transmisji w ciągu ostatniej godziny.</string>
     <string name="alert_bell_text">Znak ostrzegawczy!</string>
     <string name="all_time">Wszystkie</string>
     <string name="altitude">Wysokość</string>
@@ -52,7 +52,7 @@
     <string name="apply">Zastosuj</string>
     <!-- AQI -->
     <string name="aqi_good">dobry</string>
-    <string name="are_you_sure">Czy jesteś pewien?</string>
+    <string name="are_you_sure">Czy na pewno?</string>
     <string name="are_you_sure_change_default">Czy na pewno chcesz zmienić kanał na domyślny?</string>
     <string name="audio">Dźwięk</string>
     <string name="available_pins">Dostępne piny</string>
@@ -67,10 +67,10 @@
     <string name="bluetooth_permission">Bluetooth</string>
     <string name="bottom_nav_settings">Ustawienia</string>
     <string name="calculating">Obliczanie…</string>
-    <string name="camera_permission">Pozwolenie na użycie kamery</string>
+    <string name="camera_permission">Dostęp do aparatu</string>
     <string name="cancel">Anuluj</string>
     <string name="canned_message_config">Konfiguracja gotowych wiadomości</string>
-    <string name="cant_change_no_radio">Nie można zmienić kanału, ponieważ urządzenie nie jest jeszcze podłączone. Proszę, spróbuj ponownie.</string>
+    <string name="cant_change_no_radio">Nie można zmienić kanału, ponieważ urządzenie nie jest jeszcze podłączone. Spróbuj ponownie.</string>
     <string name="cant_shutdown">Wyłączenie nie jest obsługiwane w tym urządzeniu</string>
     <!-- CARDINAL -->
     <string name="ch_util_definition">Wykorzystanie dla bieżącego kanału, w tym prawidłowego TX/RX oraz zniekształconego RX (czyli szumu).</string>
@@ -84,7 +84,7 @@
     <string name="channel_7">Kanał 7</string>
     <string name="channel_8">Kanał 8</string>
     <string name="channel_invalid">Ten adres URL kanału jest nieprawidłowy i nie można go użyć</string>
-    <string name="channel_name">Nazwa Kanału</string>
+    <string name="channel_name">Nazwa kanału</string>
     <string name="channels">Kanały</string>
     <!-- CHIRPY -->
     <string name="choose_theme">Wybierz motyw</string>
@@ -95,7 +95,7 @@
     <string name="clean_now">Wyczyść teraz</string>
     <string name="clean_unknown_nodes">Wyczyść tylko nieznane węzły</string>
     <!-- CLEAR -->
-    <string name="clear">Czyść</string>
+    <string name="clear">Wyczyść</string>
     <string name="close">Zamknij</string>
     <string name="close_selection">Zamknij wybór</string>
     <!-- CO2 -->
@@ -112,11 +112,11 @@
     <string name="compass_uncertainty">Szacowany obszar: \u00b1%1$s (\u00b1%2$s)</string>
     <string name="compass_uncertainty_unknown">Szacowany obszar: nieznana dokładność</string>
     <!-- CONFIG -->
-    <string name="config_device_ledHeartbeatEnabled_summary">Kontroluje miganie LED na urządzeniu. Dla większości urządzeń będzie to sterować jednym z maksymalnie 4 diod LED, ładowarka i diody GPS nie są sterowane.</string>
+    <string name="config_device_ledHeartbeatEnabled_summary">Steruje miganiem diody LED na urządzeniu. W większości urządzeń jest to jedna z maksymalnie 4 diod LED; diodami ładowania i GPS nie da się sterować.</string>
     <string name="config_device_tripleClickAsAdHocPing_summary">Wyślij lokalizację na kanale głównym, gdy przycisk użytkownika jest trzykrotnie kliknięty.</string>
     <string name="config_device_tzdef_summary">Strefa czasowa dla dat na ekranie urządzenia i dzienniku.</string>
     <string name="config_device_use_phone_tz">Użyj strefy czasowej telefonu</string>
-    <string name="config_lora_modem_preset_summary">Dostępne presety modemu, domyślnie Long Fast.</string>
+    <string name="config_lora_modem_preset_summary">Dostępne presety modemu, domyślnie LongFast.</string>
     <string name="config_lora_region_summary">Region, w którym będziesz używać urządzenia.</string>
     <string name="config_network_udp_enabled_summary">Włącz nadawanie pakietów poprzez UDP w lokalnej sieci.</string>
     <string name="config_security_private_key">Używane do tworzenia klucza współdzielonego ze zdalnym urządzeniem.</string>
@@ -124,7 +124,7 @@
     <string name="configure_notification_permissions">Skonfiguruj uprawnienia powiadomień</string>
     <string name="connect">Połącz</string>
     <string name="connected">Połączony</string>
-    <string name="connected_device">Połączone urządzenia</string>
+    <string name="connected_device">Połączone urządzenie</string>
     <string name="connected_sleeping">Połączono z urządzeniem, ale jest ono w stanie uśpienia</string>
     <string name="connecting">Łączenie</string>
     <string name="connection_status">Bieżące połączenia:</string>
@@ -147,7 +147,7 @@
     <string name="debug_decoded_payload">Zdekodowana zawartość:</string>
     <string name="debug_default_search">Szukaj w logach</string>
     <string name="debug_export_failed">Nie można zapisać pliku logów: %1$s</string>
-    <string name="debug_export_success">%1$d Wyeksportowano logi</string>
+    <string name="debug_export_success">Wyeksportowano logi: %1$d</string>
     <string name="debug_filter_add">Dodaj filtr</string>
     <string name="debug_filter_add_custom">Dodaj niestandardowy filtr</string>
     <string name="debug_filter_clear">Wyczyść wszystkie filtry</string>
@@ -192,7 +192,7 @@
     <string name="device_sleeping">Urządzenie uśpione</string>
     <string name="dew_point">Punkt rosy</string>
     <string name="direct_message">Bezpośrednia wiadomość</string>
-    <string name="direct_messages">Bezpośrednie Wiadomości</string>
+    <string name="direct_messages">Bezpośrednie wiadomości</string>
     <string name="disabled">Wyłączony</string>
     <string name="discard_changes">Odrzuć</string>
     <string name="disconnect">Rozłącz</string>
@@ -211,11 +211,11 @@
     <string name="doc_clear_search">Wyczyść wyszukiwanie</string>
     <string name="doc_title_mqtt">MQTT</string>
     <string name="doc_title_nodes">Węzły</string>
-    <string name="done">Wykonano</string>
+    <string name="done">Gotowe</string>
     <string name="download">Pobierz</string>
     <!-- DURATION -->
     <string name="edit">Edytuj</string>
-    <string name="eight_hours">8 Godzin</string>
+    <string name="eight_hours">8 godzin</string>
     <!-- EMOJI -->
     <string name="enabled">Włączony</string>
     <string name="encryption_error">Niezgodność klucza publicznego</string>
@@ -232,7 +232,7 @@
     <!-- EXPORT -->
     <string name="export_configuration">Eksport konfiguracji</string>
     <string name="export_data_csv">Eksportuj wszystkie pakiety</string>
-    <string name="external_notification">Zewnętrzne Powiadomienie</string>
+    <string name="external_notification">Zewnętrzne powiadomienie</string>
     <string name="external_notification_config">Konfiguracja Zewnętrznego Powiadomienia</string>
     <string name="factory_reset">Ustawienia fabryczne</string>
     <string name="fair">wystarczający</string>
@@ -244,20 +244,20 @@
     <string name="filter_settings">Filtry wiadomości</string>
     <string name="filter_words">Filtruj słowa</string>
     <!-- FIRMWARE -->
-    <string name="firmware">Oprogramowanie</string>
-    <string name="firmware_gate_title">Wymagana aktualizacja firmware'u</string>
-    <string name="firmware_old">Oprogramowanie układowe radia jest zbyt stare, aby komunikować się z tą aplikacją. Aby uzyskać więcej informacji na ten temat, zobacz <a href="https://meshtastic.org/docs/getting-started/flashing-firmware">nasz przewodnik instalacji oprogramowania układowego</a>.</string>
-    <string name="firmware_too_old">Wymagana aktualizacja firmware'u.</string>
-    <string name="firmware_update_almost_there">Prawie gotowe...</string>
+    <string name="firmware">Firmware</string>
+    <string name="firmware_gate_title">Wymagana aktualizacja firmware</string>
+    <string name="firmware_old">Firmware radia jest zbyt stary, aby komunikować się z tą aplikacją. Więcej informacji znajdziesz w <a href="https://meshtastic.org/docs/getting-started/flashing-firmware">przewodniku instalacji firmware</a>.</string>
+    <string name="firmware_too_old">Wymagana aktualizacja firmware.</string>
+    <string name="firmware_update_almost_there">Prawie gotowe…</string>
     <string name="firmware_update_alpha">Alpha</string>
-    <string name="firmware_update_checking">Sprawdzanie aktualizacji...</string>
-    <string name="firmware_update_connecting_attempt">Łączenie z urządzeniem (próba %1$d/%2$d)...</string>
+    <string name="firmware_update_checking">Sprawdzanie aktualizacji…</string>
+    <string name="firmware_update_connecting_attempt">Łączenie z urządzeniem (próba %1$d/%2$d)…</string>
     <string name="firmware_update_currently_installed">Aktualnie zainstalowano: %1$s</string>
     <string name="firmware_update_device">Urządzenie: %1$s</string>
     <string name="firmware_update_do_not_close">Nie zamykaj aplikacji.</string>
-    <string name="firmware_update_done">Wykonano</string>
-    <string name="firmware_update_downloading_percent">Pobieranie firmware... %1$d%</string>
-    <string name="firmware_update_erasing">Kasowanie...</string>
+    <string name="firmware_update_done">Gotowe</string>
+    <string name="firmware_update_downloading_percent">Pobieranie firmware… %1$d%</string>
+    <string name="firmware_update_erasing">Kasowanie…</string>
     <string name="firmware_update_error">Błąd: %1$s</string>
     <string name="firmware_update_failed">Aktualizacja nie udała się</string>
     <string name="firmware_update_method_ble">BLE OTA</string>
@@ -265,25 +265,25 @@
     <string name="firmware_update_no_device">Brak podłączonych urządzeń</string>
     <string name="firmware_update_ota_failed">Aktualizacja OTA nie powiodła się: %1$s</string>
     <string name="firmware_update_release_notes">Informacje o wersji</string>
-    <string name="firmware_update_retrieval_failed">Nie można pobrać pliku oprogramowania.</string>
+    <string name="firmware_update_retrieval_failed">Nie można pobrać pliku firmware.</string>
     <string name="firmware_update_retry">Ponów próbę</string>
     <string name="firmware_update_stable">Stabilna</string>
-    <string name="firmware_update_starting_dfu">Uruchamianie DFU...</string>
-    <string name="firmware_update_starting_ota">Uruchamianie aktualizacji OTA...</string>
+    <string name="firmware_update_starting_dfu">Uruchamianie DFU…</string>
+    <string name="firmware_update_starting_ota">Uruchamianie aktualizacji OTA…</string>
     <string name="firmware_update_success">Aktualizacja zakończona sukcesem!</string>
-    <string name="firmware_update_title">Aktualizacja oprogramowania</string>
+    <string name="firmware_update_title">Aktualizacja firmware</string>
     <string name="firmware_update_unknown_error">Nieznany błąd</string>
-    <string name="firmware_update_uploading">Wgrywanie firmware...</string>
+    <string name="firmware_update_uploading">Wgrywanie firmware…</string>
     <string name="firmware_update_usb_failed">Aktualizacja przez USB nie powiodła się</string>
     <string name="firmware_update_verification_failed">Upłynął limit czasu weryfikacji. Urządzenie nie podłączyło się ponownie w czasie.</string>
-    <string name="firmware_update_verifying">Weryfikowanie aktualizacji...</string>
-    <string name="firmware_update_waiting_reboot">Oczekiwanie na ponowne uruchomienie urządzenia w trybie OTA...</string>
-    <string name="firmware_update_waiting_reconnect">Oczekiwanie na ponowne połączenie urządzenia...</string>
-    <string name="firmware_version">Wersja oprogramowania: %1$s</string>
+    <string name="firmware_update_verifying">Weryfikowanie aktualizacji…</string>
+    <string name="firmware_update_waiting_reboot">Oczekiwanie na ponowne uruchomienie urządzenia w trybie OTA…</string>
+    <string name="firmware_update_waiting_reconnect">Oczekiwanie na ponowne połączenie urządzenia…</string>
+    <string name="firmware_version">Wersja firmware: %1$s</string>
     <string name="fixed_position">Położenie stałe</string>
     <!-- FORMAT -->
     <string name="gas_resistance">Rezystancja gazu</string>
-    <string name="generate_qr_code">Generuj Kod QR</string>
+    <string name="generate_qr_code">Generuj kod QR</string>
     <!-- GEOFENCE -->
     <string name="geofence_off">Wyłączony</string>
     <string name="good">dobry</string>
@@ -296,7 +296,7 @@
     <string name="hops_away">Skoków</string>
     <string name="host_metrics_log">Statystyki hosta</string>
     <string name="i_agree">Zgadzam się.</string>
-    <string name="i_agree_to_share_my_location">Przeczytałem powyższe informacje i rozumiem je. Wyrażam dobrowolną zgodę na niezaszyfrowaną transmisję danych mojego węzła za pośrednictwem protokołu MQTT</string>
+    <string name="i_agree_to_share_my_location">Rozumiem powyższe informacje i wyrażam dobrowolną zgodę na niezaszyfrowaną transmisję danych mojego węzła za pośrednictwem protokołu MQTT</string>
     <string name="i_know_what_i_m_doing">Wiem, co robię.</string>
     <!-- IAQ -->
     <string name="iaq">IAQ</string>
@@ -349,12 +349,12 @@
     </plurals>
     <plurals name="log_retention_hours">
         <item quantity="one">%1$d godzina</item>
-        <item quantity="few">%1$d godzin</item>
+        <item quantity="few">%1$d godziny</item>
         <item quantity="many">%1$d godzin</item>
         <item quantity="other">%1$d godzin</item>
     </plurals>
     <string name="log_retention_never">Nigdy nie usuwaj logów</string>
-    <string name="logs">Rejestry zdarzeń (logs)</string>
+    <string name="logs">Logi</string>
     <string name="long_name">Długa nazwa</string>
     <!-- LORA -->
     <string name="lora">LoRa</string>
@@ -365,10 +365,10 @@
     <string name="lux">Jasność</string>
     <string name="manage_map_layers">Zarządzaj warstwami map</string>
     <!-- MAP -->
-    <string name="map">Mapa Sieci</string>
+    <string name="map">Mapa sieci</string>
     <string name="map_cache_manager">Zarządzanie pamięcią podręczną</string>
     <string name="map_cache_size">Aktualny rozmiar pamięci podręcznej</string>
-    <string name="map_cache_tiles">%1$d mapy</string>
+    <string name="map_cache_tiles">Kafelki: %1$d</string>
     <string name="map_clear_tiles">Wyczyść pobrane mapy offline</string>
     <string name="map_download_complete">Pobieranie ukończone!</string>
     <string name="map_download_errors">Pobieranie zakończone z %1$d błędami</string>
@@ -391,7 +391,7 @@
     <string name="map_type_satellite">Satelita</string>
     <string name="map_type_terrain">Terenowa</string>
     <string name="mark_as_read">Oznacz jako przeczytane</string>
-    <string name="match_all">Dopasuj Wszystkie | Dowolne</string>
+    <string name="match_all">Dopasuj wszystkie | dowolne</string>
     <string name="match_any">Dopasuj Dowolne | Wszystkie</string>
     <string name="max">Maks.</string>
     <!-- MESH -->
@@ -410,7 +410,7 @@
     <string name="meshtastic_messages_notifications">Powiadomienia o bezpośredniej wiadomości</string>
     <string name="meshtastic_new_nodes_notifications">Powiadomienia o nowych węzłach</string>
     <string name="meshtastic_service_notifications">Powiadomienia o usługach</string>
-    <string name="meshtastic_waypoints_notifications">Powiadomienia punktów orientacyjnych</string>
+    <string name="meshtastic_waypoints_notifications">Powiadomienia o waypointach</string>
     <!-- MESSAGE -->
     <string name="message">Wiadomość</string>
     <string name="message_delivery_status">Status doręczenia wiadomości</string>
@@ -420,11 +420,11 @@
     <string name="messages">Wiadomości</string>
     <!-- MIRROR -->
     <string name="mirror_back">Wstecz</string>
-    <string name="mirror_key_down">W Dół</string>
-    <string name="mirror_key_left">W Lewo</string>
+    <string name="mirror_key_down">W dół</string>
+    <string name="mirror_key_left">W lewo</string>
     <string name="mirror_key_ok">OK</string>
-    <string name="mirror_key_right">W Prawo</string>
-    <string name="mirror_key_up">W Górę</string>
+    <string name="mirror_key_right">W prawo</string>
+    <string name="mirror_key_up">W górę</string>
     <string name="modem_preset">Presety</string>
     <string name="module_settings">Ustawienia modułu</string>
     <!-- MQTT -->
@@ -448,8 +448,8 @@
     <string name="mute_status_unmuted">Nie wyciszony</string>
     <string name="name">Nazwa</string>
     <string name="navigate_back">Przejdź wstecz</string>
-    <string name="neighbor_info">Informacje o sąsiadze</string>
-    <string name="neighbor_info_config">Konfiguracja Info o sąsiedzie</string>
+    <string name="neighbor_info">Informacje o sąsiadach</string>
+    <string name="neighbor_info_config">Konfiguracja informacji o sąsiadach</string>
     <string name="network">Sieć</string>
     <string name="new_channel_rcvd">Otrzymano nowy URL kanału</string>
     <string name="new_messages_below">Nowe wiadomości poniżej</string>
@@ -461,7 +461,7 @@
     <string name="no_local_stats">Statystyki niedostępne</string>
     <!-- NODE -->
     <string name="node_filter_exclude_infrastructure">Wyklucz infrastrukturę</string>
-    <string name="node_filter_ignored">Przeglądasz ignorowane węzły,\nNaciśnij aby powrócić do listy węzłów.</string>
+    <string name="node_filter_ignored">Przeglądasz ignorowane węzły.\nStuknij, aby wrócić do listy węzłów.</string>
     <string name="node_filter_include_unknown">Pokaż nierozpoznane</string>
     <string name="node_filter_only_direct">Pokaż tylko bezpośrednie węzły</string>
     <string name="node_filter_only_online">Schowaj nieaktywne węzły</string>
@@ -500,9 +500,9 @@
     <!-- OFFLINE -->
     <string name="okay">OK</string>
     <!-- ONE -->
-    <string name="one_day">24 Godzin</string>
+    <string name="one_day">24 godziny</string>
     <string name="one_hour">1 godzina</string>
-    <string name="one_week">1W</string>
+    <string name="one_week">1 tydz.</string>
     <string name="only_favorites">Tylko ulubione</string>
     <!-- OPEN -->
     <string name="open_compass">Otwórz kompas</string>
@@ -521,7 +521,7 @@
     <string name="play">Odtwórz</string>
     <plurals name="plurals_hours">
         <item quantity="one">%1$d godzina</item>
-        <item quantity="few">%1$d godzin</item>
+        <item quantity="few">%1$d godziny</item>
         <item quantity="many">%1$d godzin</item>
         <item quantity="other">%1$d godzin</item>
     </plurals>
@@ -593,7 +593,7 @@
     <string name="role_client_mute">Klient pasywny</string>
     <string name="role_repeater">Repeater</string>
     <string name="role_router">Router</string>
-    <string name="role_router_client">Router Klienta</string>
+    <string name="role_router_client">Klient-router</string>
     <string name="role_sensor">Czujnik</string>
     <string name="role_tak">TAK</string>
     <!-- ROUTING -->
@@ -608,7 +608,7 @@
     <!-- SCAN -->
     <string name="scan">Skanowanie</string>
     <string name="scroll_to_bottom">Przewiń w dół</string>
-    <string name="secondary">Wtórny</string>
+    <string name="secondary">Dodatkowy</string>
     <!-- SECURITY -->
     <string name="security">Bezpieczeństwo</string>
     <string name="security_icon_help_dismiss">Zamknij</string>
@@ -625,10 +625,10 @@
     <string name="selected">Wybrane</string>
     <string name="selected_map_type">Wybierz typ mapy</string>
     <string name="send">Wyślij</string>
-    <string name="serial">Seryjny</string>
+    <string name="serial">Port szeregowy</string>
     <string name="serial_config">Konfiguracja seryjna</string>
     <string name="set_your_region">Wybierz swój region</string>
-    <string name="settings">ustawienia</string>
+    <string name="settings">Ustawienia</string>
     <!-- SHARE -->
     <string name="share">Udostępnij</string>
     <string name="share_location">Udostępnij lokalizację</string>
@@ -696,9 +696,9 @@
     <string name="transport_ble">BLE</string>
     <string name="transport_lora">LoRa</string>
     <string name="transport_mqtt">MQTT</string>
-    <string name="twenty_four_hours">24H</string>
-    <string name="two_days">48 Godzin</string>
-    <string name="two_weeks">2W</string>
+    <string name="twenty_four_hours">24 h</string>
+    <string name="two_days">48 godzin</string>
+    <string name="two_weeks">2 tyg.</string>
     <string name="type">Typ</string>
     <string name="unit_dbm">dBm</string>
     <string name="unit_meters">m</string>
@@ -706,7 +706,7 @@
     <string name="units_follow_system">Domyślny systemu</string>
     <!-- UNKNOWN -->
     <string name="unknown">Nieznany</string>
-    <string name="unknown_age">Unknown Age</string>
+    <string name="unknown_age">Nieznany wiek</string>
     <string name="unknown_channel">Nieznany kanał</string>
     <string name="unknown_error">Nieznany błąd</string>
     <string name="unknown_username">Nieznana nazwa użytkownika</string>
@@ -725,23 +725,23 @@
     <string name="view_on_map">Pokaż na mapie</string>
     <string name="voltage">Napięcie</string>
     <string name="warning">Uwaga</string>
-    <string name="waypoint_delete">Usuń punkt nawigacji?</string>
-    <string name="waypoint_edit">Edytuj punkt nawigacji</string>
-    <string name="waypoint_new">Nowy punkt nawigacyjny</string>
-    <string name="waypoint_received">Otrzymano punkt orientacyjny: %1$s</string>
+    <string name="waypoint_delete">Usunąć waypoint?</string>
+    <string name="waypoint_edit">Edytuj waypoint</string>
+    <string name="waypoint_new">Nowy waypoint</string>
+    <string name="waypoint_received">Otrzymano waypoint: %1$s</string>
     <!-- WIDGET -->
     <string name="widget_packets_bad">słaby</string>
     <string name="widget_telemetry_title">Telemetria</string>
     <!-- WIFI -->
     <string name="wifi_provision_signal_strength">%1$d%</string>
-    <string name="wifi_provision_success_done">Wykonano</string>
+    <string name="wifi_provision_success_done">Gotowe</string>
     <string name="wifi_provision_success_ip_address">Adres IP</string>
     <string name="wifi_provision_success_username">Nazwa użytkownika</string>
     <!-- WIND -->
     <string name="wind">Wiatr</string>
     <!-- WRITE -->
     <!-- XR -->
-    <string name="xr_terrain_layer_elevation">Elewacja</string>
+    <string name="xr_terrain_layer_elevation">Wysokość</string>
     <string name="you">Ty</string>
     <string name="zoom_in">Powiększ</string>
     <string name="zoom_out">Oddal</string>

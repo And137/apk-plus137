@@ -726,3 +726,20 @@ Firmware context (no change for this issue):
 
 Test after a fix: Hydra as Client, iPhone paired with the PIN. Restart the node, reconnect from Mesh+; then disconnect
 by hand and reconnect. Each time a serial log of the node, and the same with the official iOS app for comparison.
+
+Mac answer (2026-12-23), uncommitted until the next iOS build:
+- Where the app stopped: iOS never reports a bond, so every BLE attempt on iOS waited the full 90 s pairing window for
+  the FROMNUM subscription. When the iPhone dropped the link after the failed encryption (~48 s), Kable kept the
+  observation alive (observation failures are suppressed) and the transport sat in that wait on a dead link, so it
+  never set up the node's next, already encrypted link (no `want_config`). The wait could only end at 90 s, by which
+  time the node was in its next 30 s encryption timeout.
+- Fix in `BleRadioTransport` (common, no change on Android): the subscription wait also ends as soon as the link drops
+  (after having been up), so the reconnect loop starts a new attempt at once.
+- As the stock iOS app does, iOS now remembers the radios whose FROMNUM subscription confirmed
+  (`BluetoothRepository.hasPairedBefore` / `recordPairing`, NSUserDefaults on iOS; Android keeps the system bond).
+  Those get the short 5 s wait and 30 s profile budget instead of 90 s + 120 s, so a stuck link is dropped before the
+  node's 30 s encryption timeout. A remembered radio that stays silent for the short wait is forgotten, so the next
+  attempt allows a PIN again (reflashed or reset node).
+- Test: `a link that drops during the PIN window ends the wait at once and reconnects`.
+- Not done: dropping the link on a CoreBluetooth "encryption timed out" / "peer removed pairing information" error
+  (Kable does not surface CBError codes to the transport); the drop-aware wait covers the first.

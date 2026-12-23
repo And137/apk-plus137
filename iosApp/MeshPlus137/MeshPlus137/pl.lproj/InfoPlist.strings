@@ -3,3 +3,6 @@
 "NSBluetoothAlwaysUsageDescription" = "Mesh+ 137 używa Bluetooth do łączenia się z radiem sieci mesh.";
 "NSLocalNetworkUsageDescription" = "Mesh+ 137 używa sieci lokalnej do łączenia się z radiami mesh przez Wi-Fi i Ethernet.";
 "NSLocationWhenInUseUsageDescription" = "Mesh+ 137 pokazuje Twoją pozycję na mapie i może udostępniać ją węzłowi sieci mesh.";
+"NSCameraUsageDescription" = "Mesh+ 137 pokazuje obraz z aparatu w widoku sieci, z węzłami zaznaczonymi tam, gdzie są.";
+"NSMotionUsageDescription" = "Mesh+ 137 odczytuje barometr, aby oszacować Twoją wysokość w widoku sieci.";
+"NSPhotoLibraryAddUsageDescription" = "Mesh+ 137 zapisuje zdjęcia widoku sieci, z zaznaczonymi węzłami, w Twojej bibliotece zdjęć.";

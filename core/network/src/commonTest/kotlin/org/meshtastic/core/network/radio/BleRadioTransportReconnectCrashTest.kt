@@ -1024,6 +1024,42 @@ class BleRadioTransportReconnectCrashTest {
     }
 
     @Test
+    fun `a link that drops during the PIN window ends the wait at once and reconnects`() = runTest {
+        // apk-plus137: a Hydra that times out iOS's encryption request drops the link; waiting out the 90 s pairing
+        // window on the dead link kept Mesh+ from ever reaching the radio's next, working link.
+        bluetoothRepository.bondOutcome = FakeBluetoothRepository.BondOutcome.PairsDuringConnection
+        val device = FakeBleDevice(address = address, name = "Test Radio")
+        scanner.emitDevice(device)
+
+        connection.service.addCharacteristic(FROMNUM_CHARACTERISTIC)
+        connection.service.observeNeverSubscribeCharacteristics += FROMNUM_CHARACTERISTIC
+        every { service.onConnect() } returns Unit
+        every { service.onDisconnect(any(), any()) } returns Unit
+
+        val bleTransport =
+            BleRadioTransport(
+                scope = this,
+                scanner = scanner,
+                bluetoothRepository = bluetoothRepository,
+                connectionFactory = connectionFactory,
+                callback = service,
+                address = address,
+            )
+        try {
+            bleTransport.start()
+            advanceTimeBy(10_000L)
+            assertEquals(1, connection.connectAndAwaitCalls, "still waiting for the PIN on the first link")
+
+            connection.simulateRemoteDisconnect()
+            // Well inside the 90 s window: the dropped link must have ended the attempt and a new one started.
+            advanceTimeBy(20_000L)
+            assertTrue(connection.connectAndAwaitCalls >= 2, "a dropped link must not hold the pairing wait")
+        } finally {
+            bleTransport.close()
+        }
+    }
+
+    @Test
     fun `FROMNUM subscription readiness timeout aborts setup clears stale service and retries`() = runTest {
         val device = FakeBleDevice(address = address, name = "Test Radio")
         bluetoothRepository.bond(device)

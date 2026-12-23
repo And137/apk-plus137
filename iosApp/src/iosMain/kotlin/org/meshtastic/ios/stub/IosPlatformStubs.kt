@@ -25,14 +25,13 @@ import kotlinx.coroutines.flow.emptyFlow
 import org.meshtastic.core.ble.BleDevice
 import org.meshtastic.core.ble.BluetoothRepository
 import org.meshtastic.core.ble.BluetoothState
-import org.meshtastic.core.repository.TakCertificateMaterial
-import org.meshtastic.core.repository.TakCertificateStore
 import org.meshtastic.core.service.DeviceAddressChangeHook
 import org.meshtastic.core.service.LocalNetworkAccess
 import org.meshtastic.feature.discovery.export.DiscoveryExportData
 import org.meshtastic.feature.discovery.export.DiscoveryExporter
 import org.meshtastic.feature.discovery.export.ExportResult
 import org.meshtastic.feature.firmware.FirmwareUsbManager
+import platform.Foundation.NSUserDefaults
 
 /*
  * First-pass iOS implementations of interfaces whose desktop versions live in the library modules' jvmMain. They are
@@ -54,8 +53,30 @@ class IosBluetoothRepository : BluetoothRepository {
 
     override fun isBonded(address: String): Boolean = false
 
+    /**
+     * iOS never says whether it holds a bond, so the radios whose notifications were confirmed are remembered here, as
+     * the stock Meshtastic iOS app does: those get the short subscription wait instead of the 90 s pairing window.
+     */
+    override fun hasPairedBefore(address: String): Boolean = address in pairedRadios()
+
+    override fun recordPairing(address: String, paired: Boolean) {
+        val radios = pairedRadios()
+        val updated = if (paired) radios + address else radios - address
+        if (updated != radios) NSUserDefaults.standardUserDefaults.setObject(updated.toList(), PAIRED_RADIOS_KEY)
+    }
+
+    private fun pairedRadios(): Set<String> = NSUserDefaults.standardUserDefaults
+        .stringArrayForKey(PAIRED_RADIOS_KEY)
+        .orEmpty()
+        .filterIsInstance<String>()
+        .toSet()
+
     // iOS pairs during the GATT connection and shows the PIN sheet itself.
     override suspend fun bond(device: BleDevice, pin: String?) = Unit
+
+    private companion object {
+        const val PAIRED_RADIOS_KEY = "pairedBleRadios"
+    }
 }
 
 /** iOS asks for local-network access itself on the first LAN connection; there is nothing to check beforehand. */
@@ -75,19 +96,6 @@ class IosDeviceAddressChangeHook : DeviceAddressChangeHook {
 class IosDiscoveryExporter : DiscoveryExporter {
     override suspend fun export(data: DiscoveryExportData): ExportResult =
         ExportResult.Error("Export is not available on iOS yet")
-}
-
-// endregion
-
-// region Secret stores
-
-/** The local TAK server is not available on iOS, so it never has certificates to keep. */
-class IosTakCertificateStore : TakCertificateStore {
-    override fun load(): TakCertificateMaterial? = null
-
-    override fun save(material: TakCertificateMaterial) = Unit
-
-    override fun clear() = Unit
 }
 
 // endregion

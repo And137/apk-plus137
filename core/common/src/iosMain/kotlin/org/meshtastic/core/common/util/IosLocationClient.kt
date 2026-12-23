@@ -16,6 +16,7 @@
  */
 package org.meshtastic.core.common.util
 
+import kotlinx.cinterop.ObjCSignatureOverride
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -30,12 +31,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import platform.CoreLocation.CLAccuracyAuthorization
 import platform.CoreLocation.CLAuthorizationStatus
+import platform.CoreLocation.CLHeading
 import platform.CoreLocation.CLLocation
 import platform.CoreLocation.CLLocationManager
 import platform.CoreLocation.CLLocationManagerDelegateProtocol
 import platform.CoreLocation.kCLAuthorizationStatusAuthorizedAlways
 import platform.CoreLocation.kCLAuthorizationStatusAuthorizedWhenInUse
 import platform.CoreLocation.kCLLocationAccuracyBest
+import platform.Foundation.NSUserDefaults
 import platform.darwin.NSObject
 
 /**
@@ -69,7 +72,34 @@ object IosLocationClient {
     /** Fixes while collected. The last fix is replayed to new collectors. */
     val locations: SharedFlow<CLLocation> = _locations.asSharedFlow()
 
+    /**
+     * One compass reading: [magneticDeg] 0..360, [accuracyDeg] the heading error CoreLocation estimates (negative when
+     * it has none, as when the compass needs calibrating).
+     */
+    data class Heading(val magneticDeg: Double, val accuracyDeg: Double)
+
+    private val _headings = MutableSharedFlow<Heading>(replay = 1, extraBufferCapacity = 1)
+
+    /** Compass readings while collected; the compass runs only then. */
+    val headings: SharedFlow<Heading> = _headings.asSharedFlow()
+
+    /**
+     * Magnetic declination in degrees, east positive, from the last heading that had a true north (that needs a fix).
+     * Kept across launches, so it is there offline and before the first fix; 0 until a heading has ever had one.
+     */
+    var declinationDeg: Float = NSUserDefaults.standardUserDefaults.floatForKey(DECLINATION_KEY)
+        private set
+
     init {
+        scope.launch {
+            _headings.subscriptionCount
+                .map { it > 0 }
+                .distinctUntilChanged()
+                .collect { active ->
+                    if (!CLLocationManager.headingAvailable()) return@collect
+                    if (active) manager.startUpdatingHeading() else manager.stopUpdatingHeading()
+                }
+        }
         scope.launch {
             _locations.subscriptionCount
                 .map { it > 0 }
@@ -101,6 +131,20 @@ object IosLocationClient {
             )
     }
 
+    private fun publishHeading(heading: CLHeading) {
+        _headings.tryEmit(Heading(heading.magneticHeading, heading.headingAccuracy))
+        if (heading.trueHeading >= 0 && heading.headingAccuracy >= 0) {
+            val declination =
+                ((heading.trueHeading - heading.magneticHeading + FULL_TURN + HALF_TURN) % FULL_TURN) - HALF_TURN
+            declinationDeg = declination.toFloat()
+            NSUserDefaults.standardUserDefaults.setFloat(declinationDeg, DECLINATION_KEY)
+        }
+    }
+
+    private const val DECLINATION_KEY = "ios_magnetic_declination_deg"
+    private const val HALF_TURN = 180.0
+    private const val FULL_TURN = 360.0
+
     private class Delegate :
         NSObject(),
         CLLocationManagerDelegateProtocol {
@@ -108,6 +152,12 @@ object IosLocationClient {
             publishAuthorization(manager)
         }
 
+        @ObjCSignatureOverride
+        override fun locationManager(manager: CLLocationManager, didUpdateHeading: CLHeading) {
+            publishHeading(didUpdateHeading)
+        }
+
+        @ObjCSignatureOverride
         override fun locationManager(manager: CLLocationManager, didUpdateLocations: List<*>) {
             (didUpdateLocations.lastOrNull() as? CLLocation)?.let { _locations.tryEmit(it) }
         }

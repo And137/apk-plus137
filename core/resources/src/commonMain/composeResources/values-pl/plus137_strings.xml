@@ -21,14 +21,14 @@
   of these keys, the build reports a duplicate: delete the entry here.
 -->
 <resources>
-    <string name="schema_ambientlighting_blue_description">Poziom niebieskiego diody LED oświetlenia otoczenia.</string>
+    <string name="schema_ambientlighting_blue_description">Poziom koloru niebieskiego diody LED oświetlenia otoczenia.</string>
     <string name="schema_ambientlighting_blue_keywords">kolor|rgb|led|oświetlenie|podświetlenie|color|colour|ambient|lighting</string>
     <string name="schema_ambientlighting_current_description">Prąd zasilania wyjścia LED.</string>
     <string name="schema_ambientlighting_current_keywords">led|jasność|oświetlenie|brightness|ambient|lighting</string>
-    <string name="schema_ambientlighting_green_description">Poziom zielonego diody LED oświetlenia otoczenia.</string>
+    <string name="schema_ambientlighting_green_description">Poziom koloru zielonego diody LED oświetlenia otoczenia.</string>
     <string name="schema_ambientlighting_green_keywords">kolor|rgb|led|oświetlenie|podświetlenie|color|colour|ambient|lighting</string>
     <string name="schema_ambientlighting_led_state_description">Stan diody LED (włączona/wyłączona)</string>
-    <string name="schema_ambientlighting_red_description">Poziom czerwonego diody LED oświetlenia otoczenia.</string>
+    <string name="schema_ambientlighting_red_description">Poziom koloru czerwonego diody LED oświetlenia otoczenia.</string>
     <string name="schema_ambientlighting_red_keywords">kolor|rgb|led|oświetlenie|podświetlenie|color|colour|ambient|lighting</string>
     <string name="schema_audio_audio_baud_codec2_1200">1200 b/s</string>
     <string name="schema_audio_audio_baud_codec2_1300">1300 b/s</string>
@@ -192,7 +192,7 @@
     <string name="schema_device_rebroadcastmode_all_description">Retransmituje każdą zaobserwowaną wiadomość, jeśli była na naszym prywatnym kanale albo na innym kanale z tymi samymi ustawieniami LoRa.</string>
     <string name="schema_device_rebroadcastmode_all_skip_decoding_description">Działa jak Wszystkie. Pomijanie dekodowania pakietów dotyczyło tylko roli Repeater, która nie jest już obsługiwana.</string>
     <string name="schema_device_rebroadcastmode_core_portnums_only">Tylko podstawowe porty</string>
-    <string name="schema_device_rebroadcastmode_core_portnums_only_description">Ignoruje pakiety spoza podstawowych portów, np. test zasięgu, licznik PAX i ATAK, i ich nie retransmituje. Podstawowe porty to m.in. tekst, pozycja, informacje o węźle, telemetria, routing, administracja, punkty orientacyjne, „Pokaż trasę” oraz Store and Forward.</string>
+    <string name="schema_device_rebroadcastmode_core_portnums_only_description">Ignoruje pakiety spoza podstawowych portów, np. test zasięgu, licznik PAX i ATAK, i ich nie retransmituje. Podstawowe porty to m.in. tekst, pozycja, informacje o węźle, telemetria, routing, administracja, waypointy, „Pokaż trasę” oraz Store and Forward.</string>
     <string name="schema_device_rebroadcastmode_known_only_description">Ignoruje zaobserwowane wiadomości z obcych sieci jak Tylko lokalne, a dodatkowo ignoruje wiadomości od węzłów, których nie ma jeszcze na liście znanych węzłów.</string>
     <string name="schema_device_rebroadcastmode_local_only_description">Ignoruje zaobserwowane wiadomości z obcych sieci, które są otwarte lub których nie potrafi odszyfrować. Retransmituje tylko wiadomości z lokalnych kanałów głównego i dodatkowych węzła.</string>
     <string name="schema_device_rebroadcastmode_none_description">Blokuje wszystkie retransmisje, jak rola Klient pasywny. Niedozwolone dla ról Router i Router opóźniony.</string>
@@ -259,13 +259,13 @@
     <string name="schema_lora_hop_limit_keywords">skoki|ttl|zasięg|retransmisja|hops|range|rebroadcast</string>
     <string name="schema_lora_ignore_incoming">Ignoruj przychodzące</string>
     <string name="schema_lora_ignore_mqtt_description">Ignoruje pakiety odebrane przez LoRa, które na dowolnym odcinku trasy przeszły przez MQTT.</string>
-    <string name="schema_lora_modempreset_lite_fast">Lite - Fast</string>
-    <string name="schema_lora_modempreset_lite_slow">Lite - Slow</string>
-    <string name="schema_lora_modempreset_medium_turbo">Medium Range - Turbo</string>
-    <string name="schema_lora_modempreset_narrow_fast">Narrow - Fast</string>
-    <string name="schema_lora_modempreset_narrow_slow">Narrow - Slow</string>
-    <string name="schema_lora_modempreset_tiny_fast">Tiny - Fast</string>
-    <string name="schema_lora_modempreset_tiny_slow">Tiny - Slow</string>
+    <string name="schema_lora_modempreset_lite_fast">LiteFast</string>
+    <string name="schema_lora_modempreset_lite_slow">LiteSlow</string>
+    <string name="schema_lora_modempreset_medium_turbo">MediumTurbo</string>
+    <string name="schema_lora_modempreset_narrow_fast">NarrowFast</string>
+    <string name="schema_lora_modempreset_narrow_slow">NarrowSlow</string>
+    <string name="schema_lora_modempreset_tiny_fast">TinyFast</string>
+    <string name="schema_lora_modempreset_tiny_slow">TinySlow</string>
     <string name="schema_lora_override_frequency">Nadpisanie częstotliwości</string>
     <string name="schema_lora_pa_fan_disabled">Wentylator wzmacniacza wyłączony</string>
     <string name="schema_lora_regioncode_anz">Australia / Brazylia / Nowa Zelandia</string>
@@ -637,7 +637,7 @@
     <string name="chirpy_downloading_subtitle">To dzieje się tylko raz. Chirpy zaraz będzie gotowy!</string>
     <string name="chirpy_error_busy">Ojej! Kanał jest teraz całkowicie zapchany ruchem! 📶 Poczekajmy na wolny slot i nadajmy jeszcze raz.</string>
     <string name="chirpy_error_model_unavailable">Moja bateria się ładuje albo firmware wciąż się pobiera! 🔋 Daj mi chwilę na synchronizację i start!</string>
-    <string name="chirpy_error_token_budget_exceeded">Ten ładunek jest za duży na mój budżet transmisji! 📱 Spróbuj skrócić wiadomość, żeby gładko ją przetrasować.</string>
+    <string name="chirpy_error_token_budget_exceeded">Ten ładunek jest za duży na mój budżet transmisji! 📱 Spróbuj skrócić wiadomość, żeby gładko przeszła przez sieć.</string>
     <string name="chirpy_error_unknown">Ups! Trafiliśmy na duże straty pakietów albo zakłócenia sygnału! 📡 Nadajmy to zapytanie ponownie i zobaczmy, czy przejdzie.</string>
     <string name="chirpy_error_unsupported_flavor">W tej wersji aplikacji działam na ograniczonej częstotliwości! 🔌 Spróbuj wersji z pełną integracją AI Core.</string>
     <string name="chirpy_error_unsupported_platform">O nie! Moja antena nie może nawiązać połączenia na tej platformie. 📡 Sprawdź zgodność sprzętu!</string>
@@ -659,7 +659,7 @@
     <string name="chirpy_thinking">Chirpy trasuje przez sieć… 📡</string>
     <string name="choose_contrast">Poziom kontrastu</string>
     <string name="choose_units">Wybierz jednostki</string>
-    <string name="clean_node_database_description">Uwaga: usuwa węzły z bazy w aplikacji i w urządzeniu.\nWybory sumują się.</string>
+    <string name="clean_node_database_description">Uwaga: usuwa węzły z bazy w aplikacji i w urządzeniu.\nZaznaczone kryteria sumują się.</string>
     <string name="clear_position_track_message">Trwale usuwa zapisaną trasę GPS tego węzła. Tej operacji nie można cofnąć.</string>
     <string name="clear_position_track_title">Wyczyścić trasę pozycji?</string>
     <string name="clear_selection">Wyczyść zaznaczenie</string>
@@ -773,7 +773,7 @@
     <string name="discovery_history">Historia wykrywania</string>
     <string name="discovery_interrupted_scan_restored">Przywrócono konfigurację domową radia (%1$s) po przerwanym skanowaniu</string>
     <string name="discovery_keep_screen_awake">Nie wygaszaj ekranu</string>
-    <string name="discovery_keep_screen_awake_description">Zapobiega gubieniu pakietów radiowych przez tryb Doze Androida podczas długich skanów. Zalecane.</string>
+    <string name="discovery_keep_screen_awake_description">Utrzymuje włączony ekran, aby telefon nie gubił pakietów radiowych podczas długich skanów. Zalecane.</string>
     <string name="discovery_local_mesh">Wykrywanie lokalnej sieci</string>
     <string name="discovery_lora_presets">Presety LoRa</string>
     <string name="discovery_lora_presets_description">Wybierz jeden lub więcej presetów do skanowania</string>
@@ -883,7 +883,7 @@
     <string name="doc_title_discovery">Wykrywanie lokalnej sieci</string>
     <string name="doc_title_firmware">Aktualizacje firmware</string>
     <string name="doc_title_help">Pomoc i dokumentacja w aplikacji</string>
-    <string name="doc_title_map">Mapa i punkty orientacyjne</string>
+    <string name="doc_title_map">Mapa i waypointy</string>
     <string name="doc_title_measurement">Pomiary i formatowanie</string>
     <string name="doc_title_messages">Wiadomości i kanały</string>
     <string name="doc_title_node_metrics">Metryki węzła</string>
@@ -961,7 +961,7 @@
     <string name="firmware_event_ended_button">Zaktualizuj firmware</string>
     <string name="firmware_gate_message">Firmware tego radia (%1$s) jest starszy niż minimalny obsługiwany przez aplikację (%2$s). Zaktualizuj firmware, aby dalej korzystać z aplikacji. Najnowsza stabilna wersja firmware: %3$s</string>
     <string name="firmware_gate_update">Zaktualizuj firmware</string>
-    <string name="firmware_maintenance_ble_upgrade_text">Aktualizuje bootloader na %1$s przez Bluetooth, a potem instaluje wybrane firmware: wybrane wydanie albo, przy wybranej opcji Plik, lokalny plik wskazany w następnym kroku. Trwa około dziesięciu minut. Najpierw odłącz USB: z podłączonym kablem nowy bootloader czeka na USB.</string>
+    <string name="firmware_maintenance_ble_upgrade_text">Aktualizuje bootloader na %1$s przez Bluetooth, a potem instaluje wybrany firmware: wybrane wydanie albo, przy wybranej opcji Plik, lokalny plik wskazany w następnym kroku. Trwa około dziesięciu minut. Najpierw odłącz USB: z podłączonym kablem nowy bootloader czeka na USB.</string>
     <string name="firmware_maintenance_bootloader_available">Najnowszy: %1$s</string>
     <string name="firmware_maintenance_bootloader_installed">Zainstalowany: %1$s</string>
     <string name="firmware_maintenance_bootloader_last_fault">Bootloader zgłosił błąd: %1$s</string>
@@ -990,7 +990,7 @@
     <string name="firmware_update_archive_missing_target">W „%1$s” nie znaleziono firmware dla %2$s (%3$s).</string>
     <string name="firmware_update_available">Dostępna aktualizacja firmware</string>
     <string name="firmware_update_battery_low">Za niski poziom baterii (%1$d%). Naładuj urządzenie przed aktualizacją.</string>
-    <string name="firmware_update_bootloader_downloading">Pobieranie bootloadera...</string>
+    <string name="firmware_update_bootloader_downloading">Pobieranie bootloadera…</string>
     <string name="firmware_update_bootloader_installed">Bootloader: %1$s</string>
     <string name="firmware_update_bootloader_installing">Instalowanie bootloadera. To potrwa kilka minut.</string>
     <string name="firmware_update_bootloader_latest">Najnowszy bootloader: %1$s</string>
@@ -1000,22 +1000,22 @@
     <string name="firmware_update_bootloader_not_upgraded">Firmware zainstalowany ponownie, ale bootloader zgłasza %1$s zamiast %2$s.</string>
     <string name="firmware_update_bootloader_older_than">Bootloader: starszy niż %1$s</string>
     <string name="firmware_update_bootloader_unverified">Pakiet bootloadera %1$s nie przeszedł weryfikacji. Nic nie zostało zapisane.</string>
-    <string name="firmware_update_bootloader_uploading">Wysyłanie bootloadera, krok 1 z 2...</string>
+    <string name="firmware_update_bootloader_uploading">Wysyłanie bootloadera, krok 1 z 2…</string>
     <string name="firmware_update_confirm_file_button">Rozpocznij wgrywanie</string>
     <string name="firmware_update_confirm_file_message">Przed wgraniem sprawdź pełną nazwę wybranego pliku. Wgrywanie zacznie się dopiero po potwierdzeniu.</string>
     <string name="firmware_update_confirm_file_title">Potwierdź plik firmware</string>
     <string name="firmware_update_context_changed">Połączenie z urządzeniem zmieniło się podczas potwierdzania. Wybierz plik firmware ponownie.</string>
-    <string name="firmware_update_copying">Przybij piątkę! Chwila, kopiuję firmware...</string>
+    <string name="firmware_update_copying">Przybij piątkę! Chwila, kopiuję firmware…</string>
     <string name="firmware_update_disclaimer_chirpy_says">Chirpy mówi: „Trzymaj drabinę pod ręką!”</string>
     <string name="firmware_update_disclaimer_text">Zamierzasz wgrać nowy firmware do urządzenia. Ten proces wiąże się z ryzykiem.\n\n• Upewnij się, że urządzenie jest naładowane.\n• Trzymaj urządzenie blisko telefonu.\n• Nie zamykaj aplikacji podczas aktualizacji.\n\nSprawdź, czy wybrano właściwy firmware dla Twojego sprzętu.</string>
     <string name="firmware_update_disclaimer_title">Ostrzeżenie o aktualizacji</string>
     <string name="firmware_update_disconnect_warning">Uwaga: urządzenie zostanie tymczasowo rozłączone podczas aktualizacji.</string>
-    <string name="firmware_update_downloading">Pobieranie firmware...</string>
-    <string name="firmware_update_enabling_dfu">Włączanie trybu DFU...</string>
-    <string name="firmware_update_extracting">Rozpakowywanie firmware...</string>
+    <string name="firmware_update_downloading">Pobieranie firmware…</string>
+    <string name="firmware_update_enabling_dfu">Włączanie trybu DFU…</string>
+    <string name="firmware_update_extracting">Rozpakowywanie firmware…</string>
     <string name="firmware_update_filename_unavailable">Nie udało się odczytać nazwy wybranego pliku. Wybierz lokalny plik firmware z widoczną nazwą.</string>
-    <string name="firmware_update_flashing">Wgrywanie do urządzenia, proszę czekać...</string>
-    <string name="firmware_update_hang_tight">Wytrzymaj, pracujemy nad tym...</string>
+    <string name="firmware_update_flashing">Wgrywanie do urządzenia, proszę czekać…</string>
+    <string name="firmware_update_hang_tight">Trwa przetwarzanie…</string>
     <string name="firmware_update_hash_rejected">Hash firmware odrzucony. Urządzenie może wymagać zapisania hasha lub aktualizacji bootloadera.</string>
     <string name="firmware_update_in_progress">Aktualizowanie firmware…</string>
     <string name="firmware_update_invalid_local_file_detail">Wybrany plik „%1$s” nie pasuje do %2$s (%3$s). Wybierz plik firmware dla tego urządzenia.</string>
@@ -1029,20 +1029,20 @@
     <string name="firmware_update_nightly">Nightly</string>
     <string name="firmware_update_node_info_missing">Brak informacji o użytkowniku węzła.</string>
     <string name="firmware_update_not_found_in_release">Nie znaleziono firmware dla %1$s w tym wydaniu.</string>
-    <string name="firmware_update_notification_android">Zainstalowano %1$s. Dostępna jest stabilna wersja %2$s. Otwórz Aktualizacje firmware, gdy będziesz gotowy.</string>
+    <string name="firmware_update_notification_android">Zainstalowano %1$s. Dostępna jest stabilna wersja %2$s. Otwórz Aktualizacje firmware, w dogodnej chwili.</string>
     <string name="firmware_update_notification_flasher">Zainstalowano %1$s. Dostępna jest stabilna wersja %2$s. Otwórz Meshtastic Flasher, aby zaktualizować ten sprzęt.</string>
     <string name="firmware_update_open">Otwórz Aktualizacje firmware</string>
     <string name="firmware_update_open_flasher">Otwórz Meshtastic Flasher</string>
     <string name="firmware_update_ota_unsupported_reason">Loader OTA tego urządzenia odrzucił wybraną metodę aktualizacji: %1$s</string>
-    <string name="firmware_update_preparing_flash">Przygotowywanie urządzenia: kasowanie pamięci flash. Może to potrwać do minuty...</string>
+    <string name="firmware_update_preparing_flash">Przygotowywanie urządzenia: kasowanie pamięci flash. Może to potrwać do minuty…</string>
     <string name="firmware_update_rak4631_bootloader_hint">Skopiowanie pliku .zip bootloadera RAK na dysk nie zadziała. Użyj aktualizacji bootloadera w tej aplikacji albo narzędzia serial DFU, np. adafruit-nrfutil.</string>
-    <string name="firmware_update_rebooting">Restart do trybu DFU...</string>
+    <string name="firmware_update_rebooting">Restart do trybu DFU…</string>
     <string name="firmware_update_requires_bin">%1$s wymaga pasującego pliku .bin.</string>
     <string name="firmware_update_requires_ota_zip">%1$s wymaga pasującego pliku OTA .zip.</string>
     <string name="firmware_update_requires_uf2">%1$s wymaga pasującego pliku .uf2.</string>
-    <string name="firmware_update_retrying_upload">Urządzenie nie odpowiedziało. Ponawianie wysyłania (próba %1$d/%2$d)...</string>
+    <string name="firmware_update_retrying_upload">Urządzenie nie odpowiedziało. Ponawianie wysyłania (próba %1$d/%2$d)…</string>
     <string name="firmware_update_save_dfu_file">Zapisz plik .uf2 na dysku DFU urządzenia.</string>
-    <string name="firmware_update_searching_device">Szukanie urządzenia OTA w sieci...</string>
+    <string name="firmware_update_searching_device">Szukanie urządzenia OTA w sieci…</string>
     <string name="firmware_update_select_file">Wybierz plik lokalny</string>
     <string name="firmware_update_slow_bootloader_hint">Aktualizacje są wolne z tym bootloaderem. Bootloader Meshtastic nRF52 znacznie przyspiesza aktualizacje przez Bluetooth.</string>
     <string name="firmware_update_source_local">Źródło: plik lokalny</string>
@@ -1051,7 +1051,7 @@
     <string name="firmware_update_stop_text">Jeśli urządzenie jest w trakcie aktualizacji, pozostanie w trybie aktualizacji, dopóki jej nie dokończysz lub go nie odzyskasz.</string>
     <string name="firmware_update_stop_title">Zatrzymać aktualizację?</string>
     <string name="firmware_update_success_wiped">Urządzenie zostało przywrócone do ustawień fabrycznych i trzeba je ponownie skonfigurować (i sparować).</string>
-    <string name="firmware_update_taking_a_while">To może potrwać minutę...</string>
+    <string name="firmware_update_taking_a_while">To może potrwać minutę…</string>
     <string name="firmware_update_target">Cel: %1$s</string>
     <string name="firmware_update_transfer_percent">%1$d%</string>
     <string name="firmware_update_transfer_progress">%1$d% (%2$s/s, pozostało: %3$ds)</string>
@@ -1059,11 +1059,11 @@
     <string name="firmware_update_unknown_release">Nieznane wydanie zdalne</string>
     <string name="firmware_update_unsupported_transport">Aktualizacje firmware przez to połączenie nie są obsługiwane dla tego urządzenia. Połącz się inaczej (np. przez Bluetooth), aby zaktualizować.</string>
     <string name="firmware_update_unsupported_update_method">Lokalne pliki firmware nie są obsługiwane dla tej metody aktualizacji.</string>
-    <string name="firmware_update_uploading_after_bootloader">Wysyłanie firmware, krok 2 z 2...</string>
+    <string name="firmware_update_uploading_after_bootloader">Wysyłanie firmware, krok 2 z 2…</string>
     <string name="firmware_update_usb_bootloader_warning">%1$s często ma bootloader, który nie przyjmuje aktualizacji przez Bluetooth. Najpierw zaktualizuj bootloader.</string>
     <string name="firmware_update_usb_instruction_text">Urządzenie uruchomiło się ponownie w trybie DFU i powinno pojawić się jako dysk USB (np. RAK4631).\n\nGdy otworzy się wybór plików, wskaż główny katalog tego dysku, aby zapisać plik firmware.</string>
     <string name="firmware_update_usb_instruction_title">Wybierz dysk USB DFU</string>
-    <string name="firmware_update_validating">Sprawdzanie firmware...</string>
+    <string name="firmware_update_validating">Sprawdzanie firmware…</string>
     <string name="firmware_update_wipe_ble_detail">Przywraca ustawienia fabryczne urządzenia po zweryfikowaniu aktualizacji. Wszystkie ustawienia i parowanie Bluetooth zostaną usunięte.</string>
     <string name="firmware_update_wipe_confirm_warning">Urządzenie zostanie też wyczyszczone — wszystkie ustawienia, kanały i klucze zostaną utracone.</string>
     <string name="firmware_update_wipe_label">Wyczyść urządzenie podczas aktualizacji</string>
@@ -1193,7 +1193,7 @@
     <string name="load_indexed">Obciążenie %1$d</string>
     <string name="local_mbtiles_file">Lokalny plik MBTiles</string>
     <string name="local_network_permission">Uprawnienie do sieci lokalnej</string>
-    <string name="local_network_permission_blocked_rationale">Dostęp do sieci lokalnej jest wyłączony i Android nie zapyta ponownie. Radia w Twoim Wi-Fi nie da się znaleźć ani osiągnąć, dopóki nie włączysz go w ustawieniach aplikacji. Nie dotyczy to radia pod adresem publicznym ani przez VPN.</string>
+    <string name="local_network_permission_blocked_rationale">Dostęp do sieci lokalnej jest wyłączony i system nie zapyta ponownie. Radia w Twoim Wi-Fi nie da się znaleźć ani osiągnąć, dopóki nie włączysz go w ustawieniach aplikacji. Nie dotyczy to radia pod adresem publicznym ani przez VPN.</string>
     <string name="local_network_permission_denied_hint">Dostęp do sieci lokalnej jest wyłączony dla Meshtastic. Jeśli to radio jest w Twojej sieci lokalnej, połączenie się nie uda, dopóki nie zezwolisz na dostęp do sieci lokalnej w ustawieniach systemu.</string>
     <string name="local_network_permission_rationale">Meshtastic potrzebuje dostępu do sieci lokalnej, aby znajdować radia w Twoim Wi-Fi i łączyć się z nimi. Szuka tylko w sieci, z którą już jesteś połączony. Bez tego radia w Wi-Fi nie da się osiągnąć nawet po wpisaniu adresu; nie dotyczy to radia pod adresem publicznym ani przez VPN.</string>
     <string name="local_stats_bad">Błędne %1$d</string>
@@ -1210,12 +1210,12 @@
     <string name="local_stats_uptime">Czas pracy: %1$s</string>
     <string name="local_stats_utilization">Wyk. kan.: %1$s% | AirTX: %2$s%</string>
     <string name="location_permission">Uprawnienie do lokalizacji</string>
-    <string name="location_permission_blocked_notice">Dostęp do lokalizacji jest wyłączony i Android nie zapyta ponownie. Włącz go w ustawieniach aplikacji, gdy zechcesz przywrócić mapę i udostępnianie pozycji.</string>
+    <string name="location_permission_blocked_notice">Dostęp do lokalizacji jest wyłączony i system nie zapyta ponownie. Włącz go w ustawieniach aplikacji, gdy zechcesz przywrócić mapę i udostępnianie pozycji.</string>
     <string name="location_permission_blocked_toast">Uprawnienie do lokalizacji jest wyłączone. Włącz je w ustawieniach aplikacji, aby udostępniać pozycję.</string>
     <string name="location_permission_denied_notice">Bez dostępu do lokalizacji mapa nie pokaże, gdzie jesteś, a Meshtastic nie udostępni Twojej pozycji w sieci. Wszystko inne działa, a uprawnienie możesz włączyć później.</string>
     <string name="location_permission_rationale">Meshtastic używa Twojej lokalizacji, aby pokazać Cię na mapie, mierzyć odległość do węzłów i — tylko jeśli to włączysz — udostępniać Twoją pozycję w sieci. Odmowa nie wpływa na resztę funkcji.</string>
     <string name="location_precise_blocked_toast">Dokładna lokalizacja jest wyłączona. Włącz „Używaj dokładnej lokalizacji” w ustawieniach aplikacji, aby udostępniać pozycję.</string>
-    <string name="location_precise_rationale">Udostępnianie pozycji w sieci wymaga dokładnej lokalizacji, aby inne węzły widziały, gdzie jesteś, a nie przybliżony obszar. Gdy Android zapyta, wybierz Dokładna. Mapa i reszta funkcji działają z przybliżoną lokalizacją.</string>
+    <string name="location_precise_rationale">Udostępnianie pozycji w sieci wymaga dokładnej lokalizacji, aby inne węzły widziały, gdzie jesteś, a nie przybliżony obszar. Gdy system zapyta, wybierz dokładną lokalizację. Mapa i reszta funkcji działają z przybliżoną lokalizacją.</string>
     <string name="lockdown_backoff">Spróbuj ponownie za %1$d s.</string>
     <string name="lockdown_boots_remaining">Pozostałe uruchomienia</string>
     <string name="lockdown_confirm_passphrase">Potwierdź hasło</string>
@@ -1236,7 +1236,7 @@
     <string name="lockdown_mode_summary_unlocked">Aktywny — pamięć zaszyfrowana, to połączenie uwierzytelnione.</string>
     <string name="lockdown_passphrase">Hasło</string>
     <string name="lockdown_passphrases_do_not_match">Hasła się nie zgadzają</string>
-    <string name="lockdown_session_boots_remaining">Sesja: pozostałe restarty: %1$d</string>
+    <string name="lockdown_session_boots_remaining">Sesja: pozostało restartów: %1$d</string>
     <string name="lockdown_session_expires">Wygasa %1$s</string>
     <string name="lockdown_session_minutes">Limit sesji (minuty)</string>
     <string name="lockdown_session_minutes_help">Limit czasu pracy na jedno uruchomienie. 0 = bez limitu.</string>
@@ -1357,7 +1357,7 @@
     <string name="mesh_hud_on_target">Na celu</string>
     <string name="mesh_hud_open">Otwórz widok sieci</string>
     <string name="mesh_hud_open_node">Otwórz węzeł</string>
-    <string name="mesh_hud_open_waypoint">Otwórz punkt orientacyjny</string>
+    <string name="mesh_hud_open_waypoint">Otwórz waypoint</string>
     <string name="mesh_hud_own_accuracy">Ty ± %1$s</string>
     <string name="mesh_hud_radar_description">%1$s, %2$s</string>
     <string name="mesh_hud_rise_above">▲ %1$s</string>
@@ -1399,10 +1399,10 @@
     <string name="meshtastic_reactions_notifications">Powiadomienia o reakcjach</string>
     <string name="meshtastic_reactions_notifications_description">Reakcje emoji na wiadomości.</string>
     <string name="meshtastic_service_notifications_description">Pokazuje połączenie z radiem, gdy aplikacja działa w tle.</string>
-    <string name="meshtastic_waypoints_notifications_description">Punkty orientacyjne udostępnione w sieci i przekroczenia geostref.</string>
+    <string name="meshtastic_waypoints_notifications_description">Waypointy udostępnione w sieci i przekroczenia geostref.</string>
     <string name="message_device_managed">To radio jest zarządzane i może je zmieniać tylko zdalny administrator.</string>
     <string name="message_routing_error_admin_bad_session_key">Sesja administracyjna wygasła</string>
-    <string name="message_routing_error_admin_bad_session_key_detail">Klucz sesji administracyjnej jest brakujący, wygasły lub nieprawidłowy. Poproś o nową sesję przed ponowną próbą.</string>
+    <string name="message_routing_error_admin_bad_session_key_detail">Brak klucza sesji administracyjnej albo klucz wygasł lub jest nieprawidłowy. Poproś o nową sesję przed ponowną próbą.</string>
     <string name="message_routing_error_admin_public_key_unauthorized">Klucz administratora nieautoryzowany</string>
     <string name="message_routing_error_admin_public_key_unauthorized_detail">Zdalny węzeł nie autoryzuje Twojego klucza administratora.</string>
     <string name="message_routing_error_bad_request">Nieprawidłowe żądanie</string>
@@ -1434,7 +1434,7 @@
     <string name="message_routing_error_too_large_detail">Skróć wiadomość i wyślij ją ponownie.</string>
     <string name="message_status_ack_proof_invalid">Dowód doręczenia niepoprawny</string>
     <string name="message_status_delivered">Dostarczono do sieci</string>
-    <string name="message_status_enroute">Wysyłanie...</string>
+    <string name="message_status_enroute">Wysyłanie…</string>
     <string name="message_status_recipient_delivered">Dostarczono do odbiorcy</string>
     <string name="message_status_recipient_delivered_proven">Dostarczono do odbiorcy · potwierdzone</string>
     <string name="message_status_relayed_not_confirmed">Przekazano, bez potwierdzenia odbiorcy</string>
@@ -1450,8 +1450,8 @@
     <string name="mirror_eink_hint">Wyświetlacz e-ink: odświeżanie jest wolne, więc zamiast ciągłego odbicia używaj jednorazowego Odśwież.</string>
     <string name="mirror_frame_info">%1$d×%2$d · klatka #%3$d</string>
     <string name="mirror_hint_keyboard_active">Strzałki · Enter = OK · Esc = wstecz</string>
-    <string name="mirror_hint_tap_keyboard">Kliknij ekran, aby sterować klawiaturą, albo przesuń, aby nawigować</string>
-    <string name="mirror_hint_tap_touch">Stuknij ekran, aby dotknąć urządzenia, albo przesuń, aby nawigować</string>
+    <string name="mirror_hint_tap_keyboard">Stuknij ekran, aby sterować klawiaturą, albo przesuń, aby nawigować</string>
+    <string name="mirror_hint_tap_touch">Stuknij, aby przekazać dotyk do urządzenia, albo przesuń, aby nawigować</string>
     <string name="mirror_keyboard">Klawiatura</string>
     <string name="mirror_no_frame">Nie odebrano jeszcze klatki. Włącz lustrzane odbicie lub stuknij Odśwież.</string>
     <string name="mirror_not_connected">Brak połączenia z urządzeniem.</string>
@@ -1578,7 +1578,7 @@
     <string name="node_list_help_node_details">Szczegóły węzła</string>
     <string name="node_list_help_title">Pomoc listy węzłów</string>
     <string name="node_list_long_click_label">Opcje węzła</string>
-    <string name="node_not_heard_on_current_lora">Nie słyszany na obecnych ustawieniach LoRa</string>
+    <string name="node_not_heard_on_current_lora">Niesłyszany na obecnych ustawieniach LoRa</string>
     <string name="node_request_send_failed">Nie udało się wysłać zapytania. Spróbuj ponownie.</string>
     <string name="node_restarting">Restartowanie…</string>
     <string name="nodes_empty_disconnected_hint">Połącz się z urządzeniem, aby wykryć pobliskie węzły.</string>
@@ -1594,7 +1594,7 @@
     <string name="not_now">Nie teraz</string>
     <string name="note">Uwaga</string>
     <string name="notification_group_mesh">Sieć</string>
-    <string name="notification_permission_blocked_notice">Powiadomienia są wyłączone i Android nie zapyta ponownie. Włącz je w ustawieniach aplikacji, aby dowiadywać się o nowych wiadomościach i alertach.</string>
+    <string name="notification_permission_blocked_notice">Powiadomienia są wyłączone i system nie zapyta ponownie. Włącz je w ustawieniach aplikacji, aby dowiadywać się o nowych wiadomościach i alertach.</string>
     <string name="notification_permission_denied_notice">Bez powiadomień Meshtastic nie może informować o nowych wiadomościach, nowych węzłach ani niskim poziomie baterii, gdy aplikacja działa w tle.</string>
     <string name="notification_permission_rationale">Powiadomienia to sposób, w jaki Meshtastic informuje Cię, gdy aplikacja nie jest otwarta: nowe wiadomości, nowo wykryte węzły i niski poziom baterii radia. Odmowa niczego więcej nie zmienia.</string>
     <string name="notification_permissions_description">Meshtastic używa powiadomień, aby informować Cię o nowych wiadomościach i innych ważnych zdarzeniach. Uprawnienia do powiadomień możesz zmienić w dowolnej chwili w ustawieniach.</string>
@@ -1646,14 +1646,14 @@
     <string name="permission_local_network_summary">Znajduj radia w sieci Wi-Fi</string>
     <string name="permission_location_summary">Pokazuj Twoją pozycję na mapie i udostępniaj ją w sieci</string>
     <string name="permission_location_summary_pre31">Znajduj radio przez Bluetooth, pokazuj Cię na mapie i udostępniaj Twoją pozycję w sieci</string>
-    <string name="permission_missing_pre31">W tej wersji Androida jedno uprawnienie do lokalizacji obejmuje dwie rzeczy: odblokowuje skanowanie Bluetooth i umieszcza Cię na mapie sieci. Udostępnianie pozycji w sieci pozostaje wyłączone, dopóki sam go nie włączysz.</string>
+    <string name="permission_missing_pre31">W tej wersji Androida jedno uprawnienie do lokalizacji obejmuje dwie rzeczy: odblokowuje skanowanie Bluetooth i umieszcza Cię na mapie sieci. Udostępnianie pozycji w sieci pozostaje wyłączone, dopóki go nie włączysz.</string>
     <string name="permission_nearby_devices_summary">Znajduj radio i łącz się z nim przez Bluetooth</string>
     <string name="permission_notifications_summary">Powiadamiaj o wiadomościach, nowych węzłach i niskim poziomie baterii</string>
     <string name="permission_state_allowed">Dozwolone</string>
     <string name="permission_state_approximate_only">Tylko przybliżona. Udostępnianie pozycji w sieci wymaga dokładnej lokalizacji.</string>
     <string name="permission_state_blocked">Zablokowane — stuknij, aby otworzyć ustawienia systemu</string>
     <string name="permission_state_denied">Odmówiono — stuknij, aby zezwolić</string>
-    <string name="permission_state_not_applicable">Niewymagane w tej wersji Androida</string>
+    <string name="permission_state_not_applicable">Niewymagane na tym urządzeniu</string>
     <string name="permission_state_not_asked">Jeszcze nie pytano</string>
     <string name="permissions">Uprawnienia</string>
     <string name="permissions_all_allowed">Wszystkie dozwolone</string>
@@ -1704,7 +1704,7 @@
     <string name="ppm">ppm</string>
     <string name="precise_location_insecure_channel">Niedostępne na kanale bez bezpiecznego szyfrowania</string>
     <string name="preserve_favorites">Zachować ulubione?</string>
-    <string name="press_and_drag">Naciśnij i przeciągnij, aby zmienić kolejność</string>
+    <string name="press_and_drag">Przytrzymaj i przeciągnij, aby zmienić kolejność</string>
     <string name="pressure_high">Wysokie</string>
     <string name="pressure_low">Niskie</string>
     <string name="preview_custom_composable_line_one">To jest własny composable</string>
@@ -1828,7 +1828,7 @@
     <string name="role_router_late">Router opóźniony</string>
     <string name="role_tak_tracker">TAK Tracker</string>
     <string name="role_tracker">Tracker</string>
-    <string name="router_role_confirmation_text">Przeczytałem &lt;a href="https://meshtastic.org/docs/configuration/radio/device/#roles"&gt;dokumentację ról urządzeń&lt;/a&gt; i wpis na blogu o &lt;a href="http://meshtastic.org/blog/choosing-the-right-device-role"&gt;wyborze właściwej roli urządzenia&lt;/a&gt;.</string>
+    <string name="router_role_confirmation_text">Znam &lt;a href="https://meshtastic.org/docs/configuration/radio/device/#roles"&gt;dokumentację ról urządzeń&lt;/a&gt; i wpis na blogu o &lt;a href="http://meshtastic.org/blog/choosing-the-right-device-role"&gt;wyborze właściwej roli urządzenia&lt;/a&gt;.</string>
     <string name="routing_error_admin_bad_session_key">Sesja administracyjna wygasła</string>
     <string name="routing_error_admin_public_key_unauthorized">Klucz administratora nieautoryzowany</string>
     <string name="routing_error_bad_request">Nieprawidłowe żądanie</string>
@@ -1860,7 +1860,7 @@
     <string name="scan_shared_contact_qr">Skanuj kod QR udostępnionego kontaktu</string>
     <string name="scanning_bluetooth">Skanowanie…</string>
     <string name="scanning_network">Skanowanie…</string>
-    <string name="search_emoji">Szukaj emoji...</string>
+    <string name="search_emoji">Szukaj emoji…</string>
     <string name="search_messages">Szukaj wiadomości…</string>
     <string name="secondary_channel_position_feature">Wyłączenie pozycji na kanale głównym pozwala na okresowe rozgłaszanie pozycji na pierwszym kanale dodatkowym z włączoną pozycją; w przeciwnym razie wymagane jest ręczne zapytanie o pozycję.</string>
     <string name="secondary_no_telemetry">Brak okresowego rozgłaszania telemetrii</string>
@@ -1869,7 +1869,7 @@
     <string name="security_ack_proof_no_key">Dowód doręczenia niesprawdzony</string>
     <string name="security_ack_proof_no_key_info">Nadszedł dowód doręczenia, ale nie było klucza, którym można go sprawdzić.</string>
     <string name="security_ack_proof_verified">Doręczenie potwierdzone</string>
-    <string name="security_ack_proof_verified_info">Węzeł, do którego pisałeś, udowodnił, że otrzymał tę wiadomość.</string>
+    <string name="security_ack_proof_verified_info">Węzeł docelowy udowodnił, że otrzymał tę wiadomość.</string>
     <string name="security_icon_badge_warning_description">Plakietka ostrzeżenia</string>
     <string name="security_icon_description">Stan bezpieczeństwa</string>
     <string name="security_icon_help_show_all">Pokaż wszystkie znaczenia</string>
@@ -1894,10 +1894,10 @@
     <string name="settings_search_no_results">Brak pasujących ustawień</string>
     <string name="settings_search_placeholder">Szukaj ustawień</string>
     <string name="share_action">Udostępnij link</string>
-    <string name="share_by_tap_subtext">Gdy to jest otwarte, inny telefon może też to pobrać, stykając się z Twoim.</string>
+    <string name="share_by_tap_subtext">Gdy ten ekran jest otwarty, inny telefon również może pobrać dane, gdy zbliży się do Twojego.</string>
     <string name="share_channels">Udostępnij kanały</string>
-    <string name="share_channels_add_hint">Dodaj zachowuje ich kanały i ustawienia LoRa i dopisuje Twoje.</string>
-    <string name="share_channels_replace_hint">Zastąp nadpisuje wszystkie kanały w ich radiu Twoimi i stosuje Twoje ustawienia LoRa.</string>
+    <string name="share_channels_add_hint">„Dodaj” zachowuje ich kanały i ustawienia LoRa i dopisuje Twoje.</string>
+    <string name="share_channels_replace_hint">„Zastąp” nadpisuje wszystkie kanały w ich radiu Twoimi i stosuje Twoje ustawienia LoRa.</string>
     <string name="share_channels_subject">Kanały Meshtastic</string>
     <string name="share_connected_node">Udostępnij podłączony węzeł</string>
     <string name="share_contact">Udostępnij kontakt</string>
@@ -1911,7 +1911,7 @@
     <string name="show_original">Pokaż oryginał</string>
     <string name="show_precision_circle">Pokazuj okręgi dokładności</string>
     <string name="show_translation">Pokaż tłumaczenie</string>
-    <string name="show_waypoints">Pokazuj punkty orientacyjne</string>
+    <string name="show_waypoints">Pokazuj waypointy</string>
     <string name="signal_survey_delete_confirm">Usunąć tę sesję i jej odczyty?</string>
     <string name="signal_survey_description">Tylko nasłuch: zapisuje sygnał każdego pakietu, który słyszy radio, wraz z lokalizacją telefonu i rysuje go na mapie. Nic nie jest wysyłane, a dziennik pozostaje na tym urządzeniu.</string>
     <string name="signal_survey_export">Eksportuj CSV</string>
@@ -1991,24 +1991,24 @@
     <string name="tak">TAK (ATAK)</string>
     <string name="tak_config">Konfiguracja TAK</string>
     <string name="tak_server">Serwer TAK</string>
-    <string name="tak_server_certs_notice">Certyfikaty w pakiecie są unikalne dla tej instalacji. Po ponownej instalacji aplikacji lub ich regeneracji wyeksportuj pakiet ponownie i zaimportuj go w ATAK.</string>
+    <string name="tak_server_certs_notice">Certyfikaty w pakiecie są unikalne dla tej instalacji. Po ponownej instalacji aplikacji lub ich regeneracji wyeksportuj pakiet ponownie i zaimportuj go w ATAK/iTAK.</string>
     <string name="tak_server_channel">Kanał sieci TAK</string>
     <string name="tak_server_channel_desc">Kanał Meshtastic używany do wychodzącego ruchu TAK</string>
     <string name="tak_server_channel_option">%1$d: %2$s</string>
-    <string name="tak_server_client_rejected">Klient TAK został odrzucony, bo jego certyfikat nie należy do tej instalacji. W ATAK usuń stare połączenie z serwerem Meshtastic, a potem wyeksportuj pakiet danych ponownie i zaimportuj go.</string>
+    <string name="tak_server_client_rejected">Klient TAK został odrzucony, bo jego certyfikat nie należy do tej instalacji. W ATAK/iTAK usuń stare połączenie z serwerem Meshtastic, a potem wyeksportuj pakiet danych ponownie i zaimportuj go.</string>
     <string name="tak_server_enabled">Włącz lokalny serwer TAK</string>
-    <string name="tak_server_enabled_desc">Uruchamia lokalny serwer TLS na porcie 8089 dla połączeń ATAK</string>
-    <string name="tak_server_export_data_package_desc">Wygeneruj .zip, aby ATAK mógł połączyć się z tym serwerem</string>
+    <string name="tak_server_enabled_desc">Uruchamia lokalny serwer TLS na porcie 8089 dla połączeń ATAK/iTAK</string>
+    <string name="tak_server_export_data_package_desc">Wygeneruj .zip, aby ATAK/iTAK mógł połączyć się z tym serwerem</string>
     <string name="tak_server_export_failed">Nie udało się wyeksportować pakietu danych TAK: certyfikaty serwera są niedostępne.</string>
     <string name="tak_server_loading">…</string>
     <string name="tak_server_mesh_to_cot">Konwerter sieci na CoT</string>
-    <string name="tak_server_mesh_to_cot_desc">Pokazuj węzły Meshtastic na mapie ATAK jako kontakty</string>
+    <string name="tak_server_mesh_to_cot_desc">Pokazuj węzły Meshtastic na mapie ATAK/iTAK jako kontakty</string>
     <string name="tak_server_permission_blocked">Serwer TAK potrzebuje dostępu do sieci lokalnej, aby przyjmować połączenia, a Android nie zapyta ponownie. Na razie został wyłączony — włącz uprawnienie w ustawieniach aplikacji i włącz serwer ponownie.</string>
     <string name="tak_server_regenerate_certs">Wygeneruj certyfikaty ponownie</string>
     <string name="tak_server_regenerate_certs_desc">Wydaj nową tożsamość serwera i klienta dla tej instalacji</string>
-    <string name="tak_server_regenerate_certs_done">Wydano nowe certyfikaty. Wyeksportuj pakiet danych ponownie i zaimportuj go w ATAK.</string>
+    <string name="tak_server_regenerate_certs_done">Wydano nowe certyfikaty. Wyeksportuj pakiet danych ponownie i zaimportuj go w ATAK/iTAK.</string>
     <string name="tak_server_regenerate_certs_failed">Nie udało się wygenerować ponownie certyfikatów TAK.</string>
-    <string name="tak_server_regenerate_certs_message">ATAK nie połączy się, dopóki nie wyeksportujesz pakietu danych ponownie i go nie zaimportujesz. Wszystkie wcześniej wyeksportowane pakiety przestaną działać.</string>
+    <string name="tak_server_regenerate_certs_message">ATAK/iTAK nie połączy się, dopóki nie wyeksportujesz pakietu danych ponownie i go nie zaimportujesz. Wszystkie wcześniej wyeksportowane pakiety przestaną działać.</string>
     <string name="tak_server_status">Stan</string>
     <plurals name="tak_server_status_connected">
         <item quantity="one">%1$d połączenie lokalnego klienta</item>
@@ -2019,8 +2019,8 @@
     <string name="tak_server_status_failed">Nie udało się uruchomić serwera TAK. Wyłącz go i włącz, aby spróbować ponownie.</string>
     <string name="tak_server_status_not_running">Serwer TAK nie działa</string>
     <string name="tak_server_status_starting">Uruchamianie serwera TAK</string>
-    <string name="tak_server_status_unavailable">Lokalny serwer TAK jest dostępny w Meshtastic na Androida</string>
-    <string name="tak_server_status_waiting">Nasłuch na 127.0.0.1:8089 — oczekiwanie na ATAK</string>
+    <string name="tak_server_status_unavailable">Lokalny serwer TAK jest dostępny tylko w aplikacji na Androida</string>
+    <string name="tak_server_status_waiting">Nasłuch na 127.0.0.1:8089 — oczekiwanie na ATAK/iTAK</string>
     <string name="tak_server_test_card_title">Test sieci TAK (debug)</string>
     <string name="tak_server_test_idle">Wyślij do sieci wszystkie testowe pakiety (%1$d)</string>
     <string name="tak_server_test_protocol_v1_label">V1 (starszy firmware &lt; 2.8.0 — tylko PLI + czat)</string>
@@ -2031,7 +2031,7 @@
     <string name="tak_server_test_results_v2">%1$d zaliczonych, %2$d oczekiwanych odrzuceń, %3$d nieudanych z %4$d/%5$d</string>
     <string name="tak_server_test_run">Uruchom</string>
     <string name="tak_server_test_running">Uruchomiono: %1$s</string>
-    <string name="tak_server_v1_fallback_notice">Firmware podłączonego węzła nie obsługuje pełnej integracji z TAK — do ATAK trafią tylko lokalizacje i wiadomości czatu. Znaczniki i inne typy zdarzeń wymagają firmware 2.8.0 lub nowszego.</string>
+    <string name="tak_server_v1_fallback_notice">Firmware podłączonego węzła nie obsługuje pełnej integracji z TAK — do ATAK/iTAK trafią tylko lokalizacje i wiadomości czatu. Znaczniki i inne typy zdarzeń wymagają firmware 2.8.0 lub nowszego.</string>
     <string name="temperature">Temp.</string>
     <string name="tls_enabled_public_broker_summary">Gdy ta aplikacja przekazuje MQTT, zawsze łączy się z mqtt.meshtastic.org przez TLS. To ustawienie dotyczy sytuacji, gdy radio łączy się z brokerem przez własne Wi-Fi lub Ethernet.</string>
     <string name="traceroute_available_in">Pokaż trasę za %1$d s</string>
@@ -2194,4 +2194,5 @@
     <string name="xr_terrain_map">Mapa 3D</string>
     <string name="xr_terrain_unavailable">Nie udało się wczytać terenu. Sprawdź połączenie i spróbuj ponownie.</string>
     <string name="xr_terrain_zoom">Powiększenie</string>
+    <string name="hud_capture_saved_photos">Zapisano w Zdjęciach</string>
 </resources>

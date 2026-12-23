@@ -58,6 +58,7 @@ import org.meshtastic.core.resources.ic_select_all
 import org.meshtastic.core.resources.ic_send
 import org.meshtastic.core.resources.ic_share
 import org.meshtastic.core.resources.ic_sort
+import org.meshtastic.core.resources.ic_stop
 import org.meshtastic.core.resources.ic_system_update
 import org.meshtastic.core.resources.ic_thumb_up
 import org.meshtastic.core.resources.ic_translate
@@ -130,6 +131,8 @@ val MeshtasticIcons.FileDownload: ImageVector
     @Composable get() = vectorResource(Res.drawable.ic_file_download)
 val MeshtasticIcons.PlayArrow: ImageVector
     @Composable get() = vectorResource(Res.drawable.ic_play_arrow)
+val MeshtasticIcons.Stop: ImageVector
+    @Composable get() = vectorResource(Res.drawable.ic_stop)
 val MeshtasticIcons.FilterAlt: ImageVector
     @Composable get() = vectorResource(Res.drawable.ic_filter_alt)
 val MeshtasticIcons.FilterAltOff: ImageVector

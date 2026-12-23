@@ -16,100 +16,107 @@
  */
 package org.meshtastic.core.takserver
 
-import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.ObjCObjectVar
-import kotlinx.cinterop.addressOf
-import kotlinx.cinterop.alloc
-import kotlinx.cinterop.memScoped
-import kotlinx.cinterop.ptr
-import kotlinx.cinterop.usePinned
-import kotlinx.cinterop.value
-import platform.Foundation.NSData
-import platform.Foundation.NSError
-import platform.Foundation.NSFileCoordinator
-import platform.Foundation.NSFileCoordinatorReadingForUploading
-import platform.Foundation.NSFileManager
-import platform.Foundation.NSTemporaryDirectory
-import platform.Foundation.NSURL
-import platform.Foundation.create
-import platform.Foundation.dataWithContentsOfURL
-import platform.Foundation.writeToURL
-import platform.posix.memcpy
-
-@OptIn(ExperimentalForeignApi::class, kotlinx.cinterop.BetaInteropApi::class)
+/**
+ * Writes a flat zip (entries stored, not compressed) with each name at the root, as java.util.zip does on Android.
+ * NSFileCoordinator's zip, used here before, put every file under a `tak_data_package/` folder, where ATAK and iTAK do
+ * not look for `manifest.xml`. A data package is a few kilobytes, so storing costs nothing.
+ */
+@Suppress("MagicNumber")
 internal actual object ZipArchiver {
+    private const val LOCAL_HEADER = 0x04034b50
+    private const val CENTRAL_HEADER = 0x02014b50
+    private const val END_OF_CENTRAL = 0x06054b50
+    private const val VERSION = 20
+
+    /** Bit 11: names are UTF-8. */
+    private const val FLAG_UTF8 = 0x0800
+
+    /** 1980-01-01 00:00 in DOS date/time, the zip format's epoch; the package carries no meaningful dates. */
+    private const val DOS_DATE = (0 shl 9) or (1 shl 5) or 1
+
     actual fun createZip(entries: Map<String, ByteArray>): ByteArray {
-        val fileManager = NSFileManager.defaultManager
-        val tempDir = NSTemporaryDirectory() + "tak_data_package/"
+        val out = Writer()
+        val central = Writer()
+        for ((name, data) in entries) {
+            val nameBytes = name.encodeToByteArray()
+            val crc = crc32(data)
+            val offset = out.size
+            out.int(LOCAL_HEADER)
+            out.short(VERSION)
+            out.short(FLAG_UTF8)
+            out.short(0) // stored
+            out.short(0) // time
+            out.short(DOS_DATE)
+            out.int(crc)
+            out.int(data.size)
+            out.int(data.size)
+            out.short(nameBytes.size)
+            out.short(0)
+            out.bytes(nameBytes)
+            out.bytes(data)
 
-        // Clean up and create temp directory, propagating any NSFileManager errors
-        fileManager.removeItemAtPath(tempDir, null)
-        memScoped {
-            val errorPtr = alloc<ObjCObjectVar<NSError?>>()
-            val created =
-                fileManager.createDirectoryAtPath(
-                    path = tempDir,
-                    withIntermediateDirectories = true,
-                    attributes = null,
-                    error = errorPtr.ptr,
-                )
-            if (!created) {
-                val nsError = errorPtr.value
-                error("Failed to create temp directory: ${nsError?.localizedDescription ?: "unknown error"}")
-            }
+            central.int(CENTRAL_HEADER)
+            central.short(VERSION)
+            central.short(VERSION)
+            central.short(FLAG_UTF8)
+            central.short(0)
+            central.short(0)
+            central.short(DOS_DATE)
+            central.int(crc)
+            central.int(data.size)
+            central.int(data.size)
+            central.short(nameBytes.size)
+            central.short(0) // extra
+            central.short(0) // comment
+            central.short(0) // disk
+            central.short(0) // internal attributes
+            central.int(0) // external attributes
+            central.int(offset)
+            central.bytes(nameBytes)
+        }
+        val centralOffset = out.size
+        val centralBytes = central.toByteArray()
+        out.bytes(centralBytes)
+        out.int(END_OF_CENTRAL)
+        out.short(0)
+        out.short(0)
+        out.short(entries.size)
+        out.short(entries.size)
+        out.int(centralBytes.size)
+        out.int(centralOffset)
+        out.short(0)
+        return out.toByteArray()
+    }
+
+    private val crcTable =
+        IntArray(256) { n ->
+            var c = n
+            repeat(8) { c = if (c and 1 != 0) (c ushr 1) xor 0xEDB88320.toInt() else c ushr 1 }
+            c
         }
 
-        try {
-            // Write each entry as a file in the temp directory
-            for ((name, data) in entries) {
-                val fileUrl = NSURL.fileURLWithPath(tempDir + name)
-                val nsData =
-                    data.usePinned { pinned ->
-                        NSData.create(bytes = pinned.addressOf(0), length = data.size.toULong())
-                    }
-                val written = nsData.writeToURL(fileUrl, atomically = true)
-                if (!written) {
-                    error("Failed to write entry '$name' to temp directory")
-                }
-            }
+    private fun crc32(data: ByteArray): Int {
+        var crc = -1
+        for (b in data) crc = crcTable[(crc xor b.toInt()) and 0xFF] xor (crc ushr 8)
+        return crc.inv()
+    }
 
-            // Use NSFileCoordinator to create a zip from the directory
-            val dirUrl = NSURL.fileURLWithPath(tempDir)
-            var zipData: ByteArray? = null
-            var coordinatorError: String? = null
+    /** Little-endian byte sink. */
+    private class Writer {
+        private val parts = mutableListOf<ByteArray>()
+        var size = 0
+            private set
 
-            val coordinator = NSFileCoordinator()
-            memScoped {
-                val errorPtr = alloc<ObjCObjectVar<NSError?>>()
-                coordinator.coordinateReadingItemAtURL(
-                    url = dirUrl,
-                    options = NSFileCoordinatorReadingForUploading,
-                    error = errorPtr.ptr,
-                ) { zipUrl ->
-                    if (zipUrl != null) {
-                        val data = NSData.dataWithContentsOfURL(zipUrl)
-                        if (data != null) {
-                            zipData =
-                                ByteArray(data.length.toInt()).also { bytes ->
-                                    bytes.usePinned { pinned -> memcpy(pinned.addressOf(0), data.bytes, data.length) }
-                                }
-                        } else {
-                            coordinatorError = "NSData.dataWithContentsOfURL returned null for $zipUrl"
-                        }
-                    } else {
-                        coordinatorError = "NSFileCoordinator provided null zip URL"
-                    }
-                }
-                val nsError = errorPtr.value
-                if (nsError != null) {
-                    error("NSFileCoordinator error: ${nsError.localizedDescription}")
-                }
-            }
-            if (coordinatorError != null) error(coordinatorError)
-
-            return zipData ?: error("Failed to create zip archive")
-        } finally {
-            fileManager.removeItemAtPath(tempDir, null)
+        fun bytes(value: ByteArray) {
+            parts += value
+            size += value.size
         }
+
+        fun short(value: Int) = bytes(byteArrayOf(value.toByte(), (value shr 8).toByte()))
+
+        fun int(value: Int) =
+            bytes(byteArrayOf(value.toByte(), (value shr 8).toByte(), (value shr 16).toByte(), (value shr 24).toByte()))
+
+        fun toByteArray(): ByteArray = Der.concat(parts)
     }
 }

@@ -17,5 +17,17 @@
 package org.meshtastic.core.ui.util
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import platform.AVFoundation.AVCaptureDevice
+import platform.AVFoundation.AVMediaTypeVideo
+import platform.CoreMotion.CMAttitudeReferenceFrameXMagneticNorthZVertical
+import platform.CoreMotion.CMMotionManager
 
-@Composable actual fun rememberMeshHudSupported(): Boolean = false
+/** The mesh view needs a back camera and an attitude referenced to magnetic north, so a magnetometer. */
+@Composable
+actual fun rememberMeshHudSupported(): Boolean = remember {
+    val hasCamera = AVCaptureDevice.defaultDeviceWithMediaType(AVMediaTypeVideo) != null
+    val hasNorth =
+        CMMotionManager.availableAttitudeReferenceFrames() and CMAttitudeReferenceFrameXMagneticNorthZVertical != 0uL
+    hasCamera && hasNorth
+}

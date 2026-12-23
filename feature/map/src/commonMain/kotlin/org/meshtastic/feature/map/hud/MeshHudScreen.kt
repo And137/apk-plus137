@@ -20,8 +20,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -371,6 +376,7 @@ fun MeshHudScreen(
                 .offset { IntOffset(0, topBarBottomPx + tapeClearancePx) }
                 .onPlaced { noticesHeightPx = it.size.height },
         )
+        // The camera fills the window, but the controls stay clear of the status bar, notch and Dynamic Island.
         HudTopBar(
             status = sensorStatus,
             targets = targets,
@@ -378,9 +384,11 @@ fun MeshHudScreen(
             onOpenFilters = if (targets.ready && !targets.scoped) ({ showFilters = true }) else null,
             onCapture = rememberHudCapture(still, overlayLayer).takeIf { showCamera && cameraAvailable },
             modifier =
-            Modifier.align(Alignment.TopStart).onPlaced {
-                topBarBottomPx = (it.positionInParent().y + it.size.height).toInt()
-            },
+            Modifier.align(Alignment.TopStart)
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                )
+                .onPlaced { topBarBottomPx = (it.positionInParent().y + it.size.height).toInt() },
         )
         HudBottomPanel(
             targets = targets,
@@ -415,7 +423,11 @@ fun MeshHudScreen(
                 }
             },
             modifier =
-            Modifier.align(Alignment.BottomStart).onPlaced { bottomPanelTopPx = it.positionInParent().y.toInt() },
+            Modifier.align(Alignment.BottomStart)
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                )
+                .onPlaced { bottomPanelTopPx = it.positionInParent().y.toInt() },
         )
         if (!coachSeen && camera.isGranted) HudCoach(onDismiss = viewModel::dismissCoach)
     }

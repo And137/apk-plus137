@@ -24,6 +24,12 @@ struct MeshPlusApp: App {
     init() {
         // iOS accepts background task registrations only before launch finishes.
         MainViewControllerKt.registerBackgroundRefresh()
+        // Apple's on-device translation and language model, for the shared code's AI features.
+        AppleAiBridgeKt.registerAppleAi(bridge: AppleAiService.shared)
+        // The nodes' 3D device models, drawn by RealityKit; before iOS 18 no node offers one.
+        if #available(iOS 18.0, *) {
+            DeviceModelBridgeKt.registerDeviceModelRenderer(renderer: DeviceModelService.shared)
+        }
     }
 
     var body: some Scene {
@@ -31,6 +37,8 @@ struct MeshPlusApp: App {
             ComposeView()
                 // Compose lays out against the safe area itself (WindowInsets), so give it the whole screen.
                 .ignoresSafeArea()
+                // Apple's language download sheet needs a SwiftUI view to show from.
+                .modifier(TranslationPreparerModifier(preparer: AppleAiService.shared.preparer))
         }
     }
 }

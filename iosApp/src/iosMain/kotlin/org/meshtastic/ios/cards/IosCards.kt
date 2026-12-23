@@ -56,7 +56,6 @@ import org.meshtastic.core.service.MeshServiceOrchestrator
 import org.meshtastic.feature.connections.NO_DEVICE_SELECTED
 import org.meshtastic.ios.di.IosKoinApp
 import org.meshtastic.ios.platform.IosAppLifecycle
-import org.meshtastic.ios.platform.IosLinkJournal
 import platform.Foundation.NSUserDefaults
 
 /** What a card button shows: the connected node's short name and the connection state, while the card is open. */
@@ -96,7 +95,7 @@ class IosCard internal constructor(val slot: Int) {
 
     /** Starts the card's services: what the single-node app did once at launch. */
     internal fun start() {
-        IosLinkJournal.log("card $slot started")
+        Logger.i { "card $slot started" }
         // Nothing in the shared code asks for notification permission on iOS; this also installs the delegate that
         // shows banners while the app is in front.
         koin.get<MeshNotificationManager>().initChannels()
@@ -146,14 +145,18 @@ class IosCard internal constructor(val slot: Int) {
 
     /** Disconnects the card's node and forgets it, as "Disconnect" on the Connections screen does. */
     internal suspend fun disconnect() {
-        IosLinkJournal.log("card $slot: disconnecting its node")
+        Logger.i { "card $slot: disconnecting its node" }
         koin.get<RadioPrefs>().setDevName(null)
         koin.get<RadioController>().setDeviceAddress(NO_DEVICE_SELECTED)
     }
 
-    /** Disconnects the node, clears the card's notifications and releases its files, so the card can open again. */
+    /**
+     * Disconnects and forgets the node, clears the card's notifications and releases its files, so the card can open
+     * again, idle: a closed card that comes back does not reconnect to the node it held.
+     */
     internal suspend fun close() {
-        IosLinkJournal.log("card $slot closed")
+        Logger.i { "card $slot closed" }
+        runCatching { disconnect() }.onFailure { Logger.w(it) { "Card $slot: forgetting its node failed" } }
         // Its view models still observe the card's databases; clear them before those close.
         viewModelStoreOwner.viewModelStore.clear()
         koin.get<MeshServiceOrchestrator>().stop()
@@ -243,7 +246,7 @@ object IosCardHost {
      * node is disconnected instead (as "Disconnect" on the Connections screen does), leaving an empty card.
      */
     fun close(slot: Int) {
-        IosLinkJournal.log("close of card $slot requested (open: ${slot in cards}, closing: ${slot in closing})")
+        Logger.i { "close of card $slot requested (open: ${slot in cards}, closing: ${slot in closing})" }
         val open = cards[slot] ?: return
         if (cards.size == 1) {
             scope.launch { open.disconnect() }

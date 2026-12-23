@@ -102,8 +102,8 @@ private val StripHeight = 48.dp
 /**
  * apk-plus137 multi-node cards on iOS: three equal buttons, one per card, as on Android. A card without a connection is
  * "Node N"; a connected one shows its node's short name. The dot is the card's LED: grey = not open (a tap opens a new
- * card), amber = connecting, green = connected. A long press closes the current card 2 or 3. [vertical] lays them out
- * one under another for a tablet's navigation rail.
+ * card), amber = connecting, green = connected. A long press closes an open card. [vertical] lays them out one under
+ * another for a tablet's navigation rail.
  */
 @Composable
 fun IosCardButtons(modifier: Modifier = Modifier, vertical: Boolean = false) {
@@ -136,8 +136,9 @@ fun IosCardButtons(modifier: Modifier = Modifier, vertical: Boolean = false) {
             val card = openCards[slot]
             val status by remember(card) { card?.status ?: flowOf(null) }.collectAsState(initial = null)
             val current = slot == activeSlot
-            // Any card can be closed; the last one open only disconnects its node (see IosCardHost.close).
-            val closable = current
+            // Any open card can be closed, on screen or not; the last one open only disconnects its node (see
+            // IosCardHost.close).
+            val closable = card != null
             val state = status?.state
             CardButton(
                 label =

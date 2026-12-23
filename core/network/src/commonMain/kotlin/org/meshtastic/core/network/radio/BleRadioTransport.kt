@@ -29,15 +29,20 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
@@ -65,6 +70,7 @@ import org.meshtastic.core.repository.RadioInterfaceService
 import org.meshtastic.core.repository.RadioTransport
 import org.meshtastic.core.repository.RadioTransportCallback
 import kotlin.concurrent.Volatile
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -116,6 +122,41 @@ private val SUBSCRIPTION_READY_TIMEOUT = 5.seconds
  * link that drops while waiting still fails at once, because the observation throws.
  */
 private val PAIRING_SUBSCRIPTION_TIMEOUT = 90.seconds
+
+/** How the wait for the FROMNUM subscription ended. */
+private enum class SubscriptionWait {
+    READY,
+    LINK_DROPPED,
+    TIMED_OUT,
+}
+
+/**
+ * apk-plus137: waits up to [timeout] for [profile]'s FROMNUM subscription, but gives up as soon as [connection] drops
+ * after having been up. Stale Disconnected values from the previous link are skipped by waiting for Connected first.
+ */
+private suspend fun awaitSubscriptionOrDrop(
+    profile: MeshtasticRadioProfile,
+    connection: BleConnection,
+    timeout: Duration,
+): SubscriptionWait = withTimeoutOrNull(timeout) {
+    coroutineScope {
+        val ready = async {
+            profile.awaitSubscriptionReady()
+            SubscriptionWait.READY
+        }
+        val dropped = async {
+            connection.connectionState
+                .dropWhile { it !is BleConnectionState.Connected }
+                .first { it is BleConnectionState.Disconnected }
+            SubscriptionWait.LINK_DROPPED
+        }
+        select {
+            ready.onAwait { it }
+            dropped.onAwait { it }
+        }
+            .also { coroutineContext.cancelChildren() }
+    }
+} ?: SubscriptionWait.TIMED_OUT
 
 /** Profile setup budget (the [org.meshtastic.core.ble.BleConnection.profile] default). */
 private val PROFILE_TIMEOUT = 30.seconds
@@ -598,8 +639,8 @@ class BleRadioTransport(
     @Suppress("LongMethod", "ThrowsCount", "SuspendFunSwallowedCancellation")
     private suspend fun discoverServicesAndSetupCharacteristics(): BleSession {
         var setupSession: BleSession? = null
-        // No bond on record: iOS (which never reports one) or a radio paired during this connection.
-        val mayBePairing = !bluetoothRepository.isBonded(address)
+        // No pairing on record: a radio paired during this connection, or on iOS one this phone never paired with.
+        val mayBePairing = !bluetoothRepository.hasPairedBefore(address)
         val subscriptionTimeout = if (mayBePairing) PAIRING_SUBSCRIPTION_TIMEOUT else SUBSCRIPTION_READY_TIMEOUT
         try {
             val profileTimeout = if (mayBePairing) PAIRING_PROFILE_TIMEOUT else PROFILE_TIMEOUT
@@ -641,17 +682,17 @@ class BleRadioTransport(
                 // never completes for reasons other than a fatal exception (e.g., firmware doesn't
                 // send CCCD confirmation). We MUST abort setup on timeout — proceeding without
                 // subscription readiness creates a half-initialized session.
-                val subscriptionReady =
-                    withTimeoutOrNull(subscriptionTimeout) {
-                        radioService.awaitSubscriptionReady()
-                        true
-                    } ?: false
+                // apk-plus137: also ends when the link drops. A Hydra that times out iOS's encryption request drops
+                // the link, and waiting out the full pairing window on it left the app stuck while the node was back.
+                val wait = awaitSubscriptionOrDrop(radioService, bleConnection, subscriptionTimeout)
+                val subscriptionReady = wait == SubscriptionWait.READY
+                recordPairingOutcome(wait, mayBePairing)
                 if (!subscriptionReady || sessionFailed.value) {
                     val cause =
                         session.failureCause.value
-                            ?: RuntimeException("Timed out waiting for FROMNUM subscription readiness")
+                            ?: RuntimeException("FROMNUM subscription not ready (${wait.name.lowercase()})")
                     Logger.w(cause) {
-                        val reason = if (!subscriptionReady) "timed out" else "failed"
+                        val reason = if (!subscriptionReady) wait.name.lowercase() else "failed"
                         "[${address.anonymize()}] Subscription wait $reason; aborting setup"
                     }
                     throw cause
@@ -711,6 +752,22 @@ class BleRadioTransport(
             // profile publication but before callback.onConnect() could leave a stale generation behind.
             withContext(NonCancellable) { cleanupProfileSetupFailure("profile error cleanup", setupSession) }
             throw e // Re-throw so attemptConnection() returns Outcome.Failed(e) for policy backoff.
+        }
+    }
+
+    /**
+     * apk-plus137: tells the repository whether this phone is paired with the radio, which sets the next attempt's
+     * subscription wait. A remembered radio that stays silent for the short wait may have lost its pairing (reflashed,
+     * reset), so the next attempt waits long enough for a PIN again.
+     */
+    private fun recordPairingOutcome(wait: SubscriptionWait, mayBePairing: Boolean) {
+        when {
+            wait == SubscriptionWait.READY -> bluetoothRepository.recordPairing(address, paired = true)
+
+            wait == SubscriptionWait.TIMED_OUT && !mayBePairing -> {
+                Logger.i { "[${address.anonymize()}] No subscription from a paired radio; next attempt allows a PIN" }
+                bluetoothRepository.recordPairing(address, paired = false)
+            }
         }
     }
 

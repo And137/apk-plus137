@@ -18,6 +18,7 @@
 
 package org.meshtastic.ios.platform
 
+import co.touchlab.kermit.Logger
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -101,13 +102,13 @@ class IosAppLifecycle(private val radio: RadioInterfaceService) {
     private fun onBackground() {
         backgroundedAt = nowMillis
         if (!isTcp()) return
-        IosLinkJournal.log("to background, TCP ${radio.connectionState.value}")
+        Logger.i { "to background, TCP ${radio.connectionState.value}" }
         IosBackgroundRefresh.schedule()
         endBackgroundTask()
         backgroundTask =
             UIApplication.sharedApplication.beginBackgroundTaskWithName("tcp-radio") {
                 // Out of grace time: the socket goes down with the suspension, onForeground brings it back.
-                IosLinkJournal.log("grace time over, iOS suspends the app")
+                Logger.i { "grace time over, iOS suspends the app" }
                 endBackgroundTask()
             }
     }
@@ -118,7 +119,7 @@ class IosAppLifecycle(private val radio: RadioInterfaceService) {
         val away = nowMillis - backgroundedAt
         val state = radio.connectionState.value
         if (state != ConnectionState.Connected) {
-            IosLinkJournal.log("back after ${away / MILLIS_PER_SECOND}s in $state, restarting the TCP transport")
+            Logger.i { "back after ${away / MILLIS_PER_SECOND}s in $state, restarting the TCP transport" }
             scope.launch { radio.restartTransport() }
             return
         }
@@ -134,17 +135,17 @@ class IosAppLifecycle(private val radio: RadioInterfaceService) {
     suspend fun refresh() {
         val started = nowMillis
         if (!isTcp()) {
-            IosLinkJournal.log("refresh: not on TCP, nothing to do")
+            Logger.i { "refresh: not on TCP, nothing to do" }
             return
         }
         when (val state = radio.connectionState.value) {
             ConnectionState.Connected -> reviveLink("refresh")
 
             // A cold launch is already connecting; restarting would only throw that attempt away.
-            ConnectionState.Connecting -> IosLinkJournal.log("refresh: already connecting")
+            ConnectionState.Connecting -> Logger.i { "refresh: already connecting" }
 
             else -> {
-                IosLinkJournal.log("refresh: in $state, restarting the TCP transport")
+                Logger.i { "refresh: in $state, restarting the TCP transport" }
                 radio.restartTransport()
             }
         }
@@ -153,7 +154,7 @@ class IosAppLifecycle(private val radio: RadioInterfaceService) {
                 radio.connectionState.first { it == ConnectionState.Connected }
             }
         if (connected == null) {
-            IosLinkJournal.log("refresh: could not reach the radio (${radio.connectionState.value})")
+            Logger.i { "refresh: could not reach the radio (${radio.connectionState.value})" }
             return
         }
         // The config download, the queued packets and the history replay arrive in bursts; leave once the radio has
@@ -165,9 +166,9 @@ class IosAppLifecycle(private val radio: RadioInterfaceService) {
                 frames++
             }
         }
-        IosLinkJournal.log(
-            "refresh: done in ${(nowMillis - started) / MILLIS_PER_SECOND}s, $frames bursts of radio data",
-        )
+        Logger.i {
+            "refresh: done in ${(nowMillis - started) / MILLIS_PER_SECOND}s, $frames bursts of radio data"
+        }
     }
 
     /**
@@ -179,17 +180,17 @@ class IosAppLifecycle(private val radio: RadioInterfaceService) {
     private suspend fun reviveLink(reason: String) {
         val generation = radio.sessionGeneration.value
         if (isRadioAnswering()) {
-            IosLinkJournal.log("$reason: the TCP link is still alive")
+            Logger.i { "$reason: the TCP link is still alive" }
             return
         }
         // A new session that is already up (the transport's own reconnect, the user) needs no help. One still
         // connecting may be waiting out a backoff, so restart it anyway.
         val replaced = radio.sessionGeneration.value != generation
         if (replaced && radio.connectionState.value == ConnectionState.Connected) {
-            IosLinkJournal.log("$reason: no answer, but the transport already reconnected")
+            Logger.i { "$reason: no answer, but the transport already reconnected" }
             return
         }
-        IosLinkJournal.log("$reason: no answer from the radio, restarting the TCP transport")
+        Logger.i { "$reason: no answer from the radio, restarting the TCP transport" }
         radio.restartTransport()
     }
 

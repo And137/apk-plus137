@@ -70,12 +70,12 @@ object IosBackgroundRefresh {
         val request = BGAppRefreshTaskRequest(identifier = TASK_ID)
         request.earliestBeginDate = NSDate.dateWithTimeIntervalSinceNow(INTERVAL_SECONDS)
         if (!BGTaskScheduler.sharedScheduler.submitTaskRequest(request, error = null)) {
-            IosLinkJournal.log("could not schedule a refresh (Background App Refresh off or Low Power Mode?)")
+            Logger.i { "could not schedule a refresh (Background App Refresh off or Low Power Mode?)" }
         }
     }
 
     private fun run(task: BGTask, lifecycles: () -> List<IosAppLifecycle>) {
-        IosLinkJournal.log("woken by iOS for a refresh")
+        Logger.i { "woken by iOS for a refresh" }
         // The chain only continues if every wake asks for the next one.
         schedule()
         val job = scope.launch {
@@ -84,19 +84,19 @@ object IosBackgroundRefresh {
                 // main thread at the same moment; starting it here as well left the main thread blocked on the
                 // lazy init while that init waited on the main thread, until iOS ran out of time for the refresh.
                 val cards = withContext(Dispatchers.Main) { lifecycles() }
-                if (cards.isEmpty()) IosLinkJournal.log("refresh: the app did not start")
+                if (cards.isEmpty()) Logger.i { "refresh: the app did not start" }
                 // The cards' radios are independent, so they refresh side by side within the one wake.
                 coroutineScope { cards.forEach { launch { it.refresh() } } }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Logger.w(e) { "IosBackgroundRefresh: refresh failed" }
-                IosLinkJournal.log("refresh failed: $e")
+                Logger.i { "refresh failed: $e" }
             }
         }
         // Out of time: stop; the completion below then reports the refresh as unfinished.
         task.expirationHandler = {
-            IosLinkJournal.log("refresh: iOS ran out of time for it")
+            Logger.i { "refresh: iOS ran out of time for it" }
             job.cancel()
         }
         job.invokeOnCompletion { cause -> task.setTaskCompletedWithSuccess(cause == null) }

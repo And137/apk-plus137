@@ -501,7 +501,7 @@
     <string name="discovery_history">Discovery History</string>
     <string name="discovery_interrupted_scan_restored">Restored radio to home config (%1$s) after an interrupted discovery scan</string>
     <string name="discovery_keep_screen_awake">Keep screen awake</string>
-    <string name="discovery_keep_screen_awake_description">Prevents Android Doze mode from dropping radio packets during long scans. Recommended.</string>
+    <string name="discovery_keep_screen_awake_description">Keeps the screen on so the phone does not drop radio packets during long scans. Recommended.</string>
     <string name="discovery_local_mesh">Local Mesh Discovery</string>
     <string name="discovery_lora_presets">LoRa Presets</string>
     <string name="discovery_lora_presets_description">Select one or more presets to scan</string>
@@ -902,7 +902,7 @@
     <string name="fwplus_about_upstream">Original project: Meshtastic-Android</string>
     <string name="fwplus_airtime_experimental">For experiments only. Leave at 0 for normal use: higher values can break the legal duty cycle in your region. Tap to show.</string>
     <string name="fwplus_airtime_hide">Hide airtime limits</string>
-    <string name="fwplus_airtime_intro">Extra allowances on top of the stock Meshtastic limits. 0 everywhere means the node keeps exactly the stock limits (the default from FW+137 13715). Raising them lets the node transmit more, which can break your region's legal duty cycle.</string>
+    <string name="fwplus_airtime_intro">Extra allowances on top of the stock Meshtastic limits. 0 everywhere means the node keeps exactly the stock limits (the default from FW+137 13715). Raising them lets the node transmit more, which can exceed your region's legal duty cycle.</string>
     <string name="fwplus_airtime_limits">Airtime limits</string>
     <string name="fwplus_airtime_no_duty_cycle">This region has no duty cycle limit (100%), so the node does not check its transmit time: the AirUtilTX and polite duty cycle allowances would change nothing here.</string>
     <string name="fwplus_airtime_show">Show airtime limits</string>
@@ -924,7 +924,7 @@
     <string name="fwplus_ba_dup_threshold_summary">Skip the reflood after hearing more than this many copies within the window. 0 works as 1 (default).</string>
     <string name="fwplus_ba_enabled">Enabled</string>
     <string name="fwplus_ba_jitter_ms">Jitter (ms)</string>
-    <string name="fwplus_ba_jitter_ms_summary">Random wait of up to this long before the reflood, so neighbours do not transmit at once. Default 400 ms; 0 works as 400.</string>
+    <string name="fwplus_ba_jitter_ms_summary">Random wait of up to this long before the reflood, so neighbors do not transmit at once. Default 400 ms; 0 works as 400.</string>
     <string name="fwplus_ba_ports_note">Refloods text messages only (and encrypted broadcasts it cannot read).</string>
     <string name="fwplus_ba_window_ms">Window (ms)</string>
     <string name="fwplus_ba_window_ms_summary">Time in which copies of one broadcast are counted. Default 600 ms; 0 works as 600.</string>
@@ -958,14 +958,14 @@
     <string name="fwplus_fi_add_favorite">Favorite</string>
     <string name="fwplus_fi_add_ignored">Ignore</string>
     <string name="fwplus_fi_confirmed">The node confirmed the change for %1$s.</string>
-    <string name="fwplus_fi_favorite_note">The node marks as favorite only nodes in its own node list; it ignores any node, also one it has not heard yet.</string>
+    <string name="fwplus_fi_favorite_note">The node marks as favorite only nodes in its own node list; it can ignore any node, even one it has not heard yet.</string>
     <string name="fwplus_fi_fetch">Read lists</string>
     <string name="fwplus_fi_flood_guard">Penalized by flood guard</string>
     <string name="fwplus_fi_lists">Lists on the node</string>
-    <string name="fwplus_fi_lists_local">The lists below come from the node list the connected node sent to the app at connection.</string>
+    <string name="fwplus_fi_lists_local">The lists below come from the node list the connected node sent to the app on connect.</string>
     <string name="fwplus_fi_lists_unsupported">This node's firmware cannot send these lists: FW+137 13716 and newer can. Adding and removing nodes below works on any firmware.</string>
     <string name="fwplus_fi_no_response">No answer from the node.</string>
-    <string name="fwplus_fi_node">Node id or name</string>
+    <string name="fwplus_fi_node">Node ID or name</string>
     <string name="fwplus_fi_node_hint">Type a name or !id and pick the node from the suggestions.</string>
     <string name="fwplus_fi_not_authorized">The node refused: our key is not among its admin keys.</string>
     <string name="fwplus_fi_not_confirmed">The node did not confirm the change for %1$s.</string>
@@ -976,7 +976,7 @@
     <string name="fwplus_fi_remove_ignored">Unignore</string>
     <string name="fwplus_fi_resolved">Node: %1$s</string>
     <string name="fwplus_fi_sending">Sending the change for %1$s…</string>
-    <string name="fwplus_fi_summary">The node's whole favorite and ignored lists, read from the node itself. Favorites stay in the node's node list when it fills up; ignored nodes are neither shown nor relayed. Another node gives its lists only to a node whose key is among its admin keys.</string>
+    <string name="fwplus_fi_summary">The node's whole favorite and ignored lists, read from the node itself. Favorites stay in the node list when it fills up; ignored nodes are neither shown nor relayed. Another node gives its lists only to a node whose key is among its admin keys.</string>
     <string name="fwplus_fi_unknown">No known node has this name. Type its id (!abcd1234).</string>
     <string name="fwplus_fi_waiting">Waiting for the node…</string>
     <string name="fwplus_fi_waiting_parts">Waiting for the node… %1$d/%2$d</string>
@@ -1008,7 +1008,7 @@
         <item quantity="other">%1$d inactive nodes selected</item>
     </plurals>
     <string name="fwplus_local_stats">Local stats over mesh</string>
-    <string name="fwplus_local_stats_extended">Local stats extended over mesh</string>
+    <string name="fwplus_local_stats_extended">Extended local stats over the mesh</string>
     <string name="fwplus_local_stats_extended_summary">Extended local stats contain RAM usage, free RAM, CPU usage, flash usage and more. Sent every 4 hours (FW+ 13721 and newer; once an hour before).</string>
     <string name="fwplus_local_stats_summary">Local stats contain RX, TX, duplicates, relays and bad RX counters. Sent every 4 hours (FW+ 13721 and newer; once an hour before).</string>
     <string name="fwplus_manual_routes">Manual next hops</string>
@@ -1027,12 +1027,12 @@
     <string name="fwplus_mr_fetch">Fetch assigned next hops</string>
     <string name="fwplus_mr_full">The list is full. Delete an entry first.</string>
     <string name="fwplus_mr_neighbor_signal">SNR %1$s dB · RSSI %2$d dBm</string>
-    <string name="fwplus_mr_neighbors">Direct neighbours (OnDemand)</string>
-    <string name="fwplus_mr_neighbors_fetch">Fetch neighbours</string>
+    <string name="fwplus_mr_neighbors">Direct neighbors (OnDemand)</string>
+    <string name="fwplus_mr_neighbors_fetch">Fetch neighbors</string>
     <string name="fwplus_mr_neighbors_no_response">The node did not answer.</string>
-    <string name="fwplus_mr_neighbors_none">The node has no direct neighbours.</string>
+    <string name="fwplus_mr_neighbors_none">The node has no direct neighbors.</string>
     <string name="fwplus_mr_neighbors_partial">Only part of the list arrived.</string>
-    <string name="fwplus_mr_neighbors_summary">Asks the node for its direct neighbours. Tap a neighbour to use it as the next hop of the new entry; the list stays while you edit.</string>
+    <string name="fwplus_mr_neighbors_summary">Asks the node for its direct neighbors. Tap a neighbor to use it as the next hop of the new entry; the list stays while you edit.</string>
     <string name="fwplus_mr_neighbors_wait">You can ask again in %1$d s.</string>
     <string name="fwplus_mr_neighbors_waiting">Waiting for the answer…</string>
     <string name="fwplus_mr_next_hop">Next hop node (!id or name)</string>
@@ -1057,9 +1057,9 @@
     <string name="fwplus_ni_broadcast">Broadcast received</string>
     <string name="fwplus_ni_received">Received (not requested by us)</string>
     <string name="fwplus_no">No</string>
-    <string name="fwplus_node_status">FW+ Node text status</string>
+    <string name="fwplus_node_status">FW+ Node Text Status</string>
     <string name="fwplus_od_admin_key_needed">Needs an admin key on that node</string>
-    <string name="fwplus_od_air_activity">Air activity/10min</string>
+    <string name="fwplus_od_air_activity">Air activity / 10 min</string>
     <string name="fwplus_od_air_caption">Share of each 10-minute window, oldest on the left. The rest is idle.</string>
     <string name="fwplus_od_air_rx">RX</string>
     <string name="fwplus_od_air_rx_bad">RX bad</string>
@@ -1077,15 +1077,15 @@
     <string name="fwplus_od_empty">The node returned no data.</string>
     <string name="fwplus_od_flood_penalty">Flood guard: ignored for %1$s more (penalty %2$d)</string>
     <string name="fwplus_od_fw_version">FW+ version</string>
-    <string name="fwplus_od_fw_version_value">Firmware plus version: %1$d</string>
+    <string name="fwplus_od_fw_version_value">FW+ version: %1$d</string>
     <string name="fwplus_od_hops">Hops: %1$d</string>
     <string name="fwplus_od_last_contact">Last contact: %1$s ago</string>
     <string name="fwplus_od_no_favorites">No favorite nodes.</string>
-    <string name="fwplus_od_no_ignored">No blocked nodes.</string>
+    <string name="fwplus_od_no_ignored">No ignored nodes.</string>
     <string name="fwplus_od_no_response">No response. The node may be out of range or not running FW+ firmware.</string>
     <string name="fwplus_od_node_stats">Node statistics</string>
-    <string name="fwplus_od_nodes">Nodes list (10 recent active)</string>
-    <string name="fwplus_od_nodes_direct">Nodes direct list (2h)</string>
+    <string name="fwplus_od_nodes">Node list (10 most recently active)</string>
+    <string name="fwplus_od_nodes_direct">Direct nodes (2 h)</string>
     <string name="fwplus_od_nodes_favorite">Favorite nodes</string>
     <string name="fwplus_od_nodes_ignored">Ignored nodes</string>
     <string name="fwplus_od_noise_average">Average</string>
@@ -1105,7 +1105,7 @@
     <string name="fwplus_od_ns_clock">Clock</string>
     <string name="fwplus_od_ns_clock_device">Device clock (not verified)</string>
     <string name="fwplus_od_ns_clock_gps">GPS</string>
-    <string name="fwplus_od_ns_clock_mesh">Mesh (from a neighbour)</string>
+    <string name="fwplus_od_ns_clock_mesh">Mesh (from a neighbor)</string>
     <string name="fwplus_od_ns_clock_none">Not set</string>
     <string name="fwplus_od_ns_clock_ntp">NTP / phone</string>
     <string name="fwplus_od_ns_clock_value">%1$s, %2$s (%3$s s)</string>
@@ -1122,13 +1122,13 @@
     <string name="fwplus_od_ns_packets">Packets TX / RX / bad</string>
     <string name="fwplus_od_ns_psram">PSRAM free / total</string>
     <string name="fwplus_od_ns_reboots">Reboots</string>
-    <string name="fwplus_od_ns_relays">Relays / relays cancelled</string>
+    <string name="fwplus_od_ns_relays">Relays / relays canceled</string>
     <string name="fwplus_od_ns_uptime">Uptime</string>
     <string name="fwplus_od_packet_log">Last packets log</string>
     <string name="fwplus_od_packets_progress">%1$d/%2$d</string>
     <string name="fwplus_od_partial">Received %1$d of %2$d packets; the rest did not arrive.</string>
-    <string name="fwplus_od_ping">Ping no-ack</string>
-    <string name="fwplus_od_ping_ack">Ping ack</string>
+    <string name="fwplus_od_ping">Ping (no ACK)</string>
+    <string name="fwplus_od_ping_ack">Ping (ACK)</string>
     <string name="fwplus_od_ping_hops_direct">Hops: direct</string>
     <string name="fwplus_od_ping_how_it_sees">How the node hears us: RSSI %1$d dBm, SNR %2$s dB</string>
     <string name="fwplus_od_ping_how_we_see">How we hear the node: RSSI %1$d dBm, SNR %2$s dB</string>
@@ -1144,9 +1144,9 @@
     <string name="fwplus_od_rt_dest">Destination</string>
     <string name="fwplus_od_rt_manual">manual</string>
     <string name="fwplus_od_rt_next_hop">Next hop</string>
-    <string name="fwplus_od_rx_avg_time">RxTx average time/10min</string>
+    <string name="fwplus_od_rx_avg_time">RxTx average time / 10 min</string>
     <string name="fwplus_od_rx_avg_time_caption">Average time LoRa spends receiving one packet, per 10-minute window, in ms.</string>
-    <string name="fwplus_od_rx_history">RxTx/10min counters</string>
+    <string name="fwplus_od_rx_history">RxTx counters / 10 min</string>
     <string name="fwplus_od_rx_history_caption">Received and sent packets per 10 minutes, oldest on the left.</string>
     <string name="fwplus_od_sender_table">Chattiest nodes</string>
     <string name="fwplus_od_series_ma">Moving average (6)</string>
@@ -1164,12 +1164,12 @@
     <string name="fwplus_opportunistic_auto">Automatic tuning</string>
     <string name="fwplus_opportunistic_auto_summary">Let the node tune its delays based on the topology.</string>
     <string name="fwplus_opportunistic_base_delay">Base delay</string>
-    <string name="fwplus_opportunistic_cancel_on_first_hear">Cancel on first hear</string>
+    <string name="fwplus_opportunistic_cancel_on_first_hear">Cancel when first heard</string>
     <string name="fwplus_opportunistic_cancel_on_first_hear_summary">Abort the retransmission when a duplicate is heard.</string>
     <string name="fwplus_opportunistic_enabled">Opportunistic flooding enabled</string>
     <string name="fwplus_opportunistic_enabled_summary">Enable selective flooding for broadcasts.</string>
     <string name="fwplus_opportunistic_flooding">Opportunistic flooding</string>
-    <string name="fwplus_opportunistic_flooding_summary">Broadcast-only heuristic: retransmission delay D = base + hop × hops − SNR gain × SNR + jitter. The retransmission is cancelled if another copy is heard first. Uses node geolocation.</string>
+    <string name="fwplus_opportunistic_flooding_summary">Broadcast-only heuristic: retransmission delay D = base + hop × hops − SNR gain × SNR + jitter. The retransmission is canceled if another copy is heard first. Uses node geolocation.</string>
     <string name="fwplus_opportunistic_hop_delay">Per-hop delay</string>
     <string name="fwplus_opportunistic_jitter">Jitter</string>
     <string name="fwplus_opportunistic_snr_gain">SNR gain</string>
@@ -1187,10 +1187,10 @@
     <string name="fwplus_position_limiter_enabled">Position limiter enabled</string>
     <string name="fwplus_position_limiter_enabled_summary">Drop duplicate positions sent too frequently.</string>
     <string name="fwplus_position_limiter_summary">Prevents rebroadcasting identical positions within the configured time window.</string>
-    <string name="fwplus_private_mqtt">Private messages secured for MQTT</string>
+    <string name="fwplus_private_mqtt">Keep private messages off MQTT</string>
     <string name="fwplus_private_mqtt_summary">Never send private messages to MQTT, even messages addressed to the radio node.</string>
     <string name="fwplus_ps_count_share">%1$d (%2$s%)</string>
-    <string name="fwplus_ps_flash">Flash disk</string>
+    <string name="fwplus_ps_flash">Flash storage</string>
     <string name="fwplus_ps_heap">Heap memory</string>
     <string name="fwplus_ps_history">Packet history, 10-minute buckets</string>
     <string name="fwplus_ps_online_nodes">Online nodes</string>
@@ -1203,7 +1203,7 @@
     <string name="fwplus_ps_rx_packets">RX packets</string>
     <string name="fwplus_ps_tx_packets">TX packets</string>
     <string name="fwplus_ps_used_of">%1$s / %2$s (%3$s%)</string>
-    <string name="fwplus_radio_power">FW+ Wi-Fi / BT power</string>
+    <string name="fwplus_radio_power">FW+ Wi-Fi / BT Power</string>
     <string name="fwplus_reset_routing_table">Reset routing table (FW+)</string>
     <string name="fwplus_reset_routing_table_summary">FW+ 1377 and newer. The node forgets every next hop it has learned and learns routes again from traffic; until then its direct messages are flooded. The node does not reboot.</string>
     <string name="fwplus_section">FW+</string>
@@ -1222,13 +1222,13 @@
     <string name="fwplus_sender_group_unknown">Unknown (cannot be decrypted)</string>
     <string name="fwplus_sender_line">%1$s: %2$s (%3$s%)</string>
     <string name="fwplus_sender_window">Two-hour statistics (collected: %1$s)</string>
-    <string name="fwplus_show_remembered_devices">Show out of range</string>
-    <string name="fwplus_show_remembered_devices_count">Show out of range (%1$d)</string>
+    <string name="fwplus_show_remembered_devices">Show remembered</string>
+    <string name="fwplus_show_remembered_devices_count">Show remembered (%1$d)</string>
     <string name="fwplus_slot_card">Node %1$d</string>
     <string name="fwplus_slot_close">Close this card</string>
     <string name="fwplus_slot_locked_update">Wait until the firmware update ends: switching cards now would stop it.</string>
     <string name="fwplus_slot_node_in_other_card">This node is already open in card %1$d. Switch to that card, or close it first.</string>
-    <string name="fwplus_sniffer">FW+ Packet viewer</string>
+    <string name="fwplus_sniffer">FW+ Packet Viewer</string>
     <string name="fwplus_sniffer_by_port">By packet type</string>
     <string name="fwplus_sniffer_by_sender">By sender</string>
     <string name="fwplus_sniffer_empty">No packets match.</string>
@@ -1290,7 +1290,7 @@
     <string name="fwplus_value_seconds">%1$d s</string>
     <string name="fwplus_version">FW+ version</string>
     <string name="fwplus_version_query_message">The app does not know whether this node runs FW+. Ask it for its FW+ version? If it answers, the FW+ settings appear.</string>
-    <string name="fwplus_version_query_no_response">No response. The node may run stock firmware, a FW+ build too old to answer, or be out of reach. The FW+ settings stay hidden. Opening this screen again asks once more unless you declined.</string>
+    <string name="fwplus_version_query_no_response">No response. The node may run stock firmware, a FW+ build too old to answer, or be out of range. The FW+ settings stay hidden. Opening this screen again asks once more unless you declined.</string>
     <string name="fwplus_version_query_title">Send a FW+ version request?</string>
     <string name="fwplus_version_query_waiting">Waiting for the answer… %1$d s</string>
     <string name="fwplus_wifi_power">Wi-Fi TX power</string>
@@ -1414,8 +1414,8 @@
     <string name="ip_port">Port:</string>
     <string name="json_output_enabled">JSON output enabled</string>
     <string name="jump_to_latest_from">%1$s</string>
-    <string name="jump_to_unread">Unread</string>
     <string name="jump_to_latest_from_and_more">%1$s +%2$d</string>
+    <string name="jump_to_unread">Unread</string>
     <!-- KEY -->
     <string name="key_backup_choice">%1$s, backed up %2$s</string>
     <string name="key_backup_deleted">Key backup deleted</string>
@@ -1493,7 +1493,7 @@
     <!-- LOCAL -->
     <string name="local_mbtiles_file">Local MBTiles File</string>
     <string name="local_network_permission">Local network permission</string>
-    <string name="local_network_permission_blocked_rationale">Local network access is off and Android will not ask again. A radio on your Wi-Fi cannot be found or reached until you turn it on in app settings. A radio on a public address or over a VPN is unaffected.</string>
+    <string name="local_network_permission_blocked_rationale">Local network access is off and the system will not ask again. A radio on your Wi-Fi cannot be found or reached until you turn it on in app settings. A radio on a public address or over a VPN is unaffected.</string>
     <string name="local_network_permission_denied_hint">Local network access is turned off for Meshtastic. If this radio is on your local network, the connection will fail until you allow local network access in system settings.</string>
     <string name="local_network_permission_rationale">Meshtastic needs local network access to find and reach radios on your Wi-Fi. It only looks on the network you are already connected to. Without it, a radio on your Wi-Fi cannot be reached even by typing its address; a radio on a public address or over a VPN is unaffected.</string>
     <string name="local_stats_bad">Bad %1$d</string>
@@ -1512,12 +1512,12 @@
     <!-- LOCATION -->
     <string name="location_disabled">Location access is turned off, can not provide position to mesh.</string>
     <string name="location_permission">Location permission</string>
-    <string name="location_permission_blocked_notice">Location access is turned off and Android will not ask again. Turn it on in app settings whenever you want the map and position sharing back.</string>
+    <string name="location_permission_blocked_notice">Location access is turned off and the system will not ask again. Turn it on in app settings whenever you want the map and position sharing back.</string>
     <string name="location_permission_blocked_toast">Location permission is off. Turn it on in app settings to share your position.</string>
     <string name="location_permission_denied_notice">Without location access, the map will not show where you are and Meshtastic cannot share your position with the mesh. Everything else keeps working, and you can turn it on later.</string>
     <string name="location_permission_rationale">Meshtastic uses your location to place you on the map, measure distance to nodes, and — only if you turn it on — share your position with the mesh. Declining leaves everything else working.</string>
     <string name="location_precise_blocked_toast">Precise location is off. Turn on Use precise location in app settings to share your position.</string>
-    <string name="location_precise_rationale">Sharing your position with the mesh needs precise location, so other nodes see where you are rather than a rough area. When Android asks, choose Precise. The map and everything else keep working with approximate location.</string>
+    <string name="location_precise_rationale">Sharing your position with the mesh needs precise location, so other nodes see where you are rather than a rough area. When the system asks, choose Precise. The map and everything else keep working with approximate location.</string>
     <string name="location_sharing">Location Sharing</string>
     <!-- LOCKDOWN -->
     <string name="lockdown_backoff">Try again in %1$d seconds.</string>
@@ -1595,7 +1595,7 @@
     <string name="map_download_status_paused">Paused</string>
     <string name="map_engine_unavailable">Map unavailable on this device</string>
     <string name="map_engine_unavailable_detail">This build of the app does not include the map renderer for your phone's processor. Everything else works normally.</string>
-    <string name="map_filter">Map Filter\n</string>
+    <string name="map_filter">Map Filter</string>
     <string name="map_filter_all_roles">All</string>
     <string name="map_filter_display_title">Display</string>
     <string name="map_filter_nodes_title">Nodes</string>
@@ -1923,6 +1923,8 @@
     <string name="mqtt_topic_finder_use">Use this topic</string>
     <string name="must_set_region">You must set a region!</string>
     <string name="must_update">You must update this application on the app store (or Github). It is too old to talk to this radio firmware.  Please read our <a href="https://meshtastic.org/docs/software/android/installation">docs</a> on this topic.</string>
+    <string name="must_update_ios">Update Mesh+ 137 from the App Store (or TestFlight). This version is too old to talk to this radio's firmware.</string>
+    <string name="hud_capture_saved_photos">Saved to Photos</string>
     <!-- MUTE -->
     <string name="mute_1_week">1 week</string>
     <string name="mute_8_hours">8 hours</string>
@@ -2054,7 +2056,7 @@
     <string name="notes">Notes</string>
     <!-- NOTIFICATION -->
     <string name="notification_group_mesh">Mesh</string>
-    <string name="notification_permission_blocked_notice">Notifications are turned off and Android will not ask again. Turn them on in app settings to hear about new messages and alerts.</string>
+    <string name="notification_permission_blocked_notice">Notifications are turned off and the system will not ask again. Turn them on in app settings to hear about new messages and alerts.</string>
     <string name="notification_permission_denied_notice">Without notifications, Meshtastic cannot alert you to new messages, new nodes, or a low battery while the app is in the background.</string>
     <string name="notification_permission_rationale">Notifications are how Meshtastic reaches you when the app is not open: new messages, newly discovered nodes, and a radio running low on battery. Nothing else changes if you decline.</string>
     <string name="notification_permissions_description">Meshtastic uses notifications to keep you updated on new messages and other important events. You can update your notification permissions at any time from settings.</string>
@@ -2127,11 +2129,11 @@
     <string name="paxcounter">Paxcounter</string>
     <string name="paxcounter_config">Paxcounter Config</string>
     <!-- PENALTY -->
-    <string name="penalty_card_title">Ignored and punished nodes</string>
+    <string name="penalty_card_title">Ignored and penalized nodes</string>
     <string name="penalty_ignored_title">Ignored on this device</string>
     <string name="penalty_line">%1$s: %2$s left, penalty no. %3$s</string>
     <string name="penalty_none">None</string>
-    <string name="penalty_punished_title">Punished for flooding</string>
+    <string name="penalty_punished_title">Penalized for flooding</string>
     <string name="penalty_unignore">Stop ignoring</string>
     <string name="periodic_position_broadcast">Periodic position broadcast</string>
     <!-- PERMISSION -->
@@ -2147,7 +2149,7 @@
     <string name="permission_state_approximate_only">Approximate only. Sharing your position with the mesh needs precise location.</string>
     <string name="permission_state_blocked">Blocked — tap to open system settings</string>
     <string name="permission_state_denied">Denied — tap to allow</string>
-    <string name="permission_state_not_applicable">Not required on this version of Android</string>
+    <string name="permission_state_not_applicable">Not required on this device</string>
     <string name="permission_state_not_asked">Not asked yet</string>
     <!-- PERMISSIONS -->
     <string name="permissions">Permissions</string>
@@ -2602,7 +2604,7 @@
     <string name="stats_node_summary">This node</string>
     <string name="stats_noise_from_app">Noise floor from the app</string>
     <string name="stats_own_sent_none">Nothing sent by this node was seen yet</string>
-    <string name="stats_own_sent_note">Packets this node sent in the last two hours: what this app sent to it (a traceroute, a message, ...) and the copies the node passes to the phone, while the app was running. Its own position and telemetry are left out: the node also feeds those to the phone on a timer, which cannot be told apart from what it sends to the mesh. Compare with the senders above; a kind of packet sent far more often than by the others points to too busy telemetry settings.</string>
+    <string name="stats_own_sent_note">Packets this node sent in the last two hours while the app was running: what this app sent to it (a traceroute, a message, …) and the copies the node passes to the phone. Its own position and telemetry are left out: the node also feeds those to the phone on a timer, which cannot be told apart from what it sends to the mesh. Compare with the senders above; a kind of packet sent far more often than by the others points to telemetry settings that are too aggressive.</string>
     <string name="stats_own_sent_title">Sent by this node</string>
     <string name="stats_own_sent_total">Total</string>
     <string name="stats_refresh">Refresh</string>
@@ -2627,25 +2629,25 @@
     <string name="tak">TAK (ATAK)</string>
     <string name="tak_config">TAK Configuration</string>
     <string name="tak_server">TAK Server</string>
-    <string name="tak_server_certs_notice">The certificates in the package are unique to this install. After reinstalling the app or regenerating them, export the package again and re-import it in ATAK.</string>
+    <string name="tak_server_certs_notice">The certificates in the package are unique to this install. After reinstalling the app or regenerating them, export the package again and re-import it in ATAK/iTAK.</string>
     <string name="tak_server_channel">TAK Mesh Channel</string>
     <string name="tak_server_channel_desc">Meshtastic channel used for outgoing TAK traffic</string>
     <string name="tak_server_channel_option">%1$d: %2$s</string>
-    <string name="tak_server_client_rejected">A TAK client was turned away because its certificate does not belong to this install. In ATAK, remove the old Meshtastic server connection, then export the data package again and import it.</string>
+    <string name="tak_server_client_rejected">A TAK client was turned away because its certificate does not belong to this install. In ATAK/iTAK, remove the old Meshtastic server connection, then export the data package again and import it.</string>
     <string name="tak_server_enabled">Enable Local TAK Server</string>
-    <string name="tak_server_enabled_desc">Starts a local TLS server on port 8089 for ATAK connections</string>
-    <string name="tak_server_export_data_package_desc">Generate .zip for ATAK to connect to this server</string>
+    <string name="tak_server_enabled_desc">Starts a local TLS server on port 8089 for ATAK/iTAK connections</string>
+    <string name="tak_server_export_data_package_desc">Generate .zip for ATAK/iTAK to connect to this server</string>
     <string name="tak_server_export_failed">Could not export the TAK data package: the server certificates are unavailable.</string>
     <string name="tak_server_loading">…</string>
     <string name="tak_server_mesh_to_cot">Mesh to CoT Converter</string>
-    <string name="tak_server_mesh_to_cot_desc">Show Meshtastic nodes on the ATAK map as contacts</string>
+    <string name="tak_server_mesh_to_cot_desc">Show Meshtastic nodes on the ATAK/iTAK map as contacts</string>
     <string name="tak_server_permission_blocked">The TAK server needs local network access to accept connections, and Android will not ask again. It has been turned off for now — turn the permission on in app settings and switch it back on.</string>
     <string name="tak_server_regenerate_certs">Regenerate Certificates</string>
     <string name="tak_server_regenerate_certs_confirm">Regenerate</string>
     <string name="tak_server_regenerate_certs_desc">Issue a new server and client identity for this install</string>
-    <string name="tak_server_regenerate_certs_done">New certificates issued. Export the data package again and re-import it in ATAK.</string>
+    <string name="tak_server_regenerate_certs_done">New certificates issued. Export the data package again and re-import it in ATAK/iTAK.</string>
     <string name="tak_server_regenerate_certs_failed">Could not regenerate the TAK certificates.</string>
-    <string name="tak_server_regenerate_certs_message">ATAK will not be able to connect until you export the data package again and re-import it. Every previously exported package stops working.</string>
+    <string name="tak_server_regenerate_certs_message">ATAK/iTAK will not be able to connect until you export the data package again and re-import it. Every previously exported package stops working.</string>
     <string name="tak_server_section">Server</string>
     <string name="tak_server_status">Status</string>
     <plurals name="tak_server_status_connected">
@@ -2656,8 +2658,8 @@
     <string name="tak_server_status_not_running">TAK Server is not running</string>
     <string name="tak_server_status_off">Off</string>
     <string name="tak_server_status_starting">Starting TAK Server</string>
-    <string name="tak_server_status_unavailable">Local TAK Server is available in Meshtastic for Android</string>
-    <string name="tak_server_status_waiting">Listening on 127.0.0.1:8089 — waiting for ATAK</string>
+    <string name="tak_server_status_unavailable">The local TAK server is only available in the Android app</string>
+    <string name="tak_server_status_waiting">Listening on 127.0.0.1:8089 — waiting for ATAK/iTAK</string>
     <string name="tak_server_test_card_title">TAK Mesh Test (Debug)</string>
     <string name="tak_server_test_idle">Send all %1$d test fixtures to mesh</string>
     <string name="tak_server_test_protocol_v1_label">V1 (legacy firmware &lt; 2.8.0 — PLI + chat only)</string>
@@ -2668,7 +2670,7 @@
     <string name="tak_server_test_results_v2">%1$d passed, %2$d expected drop, %3$d failed of %4$d/%5$d</string>
     <string name="tak_server_test_run">Run</string>
     <string name="tak_server_test_running">Running: %1$s</string>
-    <string name="tak_server_v1_fallback_notice">Connected node firmware doesn't support full TAK integration — only location and chat messages will bridge to ATAK. Markers and other event types need firmware 2.8.0 or newer.</string>
+    <string name="tak_server_v1_fallback_notice">Connected node firmware doesn't support full TAK integration — only location and chat messages will bridge to ATAK/iTAK. Markers and other event types need firmware 2.8.0 or newer.</string>
     <string name="telemetry">Telemetry</string>
     <string name="telemetry_config">Telemetry Config</string>
     <string name="temperature">Temp</string>

@@ -115,6 +115,8 @@ kotlin {
                 implementation(projects.feature.settings)
                 implementation(projects.feature.docs)
                 implementation(projects.feature.node)
+                // Its iOS SceneViewer draws through a factory the app registers (DeviceModelBridge.kt).
+                implementation("io.github.sceneview:sceneview-compose:${libs.versions.sceneview.get()}")
                 implementation(projects.feature.messaging)
                 implementation(projects.feature.connections)
                 implementation(projects.feature.map)

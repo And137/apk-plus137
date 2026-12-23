@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -56,10 +57,14 @@ import io.ktor.client.HttpClient
 import okio.Path.Companion.toPath
 import org.koin.compose.KoinIsolatedContext
 import org.koin.compose.koinInject
+import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.model.DeviceAddress
 import org.meshtastic.core.navigation.TopLevelDestination
 import org.meshtastic.core.navigation.rememberMultiBackstack
 import org.meshtastic.core.repository.UiPrefs
+import org.meshtastic.core.resources.Res
+import org.meshtastic.core.resources.app_too_old
+import org.meshtastic.core.resources.must_update_ios
 import org.meshtastic.core.ui.component.LocalBottomBarExtra
 import org.meshtastic.core.ui.component.LocalBottomBarExtraFillsBottomInset
 import org.meshtastic.core.ui.component.LocalCompactTopBar
@@ -79,7 +84,6 @@ import org.meshtastic.ios.navigation.iosNavGraph
 import org.meshtastic.ios.platform.DONE_BAR_HEIGHT
 import org.meshtastic.ios.platform.IosBackgroundRefresh
 import org.meshtastic.ios.platform.IosKeyboard
-import org.meshtastic.ios.platform.IosLinkJournal
 import org.meshtastic.ios.platform.KeyboardDoneBar
 import org.meshtastic.ios.platform.rememberKeyboardPadding
 import platform.UIKit.UIViewController
@@ -96,8 +100,6 @@ private fun startApp() {
     appStarted = true
     installCrashLog()
     Logger.i { "Mesh+ 137 iOS — Starting" }
-    IosLinkJournal.installLinkLog()
-    IosLinkJournal.log("app process started")
     IosCardHost.startUp()
 }
 
@@ -177,6 +179,7 @@ private fun MeshPlusApp(uiViewModel: UIViewModel) {
 @Suppress("ViewModelForwarding")
 @Composable
 private fun IosMainScreen(uiViewModel: UIViewModel) {
+    IosAppVersionCheck(uiViewModel)
     val multiBackstack =
         rememberMultiBackstack(
             // Land on Connections for first-run / no-device-selected; otherwise on Nodes.
@@ -240,6 +243,30 @@ private fun IosMainScreen(uiViewModel: UIViewModel) {
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * The radio's firmware names the oldest app it can talk to (`min_app_version`, an Android version code). The iOS app is
+ * built from the same sources, so it carries the same version code; when the radio asks for a newer one, tell the user
+ * to update from the App Store and drop the connection, as the Android app does. Skipped in debug builds, like Android.
+ */
+@Suppress("ViewModelForwarding")
+@Composable
+private fun IosAppVersionCheck(uiViewModel: UIViewModel) {
+    val connectionState by uiViewModel.connectionState.collectAsStateWithLifecycle()
+    val myNodeInfo by uiViewModel.myNodeInfo.collectAsStateWithLifecycle()
+    LaunchedEffect(connectionState, myNodeInfo) {
+        val info = myNodeInfo ?: return@LaunchedEffect
+        if (connectionState != ConnectionState.Connected || IosBuildConfig.IS_DEBUG) return@LaunchedEffect
+        if (info.minAppVersion > IosBuildConfig.VERSION_CODE) {
+            Logger.w { "App too old: radio wants ${info.minAppVersion}, app is ${IosBuildConfig.VERSION_CODE}" }
+            uiViewModel.showAlert(
+                titleRes = Res.string.app_too_old,
+                messageRes = Res.string.must_update_ios,
+                onConfirm = { uiViewModel.setDeviceAddress("n") },
+            )
         }
     }
 }

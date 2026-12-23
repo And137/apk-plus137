@@ -37,6 +37,16 @@ interface BluetoothRepository {
     fun isBonded(address: String): Boolean
 
     /**
+     * apk-plus137: whether this phone paired with the radio before, which lets a connection skip the long wait for a
+     * PIN. Where the system reports bonds (Android) that is the bond; iOS hides them, so its repository remembers the
+     * radios whose notifications it confirmed (see [recordPairing]), as the stock Meshtastic iOS app does.
+     */
+    fun hasPairedBefore(address: String): Boolean = isBonded(address)
+
+    /** apk-plus137: records that a link to [address] did ([paired]) or did not get paired; for [hasPairedBefore]. */
+    fun recordPairing(address: String, paired: Boolean) = Unit
+
+    /**
      * Initiates bonding with the given device.
      *
      * @param pin The node's 6-digit pairing PIN, if known. Where the platform allows it, the PIN request is answered
