@@ -126,6 +126,18 @@ class FwPlusFirmwareTest {
     }
 
     @Test
+    fun hydraBlegraceResolvesAsTheHydraAndKeepsItsOwnUpdateFiles() {
+        assertEquals("hydra", fwPlusBaseEnv("hydra_blegrace"))
+        assertEquals("hydra", fwPlusBaseEnv("hydra"))
+        val hydra = DeviceHardware(architecture = "esp32", platformioTarget = "hydra")
+        assertEquals("hydra_blegrace", hydra.withFwPlusVariantTarget("hydra_blegrace").platformioTarget)
+        assertEquals("hydra", hydra.withFwPlusVariantTarget("hydra").platformioTarget)
+        assertFalse(fwPlusHasBleUdpVariant("hydra_blegrace"))
+        assertEquals(13728, fwPlusVersionOf("2.8.3.13728HyG"))
+        assertTrue(firmwareVersionMatches("2.8.3.13728HyG", "2.8.3.13728"))
+    }
+
+    @Test
     fun variantChoiceIsOfferedOnlyForBoardsWithBothBuilds() {
         assertTrue(fwPlusHasBleUdpVariant("seeed_xiao_nrf52840_kit"))
         assertTrue(fwPlusHasBleUdpVariant("seeed_xiao_nrf52840_kit_bleudp"))

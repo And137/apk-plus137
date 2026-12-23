@@ -54,13 +54,11 @@ fun isFwPlusBleUdpBridgeBuild(pioEnv: String?): Boolean = pioEnv?.endsWith(BLE_U
 private const val BLE_UDP_SUFFIX = "_bleudp"
 
 /**
- * The PlatformIO env of the board a FW+ variant build is made for ("rak4631_bleudp" -> "rak4631"), which the hardware
- * catalog and the bootloader / SoftDevice tables know; any other env unchanged.
+ * The PlatformIO env of the board a FW+ variant build is made for ("rak4631_bleudp" -> "rak4631", "hydra_blegrace" ->
+ * "hydra"), which the hardware catalog and the bootloader / SoftDevice tables know; any other env unchanged.
  */
-fun fwPlusBaseEnv(pioEnv: String?): String? = when (pioEnv) {
-    FW_PLUS_BMNODE_ENV -> FW_PLUS_PROMICRO_ENV
-    else -> pioEnv?.removeSuffix(BLE_UDP_SUFFIX)?.ifEmpty { null }
-}
+fun fwPlusBaseEnv(pioEnv: String?): String? =
+    FW_PLUS_OWN_FILE_VARIANTS[pioEnv] ?: pioEnv?.removeSuffix(BLE_UDP_SUFFIX)?.ifEmpty { null }
 
 /**
  * The BMnode build of the Pro Micro board: same nRF52840 hardware and bootloader as [FW_PLUS_PROMICRO_ENV], but its own
@@ -71,11 +69,22 @@ private const val FW_PLUS_BMNODE_ENV = "nrf52_promicro_diy_bmnode"
 private const val FW_PLUS_PROMICRO_ENV = "nrf52_promicro_diy_tcxo"
 
 /**
+ * The Hydra build with the Bluetooth link grace (FW+ 13728, suffix "HyG"): same board as "hydra" (hardware model 39),
+ * but its own release files ("firmware-hydra_blegrace-..."), so an update keeps the variant.
+ */
+private const val FW_PLUS_HYDRA_BLEGRACE_ENV = "hydra_blegrace"
+
+/** FW+ variant builds with their own release files, by env, mapped to the env of their board. */
+private val FW_PLUS_OWN_FILE_VARIANTS =
+    mapOf(FW_PLUS_BMNODE_ENV to FW_PLUS_PROMICRO_ENV, FW_PLUS_HYDRA_BLEGRACE_ENV to "hydra")
+
+/**
  * Points [DeviceHardware.platformioTarget] at the node's own FW+ variant build, so an update downloads the files of
- * that variant ("firmware-rak4631_bleudp-...", "firmware-nrf52_promicro_diy_bmnode-...") and the node keeps it.
+ * that variant ("firmware-rak4631_bleudp-...", "firmware-nrf52_promicro_diy_bmnode-...", "firmware-hydra_blegrace-...")
+ * and the node keeps it.
  */
 fun DeviceHardware.withFwPlusVariantTarget(pioEnv: String?): DeviceHardware =
-    if (pioEnv != null && (isFwPlusBleUdpBridgeBuild(pioEnv) || pioEnv == FW_PLUS_BMNODE_ENV)) {
+    if (pioEnv != null && (isFwPlusBleUdpBridgeBuild(pioEnv) || pioEnv in FW_PLUS_OWN_FILE_VARIANTS)) {
         copy(platformioTarget = pioEnv)
     } else {
         this
@@ -87,7 +96,7 @@ private val FW_PLUS_BLE_UDP_BOARDS =
 
 /** True when FW+ releases have both a standard and a "_bleudp" build for the board of [pioEnv] (either variant). */
 fun fwPlusHasBleUdpVariant(pioEnv: String?): Boolean =
-    pioEnv != FW_PLUS_BMNODE_ENV && fwPlusBaseEnv(pioEnv) in FW_PLUS_BLE_UDP_BOARDS
+    pioEnv !in FW_PLUS_OWN_FILE_VARIANTS && fwPlusBaseEnv(pioEnv) in FW_PLUS_BLE_UDP_BOARDS
 
 /**
  * The PlatformIO env of the FW+ build to install on the board of [pioEnv]: its "_bleudp" build when [bridge] is true,
