@@ -168,6 +168,9 @@ fun PositionConfigScreenCommon(viewModel: RadioConfigViewModel, onBack: () -> Un
     // changed it (it still equals the place the node reported before).
     var locationInput by rememberSaveable(stateSaver = PositionStateSaver) { mutableStateOf(currentPosition) }
     var shownNodePosition by remember { mutableStateOf(currentPosition) }
+    // Kept as an effect on purpose: doing this in the composition body would write locationInput, which this same
+    // composition reads, and Compose discourages such writes during composition. Here it runs once per new position.
+    @Suppress("UnnecessaryLaunchedEffect")
     LaunchedEffect(currentPosition) {
         if (currentPosition != shownNodePosition) {
             if (locationInput == shownNodePosition) locationInput = currentPosition
