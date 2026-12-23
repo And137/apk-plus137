@@ -85,6 +85,9 @@ interface CustomEmojiPrefs {
     fun setPreferredSkinToneIndex(index: Int)
 }
 
+/** apk-plus137: how many Bluetooth radios [UiPrefs.connectedBleAddresses] keeps. */
+const val MAX_CONNECTED_BLE = 10
+
 /** Reactive interface for general UI preferences. */
 @Suppress("TooManyFunctions")
 interface UiPrefs {
@@ -173,6 +176,17 @@ interface UiPrefs {
     val rememberedBleNames: StateFlow<Map<String, String>>
 
     fun rememberBleName(address: String, name: String)
+
+    /**
+     * apk-plus137: the Bluetooth radios this phone connected to, newest first, at most [MAX_CONNECTED_BLE]. iOS gives
+     * apps no list of bonded devices, so this is the list "show remembered devices" offers there; Android keeps using
+     * the system's bonded devices and never fills it.
+     */
+    val connectedBleAddresses: StateFlow<List<String>>
+
+    fun rememberConnectedBle(address: String)
+
+    fun forgetConnectedBle(address: String)
 
     val showQuickChat: StateFlow<Boolean>
 

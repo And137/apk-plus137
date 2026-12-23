@@ -636,3 +636,36 @@ Shared code, so Android gets it too. All but the first entry come from the Mac s
 
 Reported on iOS after the Bluetooth fixes of 137.34 (build 6/7): the app no longer remembers nodes connected before. Checked on the shared code (cf479f28b8..9dcf77862c): nothing there touches the lists of remembered nodes. `ScannerViewModel`, `UiPrefsImpl`, `CommonGetDiscoveredDevicesUseCase` and the Android bonded list (`AndroidGetDiscoveredDevicesUseCase`, system bond table) are unchanged, so Android is not affected. On iOS the shared code has no list of earlier nodes at all: `IosGetDiscoveredDevicesUseCase` has no bonded source (iOS lists no bonded devices), so a Bluetooth node shows only while it advertises, or while it is the selected device. Only the last advertised name is kept (`UiPrefs.rememberedBleNames`).
 What did change on the iOS side: `CoreBluetoothBleConnection` (its own CBCentralManager for the ESP32 OTA) and `refreshServiceCache` (a targeted service lookup when the expected service is missing). Please check on a device whether that second central manager or the lookup disturbs the scan or the selected-device address (`currentDeviceAddressFlow`), and whether the node came back as before under 137.33 (build 5). If it did, the cause is in that code; if it never worked on iOS, a list of earlier nodes would be a new feature (keep the last connected addresses and names in `UiPrefs`, list them under "show remembered devices").
+
+**Answer from the Mac session (2026-12-23): not a regression, the list never existed on iOS.** The remembered
+Bluetooth list in the shared code comes only from the system's bonded devices (`AndroidGetDiscoveredDevicesUseCase`);
+`IosGetDiscoveredDevicesUseCase` has had no Bluetooth source since the first iOS client (8d6acede8), so on iOS a radio
+showed only while advertising or while selected. The CoreBluetooth code of builds 6/7 runs only for the ESP32 OTA and
+when a connection lacks the Meshtastic service; it touches neither the scan nor `currentDeviceAddressFlow`.
+
+New on the Mac (next iOS build): `UiPrefs.connectedBleAddresses` (newest first, `MAX_CONNECTED_BLE` = 10,
+`rememberConnectedBle` / `forgetConnectedBle`, key `connected-ble` in the shared `ui` store). The iOS card records each
+Bluetooth radio it reaches Connected on (`IosCard.start`), and `IosGetDiscoveredDevicesUseCase` lists them as Bluetooth
+entries (`MeshtasticBleDevice(address, rememberedName)`), so "show remembered devices" and the selected-device rule
+work as on Android; a long press removes one (`DeviceList(forgettableBle, onForgetBle)`). Android never fills the list,
+so nothing changes there; the `UiPrefs` interface and `FakeAppPreferences` gained the three members.
+
+**Shared UI changes from the Mac session (2026-12-23), also on Android:**
+- Bluetooth names: iOS can report only the start of the advertised name ("Me" of "Meshtastic_835c").
+  `UiPrefsImpl.rememberBleName` no longer overwrites a remembered name with its own prefix, `DeviceListEntry.Ble` shows
+  the remembered name when it extends the advertised one, and the iOS card records the firmware's name
+  (`Shortname_abcd` / `Meshtastic_abcd`, the suffix being the low 16 bits of the node number) once connected over BLE.
+- Device rows (`DeviceListItem`): the RSSI moved under the address. In the trailing row it left the name and MAC a
+  column a few letters wide with large fonts (seen on Android).
+- Message input: the byte counter sits at the right end of the formatting toolbar while that shows; under the field
+  only when the toolbar is hidden and the message is near the limit (no empty supporting-text slot any more).
+- Message list: a translucent "Unread" button (arrow up, `JumpToUnreadButton`) when messages that poured in at the
+  bottom were marked read there; it keeps the oldest one that was unread and scrolls up to it, gone once it is on
+  screen. Opening a conversation still scrolls to the first unread by itself, as before.
+- Message top bar: back is any tap in the first 120 dp of the bar, its status-bar strip included; the arrow itself is
+  unchanged. Taps are logged as "BackTap" (debug).
+- iOS edit menu of the message field (`RaisedTextMenu(text, focused)`): the state-based field calls the `showMenu`
+  overload with autofill, which iOS drops when moved off the field, so it goes through unmoved; a caret menu is held
+  back for 1 s after focusing and after each edit (Compose re-showed it dozens of times while the keyboard came up).
+- For the PC: the full check on the Mac fails only on `PositionConfigScreen.kt:171` (UnnecessaryLaunchedEffect, from
+  c0bf91cf6, build 35); left untouched here.

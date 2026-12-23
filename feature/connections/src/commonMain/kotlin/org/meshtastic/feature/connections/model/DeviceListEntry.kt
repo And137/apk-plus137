@@ -51,10 +51,16 @@ sealed class DeviceListEntry(
         val device: BleDevice,
         override val bonded: Boolean = device.isBonded,
         override val node: Node? = null,
-        /** The name this radio advertised before, for an advertisement that came without one. */
+        /**
+         * The name this radio advertised before, for an advertisement that came without one or with only its start (iOS
+         * can hand over "Me" of "Meshtastic_835c").
+         */
         val rememberedName: String? = null,
     ) : DeviceListEntry(
-        name = device.name ?: rememberedName ?: "unnamed-${device.address.take(SHORT_ID_LENGTH)}",
+        name =
+        rememberedName?.takeIf { device.name == null || it.startsWith(device.name.orEmpty()) }
+            ?: device.name
+            ?: "unnamed-${device.address.take(SHORT_ID_LENGTH)}",
         fullAddress = "${InterfaceId.BLUETOOTH.id}${device.address}",
         bonded = bonded,
         node = node,

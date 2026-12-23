@@ -114,6 +114,8 @@ fun DeviceList(
     header: (@Composable () -> Unit)? = null,
     remembered: RememberedDevicesToggle? = null,
     deviceLabels: DeviceLabels? = null,
+    forgettableBle: Set<String> = emptySet(),
+    onForgetBle: (DeviceListEntry.Ble) -> Unit = {},
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
     if (showAddDialog) ManualAddressSheet(onAdd = onAddManualAddress, onDismiss = { showAddDialog = false })
@@ -140,6 +142,8 @@ fun DeviceList(
                     remembered = remembered?.let { it.copy(hiddenCount = it.hiddenBle) },
                     labels = labels,
                     onEditLabel = editLabel,
+                    forgettable = forgettableBle,
+                    onForget = onForgetBle,
                 )
 
             DeviceType.TCP ->
@@ -207,6 +211,8 @@ private fun LazyListScope.bluetoothSection(
     remembered: RememberedDevicesToggle?,
     labels: Map<String, String>,
     onEditLabel: ((DeviceListEntry) -> Unit)?,
+    forgettable: Set<String>,
+    onForget: (DeviceListEntry.Ble) -> Unit,
 ) {
     item(key = "header:ble", contentType = "header") {
         DeviceSectionHeader(
@@ -224,12 +230,15 @@ private fun LazyListScope.bluetoothSection(
     }
     rememberedToggleItem(remembered, key = "toggle:ble-remembered")
     items(bleDevices, key = { device -> "ble:${device.fullAddress}" }, contentType = { "device" }) { device ->
+        // apk-plus137: a radio remembered from an earlier connection (iOS) can be removed with a long press.
+        val ble = device as? DeviceListEntry.Ble
         DeviceCard(
             device = device,
             connectionState = connectionState,
             selectedDevice = selectedDevice,
             onSelect = onSelectDevice,
             modifier = Modifier.animateItem(),
+            onDelete = ble?.takeIf { it.device.address in forgettable }?.let { entry -> { onForget(entry) } },
             label = labels[device.fullAddress],
             onEditLabel = onEditLabel,
         )

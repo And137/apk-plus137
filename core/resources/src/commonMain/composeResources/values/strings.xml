@@ -1414,6 +1414,7 @@
     <string name="ip_port">Port:</string>
     <string name="json_output_enabled">JSON output enabled</string>
     <string name="jump_to_latest_from">%1$s</string>
+    <string name="jump_to_unread">Unread</string>
     <string name="jump_to_latest_from_and_more">%1$s +%2$d</string>
     <!-- KEY -->
     <string name="key_backup_choice">%1$s, backed up %2$s</string>

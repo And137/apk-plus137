@@ -43,12 +43,14 @@ import org.meshtastic.core.database.DatabaseManager
 import org.meshtastic.core.database.IosOpenCardDatabases
 import org.meshtastic.core.datastore.di.DataStoreScope
 import org.meshtastic.core.model.ConnectionState
+import org.meshtastic.core.model.InterfaceId
 import org.meshtastic.core.repository.MeshNotificationManager
 import org.meshtastic.core.repository.MeshPrefs
 import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.RadioController
 import org.meshtastic.core.repository.RadioPrefs
 import org.meshtastic.core.repository.ServiceRepository
+import org.meshtastic.core.repository.UiPrefs
 import org.meshtastic.core.service.MeshLogCleanup
 import org.meshtastic.core.service.MeshServiceOrchestrator
 import org.meshtastic.feature.connections.NO_DEVICE_SELECTED
@@ -104,6 +106,42 @@ class IosCard internal constructor(val slot: Int) {
         scope.launch(ioDispatcher) { koin.get<MeshLogCleanup>().runHourly() }
         // Which node this card holds, so another card is not opened on it (they would fight over its one connection).
         scope.launch { koin.get<MeshPrefs>().deviceAddress.collect { IosCardRegistry.publishDevice(slot, it) } }
+        // iOS lists no bonded devices: remember each Bluetooth radio this card connects to, for "show remembered".
+        scope.launch {
+            combine(koin.get<MeshPrefs>().deviceAddress, koin.get<ServiceRepository>().connectionState) {
+                    address,
+                    state,
+                ->
+                address.takeIf { state == ConnectionState.Connected }
+            }
+                .collect { address ->
+                    if (address != null && address.firstOrNull() == InterfaceId.BLUETOOTH.id) {
+                        koin.get<UiPrefs>().rememberConnectedBle(address.drop(1))
+                    }
+                }
+        }
+        // The radio's Bluetooth name as the firmware builds it (getDeviceName), since iOS can show only the start of
+        // the advertised one: short name, "_" and the last 4 hex digits of the MAC (the low 16 bits of the node num).
+        scope.launch {
+            combine(
+                koin.get<MeshPrefs>().deviceAddress,
+                koin.get<ServiceRepository>().connectionState,
+                koin.get<NodeRepository>().ourNodeInfo,
+            ) { address, state, node ->
+                val shortName = node?.user?.short_name?.takeIf { it.isNotBlank() }
+                val connected = state == ConnectionState.Connected
+                val bleAddress = address?.takeIf { connected && it.firstOrNull() == InterfaceId.BLUETOOTH.id }
+                if (bleAddress != null && node != null && shortName != null) {
+                    bleAddress.drop(1) to bleDeviceName(shortName, node.num)
+                } else {
+                    null
+                }
+            }
+                .distinctUntilChanged()
+                .collect { pair ->
+                    pair?.let { (address, name) -> koin.get<UiPrefs>().rememberBleName(address, name) }
+                }
+        }
     }
 
     /** Disconnects the card's node and forgets it, as "Disconnect" on the Connections screen does. */
@@ -243,4 +281,14 @@ object IosCardHost {
             ?.sorted()
             .orEmpty()
     }
+}
+
+private const val MAC_SUFFIX_MASK = 0xFFFF
+private const val HEX = 16
+private const val MAC_SUFFIX_DIGITS = 4
+
+/** "Shortname_abcd", or "Meshtastic_abcd" while the short name is the default "abcd", as the firmware names it. */
+private fun bleDeviceName(shortName: String, nodeNum: Int): String {
+    val suffix = (nodeNum and MAC_SUFFIX_MASK).toString(HEX).padStart(MAC_SUFFIX_DIGITS, '0')
+    return if (shortName == suffix) "Meshtastic_$suffix" else "${shortName}_$suffix"
 }

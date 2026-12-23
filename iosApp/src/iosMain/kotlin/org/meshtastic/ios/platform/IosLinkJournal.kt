@@ -106,7 +106,7 @@ object IosLinkJournal {
 
     private const val LINK_LOG_NAME = "link-log.txt"
     private const val LINK_LOG_MAX_BYTES = 1024L * 1024L
-    private val FIRMWARE_PATTERN = Regex("OTA|DFU|Dfu|[Ff]irmware")
+    private val FIRMWARE_PATTERN = Regex("OTA|DFU|Dfu|[Ff]irmware|TextMenu|BackTap")
     private val LINK_PATTERN =
         Regex("Tcp|TCP|onConnectionChanged|transport|Socket|socket|Disconnect|liveness|Liveness|EOF|Connecting to|BLE")
 }

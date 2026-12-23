@@ -93,7 +93,9 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentMap
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.common.util.HomoglyphCharacterStringTransformer
 import org.meshtastic.core.model.ConnectionState
@@ -123,6 +125,7 @@ import org.meshtastic.core.ui.util.isFromSoftKeyboard
 import org.meshtastic.feature.messaging.component.ActionModeTopBar
 import org.meshtastic.feature.messaging.component.DeleteMessageDialog
 import org.meshtastic.feature.messaging.component.FormattingToolbar
+import org.meshtastic.feature.messaging.component.JumpToUnreadButton
 import org.meshtastic.feature.messaging.component.MESSAGE_CHARACTER_LIMIT_BYTES
 import org.meshtastic.feature.messaging.component.MessageMenuAction
 import org.meshtastic.feature.messaging.component.MessageSearchBar
@@ -140,6 +143,10 @@ private const val FORMATTING_TOOLBAR_MIN_CHARS = 3
 
 // Byte counter appears only once the draft is within this much of the limit.
 private const val COUNTER_VISIBLE_WITHIN_BYTES = 20
+
+/** Older pages to load at most while looking for the first unread message, and how long to wait for each. */
+private const val UNREAD_ANCHOR_PAGE_LOADS = 20
+private const val UNREAD_ANCHOR_PAGE_WAIT_MS = 2_000L
 
 /**
  * The main screen for displaying and sending messages to a contact or channel.
@@ -312,6 +319,58 @@ fun MessageScreen(
             // If no unread messages, just scroll to bottom (most recent)
             listState.scrollToItem(0)
             hasPerformedInitialScroll = true
+        }
+    }
+
+    // apk-plus137: the oldest message that was unread, kept after it is marked read — messages that pour in at the
+    // bottom (after the node connects) are marked read there within a second, which would lose where they began.
+    // Cleared once it is on screen.
+    var unreadAnchorUuid by rememberSaveable(contactKey) { mutableStateOf<Long?>(null) }
+    LaunchedEffect(firstUnreadMessageUuid) {
+        val uuid = firstUnreadMessageUuid
+        if (unreadAnchorUuid == null && uuid != null) unreadAnchorUuid = uuid
+    }
+    val unreadAnchorIndex by
+        remember(pagedMessages.itemCount, unreadAnchorUuid) {
+            derivedStateOf {
+                unreadAnchorUuid?.let { uuid ->
+                    pagedMessages.itemSnapshotList.indexOfFirst { it?.uuid == uuid }.takeIf { it != -1 }
+                }
+            }
+        }
+    // Reversed list: a higher index is older, so above the screen. Not loaded yet means older still.
+    val showJumpToUnread by remember {
+        derivedStateOf {
+            val visible = listState.layoutInfo.visibleItemsInfo
+            // Not before the opening scroll, which itself goes to the first unread message.
+            hasPerformedInitialScroll &&
+                unreadAnchorUuid != null &&
+                visible.isNotEmpty() &&
+                unreadAnchorIndex.let { it == null || it > visible.last().index }
+        }
+    }
+    LaunchedEffect(unreadAnchorIndex) {
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.map { it.index } }
+            .collect { visible -> if (unreadAnchorIndex?.let { it in visible } == true) unreadAnchorUuid = null }
+    }
+    val jumpToUnread: () -> Unit = {
+        coroutineScope.launch {
+            // Older pages load as the list nears its end, so step there until the message turns up.
+            repeat(UNREAD_ANCHOR_PAGE_LOADS) { _ ->
+                val uuid = unreadAnchorUuid ?: return@launch
+                val index = pagedMessages.itemSnapshotList.indexOfFirst { it?.uuid == uuid }
+                if (index != -1) {
+                    // Show it near the top, with the messages that followed it below.
+                    val visibleCount = listState.layoutInfo.visibleItemsInfo.size.coerceAtLeast(1)
+                    listState.animateScrollToItem((index - (visibleCount - 1)).coerceAtLeast(0))
+                    return@launch
+                }
+                val loaded = pagedMessages.itemCount
+                listState.scrollToItem(loaded - 1)
+                withTimeoutOrNull(UNREAD_ANCHOR_PAGE_WAIT_MS) {
+                    snapshotFlow { pagedMessages.itemCount }.first { it > loaded }
+                } ?: return@launch
+            }
         }
     }
 
@@ -590,6 +649,13 @@ fun MessageScreen(
             // Show FAB if we can scroll towards the newest messages (index 0).
             if (listState.canScrollBackward) {
                 ScrollToBottomFab(coroutineScope, listState, unreadCount, newestUnreadSender)
+            }
+            if (showJumpToUnread) {
+                // Above the jump-to-latest button when that one shows too (16 dp margin + 56 dp button + 12 dp).
+                JumpToUnreadButton(
+                    onClick = jumpToUnread,
+                    bottomPadding = if (listState.canScrollBackward) 84.dp else 16.dp,
+                )
             }
         }
     }
@@ -910,7 +976,11 @@ internal fun MessageInput(
         if (mentionActive) {
             MentionSuggestions(suggestions = suggestions, onPick = ::insertMention)
         }
-        RaisedTextMenu {
+        // Markdown formatting toolbar — shown once the field is focused and holds enough text to format (iOS parity).
+        val showToolbar = isEnabled && isFocused && currentText.length >= FORMATTING_TOOLBAR_MIN_CHARS
+        val counterColor =
+            if (isOverLimit) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+        RaisedTextMenu(text = textFieldState.text, focused = isFocused) {
             OutlinedTextField(
                 modifier =
                 Modifier.fillMaxWidth()
@@ -943,23 +1013,23 @@ internal fun MessageInput(
                 // newline.
                 keyboardOptions =
                 KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Default),
-                supportingText = {
-                    // The counter is only useful as the limit approaches. Showing 0/200 before a character is typed is
-                    // chrome that every chat client has learned to hide.
-                    if (isEnabled && currentByteLength >= maxByteSize - COUNTER_VISIBLE_WITHIN_BYTES) {
+                // The counter is only useful as the limit approaches. Showing 0/200 before a character is typed is
+                // chrome that every chat client has learned to hide. apk-plus137: null rather than an empty slot, which
+                // still reserved a line under the field and pushed the formatting buttons off centre.
+                // apk-plus137: with the formatting toolbar up the counter sits at its right end instead.
+                supportingText =
+                if (!showToolbar && isEnabled && currentByteLength >= maxByteSize - COUNTER_VISIBLE_WITHIN_BYTES) {
+                    {
                         Text(
                             text = "$currentByteLength/$maxByteSize",
                             style = MaterialTheme.typography.bodySmall,
-                            color =
-                            if (isOverLimit) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
+                            color = counterColor,
                             modifier = Modifier.fillMaxWidth(),
                             textAlign = TextAlign.End,
                         )
                     }
+                } else {
+                    null
                 },
                 // Direct byte limiting via inputTransformation in TextFieldState is complex.
                 // The current approach (show error, disable send) is generally preferred for UX.
@@ -984,9 +1054,15 @@ internal fun MessageInput(
                 },
             )
         }
-        // Markdown formatting toolbar — shown once the field is focused and holds enough text to format (iOS parity).
-        if (isEnabled && isFocused && currentText.length >= FORMATTING_TOOLBAR_MIN_CHARS) {
-            FormattingToolbar(state = textFieldState, modifier = Modifier.padding(horizontal = 8.dp))
+        if (showToolbar) {
+            FormattingToolbar(state = textFieldState, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                Text(
+                    text = "$currentByteLength/$maxByteSize",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = counterColor,
+                    modifier = Modifier.padding(end = 12.dp),
+                )
+            }
         }
     }
 }

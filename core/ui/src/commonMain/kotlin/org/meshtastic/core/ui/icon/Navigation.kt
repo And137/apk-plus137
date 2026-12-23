@@ -22,6 +22,7 @@ import org.jetbrains.compose.resources.vectorResource
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.ic_arrow_back
 import org.meshtastic.core.resources.ic_arrow_downward
+import org.meshtastic.core.resources.ic_arrow_upward
 import org.meshtastic.core.resources.ic_chevron_right
 import org.meshtastic.core.resources.ic_close_fullscreen
 import org.meshtastic.core.resources.ic_expand_less
@@ -46,6 +47,8 @@ val MeshtasticIcons.KeyboardArrowRight: ImageVector
     @Composable get() = vectorResource(Res.drawable.ic_keyboard_arrow_right)
 val MeshtasticIcons.ArrowDownward: ImageVector
     @Composable get() = vectorResource(Res.drawable.ic_arrow_downward)
+val MeshtasticIcons.ArrowUpward: ImageVector
+    @Composable get() = vectorResource(Res.drawable.ic_arrow_upward)
 val MeshtasticIcons.ExpandMore: ImageVector
     @Composable get() = vectorResource(Res.drawable.ic_expand_more)
 val MeshtasticIcons.ExpandLess: ImageVector

@@ -294,6 +294,7 @@ fun ConnectionsScreen(
     val discoveredTcpDevices by scanModel.discoveredTcpDevicesForUi.collectAsStateWithLifecycle()
     val recentTcpDevices by scanModel.recentTcpDevicesForUi.collectAsStateWithLifecycle()
     val showRememberedDevices by scanModel.showRememberedDevices.collectAsStateWithLifecycle()
+    val connectedBleAddresses by scanModel.connectedBleAddresses.collectAsStateWithLifecycle()
     val deviceLabels by scanModel.deviceLabels.collectAsStateWithLifecycle()
     val hiddenRememberedBle by scanModel.hiddenRememberedBleCount.collectAsStateWithLifecycle()
     val hiddenRememberedTcp by scanModel.hiddenRememberedTcpCount.collectAsStateWithLifecycle()
@@ -873,6 +874,8 @@ fun ConnectionsScreen(
                         gateTcpConnect { scanModel.connectToManualAddress(fullAddress) }
                     },
                     onRemoveRecentAddress = { scanModel.removeRecentAddress(it.fullAddress) },
+                    forgettableBle = connectedBleAddresses.toSet(),
+                    onForgetBle = { scanModel.forgetConnectedBle(it.device.address) },
                 )
             }
 

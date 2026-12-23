@@ -18,6 +18,7 @@ package org.meshtastic.feature.messaging.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.AlertDialog
@@ -31,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextRange
@@ -67,7 +69,11 @@ import org.meshtastic.feature.messaging.wrapSelectionWithLink
  * off. The link action opens a URL-entry dialog, or unwraps a selected `[label](url)` back to its label.
  */
 @Composable
-internal fun FormattingToolbar(state: TextFieldState, modifier: Modifier = Modifier) {
+internal fun FormattingToolbar(
+    state: TextFieldState,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
+) {
     var showLinkDialog by remember { mutableStateOf(false) }
     var pendingLinkRange by remember { mutableStateOf<TextRange?>(null) }
 
@@ -96,7 +102,11 @@ internal fun FormattingToolbar(state: TextFieldState, modifier: Modifier = Modif
         }
     }
 
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         FormatButton(MeshtasticIcons.Bold, stringResource(Res.string.format_bold)) { onStyle(InlineStyle.Bold) }
         FormatButton(MeshtasticIcons.Italic, stringResource(Res.string.format_italic)) { onStyle(InlineStyle.Italic) }
         FormatButton(MeshtasticIcons.Strikethrough, stringResource(Res.string.format_strikethrough)) {
@@ -104,6 +114,11 @@ internal fun FormattingToolbar(state: TextFieldState, modifier: Modifier = Modif
         }
         FormatButton(MeshtasticIcons.Code, stringResource(Res.string.format_code)) { onStyle(InlineStyle.Code) }
         FormatButton(MeshtasticIcons.Link, stringResource(Res.string.format_link)) { onLink() }
+        // apk-plus137: the message's byte counter in the free space at the right end.
+        trailing?.let {
+            Spacer(Modifier.weight(1f))
+            it()
+        }
     }
 
     if (showLinkDialog) {

@@ -27,6 +27,7 @@ import org.meshtastic.core.repository.AppPreferences
 import org.meshtastic.core.repository.CustomEmojiPrefs
 import org.meshtastic.core.repository.FilterPrefs
 import org.meshtastic.core.repository.HomoglyphPrefs
+import org.meshtastic.core.repository.MAX_CONNECTED_BLE
 import org.meshtastic.core.repository.MapCameraPosition
 import org.meshtastic.core.repository.MapConsentPrefs
 import org.meshtastic.core.repository.MapFilterPrefs
@@ -171,6 +172,17 @@ class FakeUiPrefs : UiPrefs {
 
     override fun rememberBleName(address: String, name: String) {
         if (name.isNotBlank()) rememberedBleNames.value += (address to name)
+    }
+
+    override val connectedBleAddresses = MutableStateFlow<List<String>>(emptyList())
+
+    override fun rememberConnectedBle(address: String) {
+        connectedBleAddresses.value =
+            (listOf(address) + (connectedBleAddresses.value - address)).take(MAX_CONNECTED_BLE)
+    }
+
+    override fun forgetConnectedBle(address: String) {
+        connectedBleAddresses.value -= address
     }
 
     override val showQuickChat = MutableStateFlow(true)

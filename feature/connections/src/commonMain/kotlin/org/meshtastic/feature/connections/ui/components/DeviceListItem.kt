@@ -19,6 +19,7 @@ package org.meshtastic.feature.connections.ui.components
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -184,12 +185,18 @@ fun DeviceListItem(
                 tint = iconTint,
             )
         },
-        supportingContent = { Text(text = device.displayAddress, style = MaterialTheme.typography.bodyLarge) },
-        trailingContent = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // apk-plus137: the RSSI sits under the address rather than in the trailing row, which ListItem measures
+        // first — with large fonts it left the name and the MAC a column a few letters wide.
+        supportingContent = {
+            Column {
+                Text(text = device.displayAddress, style = MaterialTheme.typography.bodyLarge)
                 if (rssi != null) {
                     Rssi(rssi = displayedRssi, label = rssiLabel.orEmpty())
                 }
+            }
+        },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 onEditLabel?.let { edit ->
                     IconButton(onClick = edit) {
                         Icon(

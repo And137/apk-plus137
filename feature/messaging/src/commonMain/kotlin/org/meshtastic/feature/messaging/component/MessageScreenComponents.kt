@@ -20,6 +20,9 @@ package org.meshtastic.feature.messaging.component
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -64,10 +67,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.isSensitiveData
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
@@ -95,6 +104,7 @@ import org.meshtastic.core.resources.filter_settings
 import org.meshtastic.core.resources.filter_show_count
 import org.meshtastic.core.resources.jump_to_latest_from
 import org.meshtastic.core.resources.jump_to_latest_from_and_more
+import org.meshtastic.core.resources.jump_to_unread
 import org.meshtastic.core.resources.navigate_back
 import org.meshtastic.core.resources.new_messages_below
 import org.meshtastic.core.resources.overflow_menu
@@ -120,6 +130,7 @@ import org.meshtastic.core.ui.component.compactTopBarHeight
 import org.meshtastic.core.ui.component.compactTopBarInsets
 import org.meshtastic.core.ui.icon.ArrowBack
 import org.meshtastic.core.ui.icon.ArrowDownward
+import org.meshtastic.core.ui.icon.ArrowUpward
 import org.meshtastic.core.ui.icon.ChatBubbleOutline
 import org.meshtastic.core.ui.icon.Close
 import org.meshtastic.core.ui.icon.Copy
@@ -144,6 +155,13 @@ import org.meshtastic.proto.ChannelSet
 
 /** apk-plus137 (iOS): how far the channel lock sits below the title's centre, so the island does not cover its top. */
 private val LOCK_ISLAND_CLEARANCE = 3.dp
+
+/** How far from the start of the message bar a tap still goes back, and the back arrow's button. */
+private val BACK_TOUCH_WIDTH = 120.dp
+private val BACK_BUTTON_SIZE = 48.dp
+
+/** How far past [BACK_TOUCH_WIDTH] a finger may drift before lifting. */
+private val BACK_TAP_DRIFT = 24.dp
 
 // region ── ScrollToBottomFab ──
 
@@ -205,6 +223,26 @@ fun BoxScope.ScrollToBottomFab(
         }
     }
 }
+
+/**
+ * apk-plus137: jump back up to the first message that was unread, for when messages poured in at the bottom (after the
+ * node connects) and were marked read there. Translucent so the messages under it stay legible.
+ *
+ * @param bottomPadding Space below it, to sit above [ScrollToBottomFab] when that one shows too.
+ */
+@Composable
+fun BoxScope.JumpToUnreadButton(onClick: () -> Unit, bottomPadding: Dp, modifier: Modifier = Modifier) {
+    ExtendedFloatingActionButton(
+        modifier = modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = bottomPadding),
+        onClick = onClick,
+        containerColor = MaterialTheme.colorScheme.primary.copy(alpha = JUMP_TO_UNREAD_ALPHA),
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        icon = { Icon(imageVector = MeshtasticIcons.ArrowUpward, contentDescription = null) },
+        text = { Text(text = stringResource(Res.string.jump_to_unread), maxLines = 1) },
+    )
+}
+
+private const val JUMP_TO_UNREAD_ALPHA = 0.8f
 
 // endregion
 
@@ -386,6 +424,47 @@ fun ActionModeTopBar(selectedCount: Int, onAction: (MessageMenuAction) -> Unit) 
 // region ── MessageTopBar ──
 
 /**
+ * apk-plus137: a careless tap near the back arrow works too — anywhere in the bar's first [BACK_TOUCH_WIDTH], its
+ * status-bar strip under the Dynamic Island included. A tap that wanders a little still counts: only lifting the finger
+ * outside the corner cancels it. Every touch goes to the iOS link log ("BackTap").
+ */
+private fun Modifier.backTapCorner(onNavigateBack: () -> Unit): Modifier = pointerInput(onNavigateBack) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val reach = BACK_TOUCH_WIDTH.toPx()
+        val start = down.position
+        Logger.d { "BackTap: down x=${start.x.toDp().value.toInt()} y=${start.y.toDp().value.toInt()} dp" }
+        if (start.x >= reach) return@awaitEachGesture
+        val end = waitForUpOrCancellation()?.position
+        if (end != null && end.x < reach + BACK_TAP_DRIFT.toPx()) {
+            Logger.d { "BackTap: back" }
+            onNavigateBack()
+        } else {
+            Logger.d { "BackTap: cancelled (lifted outside or taken by another gesture)" }
+        }
+    }
+}
+
+/** The back arrow, drawn where the IconButton drew it; [backTapCorner] takes the taps, this only tells VoiceOver. */
+@Composable
+private fun BackArrow(onNavigateBack: () -> Unit, modifier: Modifier = Modifier) {
+    val backLabel = stringResource(Res.string.navigate_back)
+    Box(
+        modifier =
+        modifier.size(BACK_BUTTON_SIZE).semantics {
+            role = Role.Button
+            onClick(label = backLabel) {
+                onNavigateBack()
+                true
+            }
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(imageVector = MeshtasticIcons.ArrowBack, contentDescription = backLabel)
+    }
+}
+
+/**
  * The default top app bar for the message screen.
  *
  * @param title The title to display (contact or channel name).
@@ -416,6 +495,8 @@ fun MessageTopBar(
     onNavigateToFilterSettings: () -> Unit = {},
     onSearchClick: () -> Unit = {},
 ) = TopAppBar(
+    // apk-plus137: a careless tap near the back arrow works too; the title there takes no taps.
+    modifier = Modifier.backTapCorner(onNavigateBack),
     expandedHeight = compactTopBarHeight(textOnly = true),
     windowInsets = compactTopBarInsets(),
     title = {
@@ -444,14 +525,8 @@ fun MessageTopBar(
             }
         }
     },
-    navigationIcon = {
-        IconButton(onClick = onNavigateBack) {
-            Icon(
-                imageVector = MeshtasticIcons.ArrowBack,
-                contentDescription = stringResource(Res.string.navigate_back),
-            )
-        }
-    },
+    // apk-plus137: the arrow only draws; taps are taken by the whole bar (backTapCorner).
+    navigationIcon = { BackArrow(onNavigateBack) },
     actions = {
         IconButton(onClick = onSearchClick) {
             Icon(

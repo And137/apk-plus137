@@ -362,10 +362,11 @@ open class ScannerViewModel(
 
             bondedForUi + unbondedScanned
         }
-            // An advertisement without its name falls back to the name the radio advertised before.
+            // An advertisement without its name, or with only its start, falls back to the name the radio
+            // advertised before.
             .combine(uiPrefs.rememberedBleNames) { entries, names ->
                 entries.map { entry ->
-                    if (entry is DeviceListEntry.Ble && entry.device.name == null) {
+                    if (entry is DeviceListEntry.Ble && names[entry.address] != null) {
                         entry.copy(rememberedName = names[entry.address])
                     } else {
                         entry
@@ -770,6 +771,14 @@ open class ScannerViewModel(
         if (!address.startsWith(TCP_DEVICE_PREFIX)) return
         safeLaunch(tag = "addRecentAddress") { recentAddressesDataSource.add(RecentAddress(address, name)) }
     }
+
+    /**
+     * apk-plus137: Bluetooth radios remembered from earlier connections (filled on iOS only, see
+     * [UiPrefs.connectedBleAddresses]); a long press removes one from the list.
+     */
+    val connectedBleAddresses: StateFlow<List<String>> = uiPrefs.connectedBleAddresses
+
+    fun forgetConnectedBle(address: String) = uiPrefs.forgetConnectedBle(address)
 
     /** Removes [address] from the recent-TCP list. */
     fun removeRecentAddress(address: String) {

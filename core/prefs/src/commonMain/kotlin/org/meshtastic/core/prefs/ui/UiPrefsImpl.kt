@@ -38,6 +38,7 @@ import org.meshtastic.core.model.DeviceType
 import org.meshtastic.core.model.util.OnlineWindow
 import org.meshtastic.core.prefs.cachedFlow
 import org.meshtastic.core.prefs.di.UiDataStore
+import org.meshtastic.core.repository.MAX_CONNECTED_BLE
 import org.meshtastic.core.repository.NodeFilterPrefs
 import org.meshtastic.core.repository.UiPrefs
 
@@ -161,8 +162,38 @@ class UiPrefsImpl(private val dataStore: UiDataStore, dispatchers: CoroutineDisp
             .stateIn(scope, SharingStarted.Eagerly, emptyMap())
 
     override fun rememberBleName(address: String, name: String) {
-        if (name.isBlank() || rememberedBleNames.value[address] == name) return
+        val known = rememberedBleNames.value[address]
+        // iOS sometimes reports only the start of the name ("Me" of "Meshtastic_835c"): keep the full one.
+        if (name.isBlank() || known == name || (known != null && known.startsWith(name))) return
         scope.launch { dataStore.edit { it[stringPreferencesKey(BLE_NAME_PREFIX + address)] = name } }
+    }
+
+    override val connectedBleAddresses: StateFlow<List<String>> =
+        dataStore.data
+            .map { prefs -> prefs[KEY_CONNECTED_BLE].orEmpty().split(',').filter { it.isNotBlank() } }
+            .stateIn(scope, SharingStarted.Eagerly, emptyList())
+
+    override fun rememberConnectedBle(address: String) {
+        if (address.isBlank() || connectedBleAddresses.value.firstOrNull() == address) return
+        scope.launch {
+            dataStore.edit { prefs ->
+                val current = prefs[KEY_CONNECTED_BLE].orEmpty().split(',').filter { it.isNotBlank() && it != address }
+                prefs[KEY_CONNECTED_BLE] = (listOf(address) + current).take(MAX_CONNECTED_BLE).joinToString(",")
+            }
+        }
+    }
+
+    override fun forgetConnectedBle(address: String) {
+        scope.launch {
+            dataStore.edit { prefs ->
+                val kept = prefs[KEY_CONNECTED_BLE].orEmpty().split(',').filter { it.isNotBlank() && it != address }
+                if (kept.isEmpty()) {
+                    prefs.remove(KEY_CONNECTED_BLE)
+                } else {
+                    prefs[KEY_CONNECTED_BLE] = kept.joinToString(",")
+                }
+            }
+        }
     }
 
     override val showQuickChat: StateFlow<Boolean> =
@@ -450,6 +481,7 @@ class UiPrefsImpl(private val dataStore: UiDataStore, dispatchers: CoroutineDisp
     companion object {
         val KEY_HAS_SHOWN_NOT_PAIRED_WARNING_PREF = booleanPreferencesKey("has_shown_not_paired_warning")
         val KEY_SHOW_QUICK_CHAT_PREF = booleanPreferencesKey("show-quick-chat")
+        val KEY_CONNECTED_BLE = stringPreferencesKey("connected-ble")
         val KEY_SHOW_REMEMBERED_DEVICES = booleanPreferencesKey("show-remembered-devices")
         const val DEVICE_LABEL_PREFIX = "device-label:"
         const val BLE_NAME_PREFIX = "ble-name:"
