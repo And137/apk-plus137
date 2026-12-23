@@ -669,3 +669,60 @@ so nothing changes there; the `UiPrefs` interface and `FakeAppPreferences` gaine
   back for 1 s after focusing and after each edit (Compose re-showed it dozens of times while the keyboard came up).
 - For the PC: the full check on the Mac fails only on `PositionConfigScreen.kt:171` (UnnecessaryLaunchedEffect, from
   c0bf91cf6, build 35); left untouched here.
+- PC answer (2026-12-23): fixed in 93f8f07601 (`@Suppress("UnnecessaryLaunchedEffect")` with a reason; moving the sync
+  into the composition body would write state that the same composition reads). Behaviour unchanged.
+
+## Open issue for the iOS session: Mesh+ on iOS does not reconnect to a Hydra (the official iOS app does)
+
+Reported by a tester (2026-12-22/23), Hydra (ESP32, FW+ 13726Hy and 13727Hy), role Client, the tester's iPhone:
+- The first pairing with the PIN works and the app connects.
+- After a node restart or a manual disconnect, Mesh+ on iOS keeps connecting forever.
+- On the same node and iPhone the **official Meshtastic iOS app connects after several tries** (slower than usual).
+- Android (Mesh+) reconnects at once, without the PIN. Other boards (T-Beam, Heltec V3 on 13727) reconnect from an
+  iPhone without trouble, tested many times.
+
+Serial log of the node (13726Hy, after the role change to Client):
+```
+  5 s  BLE Advertising started
+  6 s  BLE incoming connection 94:89:78:e9:47:13      <- the iPhone, one second after the node started
+  6 s  BLE conn 0 peer MTU 23
+ 36 s  Encryption failed: handle=0, rc=13             <- 30 s pairing/encryption timeout, the iPhone never answered
+ 48 s  BLE disconnected                               <- the iPhone drops the link ~12 s later
+ 48 s  BLE Advertising started
+ 48 s  BLE incoming connection 94:89:78:e9:47:13
+ 48.9  Pairing complete; Encryption enabled: encrypted=1, authenticated=1, bonded=1
+ 48.9  subscribe attr 23: true, subscribe attr 20: true, mtu=517
+ 49-61 s  nothing: no "BLE onWrite", no "Client wants config"
+```
+On 13727 (role Client) the same cycle (link, 30 s timeout, drop) repeated every ~42 s, three times, without success.
+
+What follows:
+1. The first link after a restart or disconnect: iOS does not answer the encryption request and times out after 30 s.
+   This is between iOS and the node; the official app hits it too, it just sits it out.
+2. **On our side:** once a later link is encrypted, subscribed and at MTU 517, Mesh+ never writes ToRadio
+   `want_config_id` (the node receives no write at all). The official app moves on at that point.
+
+To check in the app (iOS):
+- The connection state machine after a failed attempt (iOS drops the link after the encryption failure): does the app
+  stay on the previous session (old connection object, waiting for a read or a service discovery that never comes)
+  and so never start the config on the new link?
+- Is `want_config` sent only after an event that a resumed link (encrypted at once from the bond) never produces,
+  e.g. a PIN prompt or a pairing completion?
+- Safety net: when the link is connected and subscribed but the config has not started within a few seconds, send
+  `want_config` again, or drop the link and connect afresh.
+- CoreBluetooth errors such as encryption timed out / peer removed pairing information: cancel and start a new
+  connection instead of waiting.
+- `IosLinkJournal` entries for each step (connect, service discovery, subscriptions, the first `want_config` write), so
+  the next test shows where the app stops.
+
+Firmware context (no change for this issue):
+- On an encryption failure the node does not drop the link: the failure reaches the library's default handler
+  (`Using default onAuthenticationComplete`), so the iPhone drops after ~12 s. Dropping at once in the firmware is a
+  possible later mitigation.
+- Coming in FW 13728: Hydra without the ROUTER_LATE default role, and the `hydra_blegrace` variant (no light sleep
+  while pairing and for 60 s after a connect or disconnect). Not related to this issue: as Client the node never naps.
+- Android side, to do on the PC after the Mac commit: add `hydra_blegrace` to `core/model/.../FwPlusFirmware.kt`
+  (`withFwPlusVariantTarget`, `fwPlusBaseEnv`), so an app update does not switch that variant to plain `hydra`.
+
+Test after a fix: Hydra as Client, iPhone paired with the PIN. Restart the node, reconnect from Mesh+; then disconnect
+by hand and reconnect. Each time a serial log of the node, and the same with the official iOS app for comparison.
