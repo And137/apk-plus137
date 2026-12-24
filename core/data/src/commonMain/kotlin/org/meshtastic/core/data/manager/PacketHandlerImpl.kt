@@ -202,6 +202,9 @@ class PacketHandlerImpl(
     private val timeoutMutex = Mutex()
     private val sendAckTimeoutJobs = mutableMapOf<PersistedStatusTarget, Job>()
 
+    // A resend keeps the row's original timestamp, so the re-arm deadline counts from the latest attempt instead.
+    private val attemptSentAt = mutableMapOf<PersistedStatusTarget, Long>()
+
     override fun sendToRadio(p: ToRadio) {
         if (!trySendToRadio(p)) {
             Logger.w { "sendToRadio dropped: no active transport accepted outbound command" }
@@ -549,22 +552,28 @@ class PacketHandlerImpl(
     override fun rearmSendAckTimeouts() {
         scope.handledLaunch {
             packetRepository.value.getEnroutePackets().forEach { persisted ->
-                val remaining = persisted.packet.time + SEND_ACK_TIMEOUT.inWholeMilliseconds - nowMillis
-                scheduleSendAckTimeout(
-                    PersistedStatusTarget.DataPacket(persisted.id),
-                    persisted.packet.id,
-                    remaining.milliseconds.coerceAtLeast(REARM_GRACE),
-                )
+                val target = PersistedStatusTarget.DataPacket(persisted.id)
+                scheduleSendAckTimeout(target, persisted.packet.id, rearmDelay(target, persisted.packet.time))
             }
             packetRepository.value.getEnrouteReactions().forEach { persisted ->
-                val remaining = persisted.reaction.timestamp + SEND_ACK_TIMEOUT.inWholeMilliseconds - nowMillis
-                scheduleSendAckTimeout(
-                    PersistedStatusTarget.Reaction(persisted.id),
-                    persisted.reaction.packetId,
-                    remaining.milliseconds.coerceAtLeast(REARM_GRACE),
-                )
+                val target = PersistedStatusTarget.Reaction(persisted.id)
+                scheduleSendAckTimeout(target, persisted.reaction.packetId, rearmDelay(target, persisted.reaction.timestamp))
             }
         }
+    }
+
+    private suspend fun recordAttempt(target: PersistedStatusTarget) {
+        val now = nowMillis
+        timeoutMutex.withLock {
+            attemptSentAt.values.removeAll { now - it >= SEND_ACK_TIMEOUT.inWholeMilliseconds }
+            attemptSentAt[target] = now
+        }
+    }
+
+    private suspend fun rearmDelay(target: PersistedStatusTarget, rowTime: Long): Duration {
+        val sentAt = timeoutMutex.withLock { maxOf(rowTime, attemptSentAt[target] ?: rowTime) }
+        val remaining = sentAt + SEND_ACK_TIMEOUT.inWholeMilliseconds - nowMillis
+        return remaining.milliseconds.coerceAtLeast(REARM_GRACE)
     }
 
     /**
@@ -650,7 +659,9 @@ class PacketHandlerImpl(
                     status == MessageStatus.ENROUTE &&
                         (current == MessageStatus.ENROUTE || shouldApplyOutgoingQueueStatus(current, status))
                 if (shouldPersist) {
-                    scheduleSendAckTimeout(PersistedStatusTarget.DataPacket(persisted.id), target.packet.id)
+                    val timeoutTarget = PersistedStatusTarget.DataPacket(persisted.id)
+                    recordAttempt(timeoutTarget)
+                    scheduleSendAckTimeout(timeoutTarget, target.packet.id)
                 }
                 true
             }
@@ -663,7 +674,9 @@ class PacketHandlerImpl(
                     status == MessageStatus.ENROUTE &&
                     (current == MessageStatus.ENROUTE || shouldApplyOutgoingQueueStatus(current, status))
                 ) {
-                    scheduleSendAckTimeout(PersistedStatusTarget.Reaction(persisted.id), target.packet.id)
+                    val timeoutTarget = PersistedStatusTarget.Reaction(persisted.id)
+                    recordAttempt(timeoutTarget)
+                    scheduleSendAckTimeout(timeoutTarget, target.packet.id)
                 }
                 true
             }
