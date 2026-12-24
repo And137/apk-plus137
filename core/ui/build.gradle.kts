@@ -70,7 +70,11 @@ kotlin {
             implementation(libs.jetbrains.lifecycle.runtime.compose)
         }
 
-        androidMain.dependencies { implementation(libs.androidx.activity.compose) }
+        androidMain.dependencies {
+            implementation(libs.androidx.activity.compose)
+            // Android only: 1.2.0 stops a back swipe over an open menu from crashing (upstream #8796).
+            api(libs.androidx.navigationevent.compose)
+        }
 
         commonTest.dependencies {
             implementation(projects.core.testing)

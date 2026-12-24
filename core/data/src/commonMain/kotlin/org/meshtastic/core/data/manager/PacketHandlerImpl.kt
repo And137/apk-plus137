@@ -202,6 +202,9 @@ class PacketHandlerImpl(
     private val timeoutMutex = Mutex()
     private val sendAckTimeoutJobs = mutableMapOf<PersistedStatusTarget, Job>()
 
+    // A resend keeps the row's original timestamp, so the re-arm deadline counts from the latest attempt instead.
+    private val attemptSentAt = mutableMapOf<PersistedStatusTarget, Long>()
+
     override fun sendToRadio(p: ToRadio) {
         if (!trySendToRadio(p)) {
             Logger.w { "sendToRadio dropped: no active transport accepted outbound command" }
@@ -218,15 +221,16 @@ class PacketHandlerImpl(
         p.packet?.let { changeStatus(it, MessageStatus.ENROUTE) }
         val packet = p.packet
         if (packet?.decoded != null) {
+            val loggedPacket = packet.redactedForLog()
             val packetToSave =
                 MeshLog(
                     uuid = Uuid.random().toString(),
                     message_type = "Packet",
                     received_date = nowMillis,
-                    raw_message = packet.toString(),
+                    raw_message = loggedPacket.toString(),
                     fromNum = MeshLog.NODE_NUM_LOCAL,
                     portNum = packet.decoded?.portNumValue ?: 0,
-                    fromRadio = FromRadio.Builder().also { wb -> wb.packet = packet }.build(),
+                    fromRadio = FromRadio.Builder().also { wb -> wb.packet = loggedPacket }.build(),
                 )
             insertMeshLog(packetToSave)
         }
@@ -548,20 +552,28 @@ class PacketHandlerImpl(
     override fun rearmSendAckTimeouts() {
         scope.handledLaunch {
             packetRepository.value.getEnroutePackets().forEach { persisted ->
-                val remaining = persisted.packet.time + SEND_ACK_TIMEOUT.inWholeMilliseconds - nowMillis
-                scheduleSendAckTimeout(
-                    PersistedStatusTarget.DataPacket(persisted.id),
-                    remaining.milliseconds.coerceAtLeast(REARM_GRACE),
-                )
+                val target = PersistedStatusTarget.DataPacket(persisted.id)
+                scheduleSendAckTimeout(target, persisted.packet.id, rearmDelay(target, persisted.packet.time))
             }
             packetRepository.value.getEnrouteReactions().forEach { persisted ->
-                val remaining = persisted.reaction.timestamp + SEND_ACK_TIMEOUT.inWholeMilliseconds - nowMillis
-                scheduleSendAckTimeout(
-                    PersistedStatusTarget.Reaction(persisted.id),
-                    remaining.milliseconds.coerceAtLeast(REARM_GRACE),
-                )
+                val target = PersistedStatusTarget.Reaction(persisted.id)
+                scheduleSendAckTimeout(target, persisted.reaction.packetId, rearmDelay(target, persisted.reaction.timestamp))
             }
         }
+    }
+
+    private suspend fun recordAttempt(target: PersistedStatusTarget) {
+        val now = nowMillis
+        timeoutMutex.withLock {
+            attemptSentAt.values.removeAll { now - it >= SEND_ACK_TIMEOUT.inWholeMilliseconds }
+            attemptSentAt[target] = now
+        }
+    }
+
+    private suspend fun rearmDelay(target: PersistedStatusTarget, rowTime: Long): Duration {
+        val sentAt = timeoutMutex.withLock { maxOf(rowTime, attemptSentAt[target] ?: rowTime) }
+        val remaining = sentAt + SEND_ACK_TIMEOUT.inWholeMilliseconds - nowMillis
+        return remaining.milliseconds.coerceAtLeast(REARM_GRACE)
     }
 
     /**
@@ -570,9 +582,14 @@ class PacketHandlerImpl(
      * still upgrades it via handleAckNak.
      *
      * Packet and reaction timers are keyed by stable persisted-row identity. Re-arming supersedes the pending timer for
-     * the same target, and timers deliberately survive disconnects.
+     * the same target, and timers deliberately survive disconnects. A retry keeps the row but sends under a new packet
+     * ID, so the timer writes only while the row still carries [packetId].
      */
-    private suspend fun scheduleSendAckTimeout(target: PersistedStatusTarget, delayFor: Duration = SEND_ACK_TIMEOUT) {
+    private suspend fun scheduleSendAckTimeout(
+        target: PersistedStatusTarget,
+        packetId: Int,
+        delayFor: Duration = SEND_ACK_TIMEOUT,
+    ) {
         timeoutMutex.withLock {
             sendAckTimeoutJobs.remove(target)?.cancel()
             sendAckTimeoutJobs.values.removeAll { it.isCompleted }
@@ -581,10 +598,10 @@ class PacketHandlerImpl(
                 // Conditional in the DAO transaction: an ACK/NAK landing while this timer waited must win.
                 when (target) {
                     is PersistedStatusTarget.DataPacket ->
-                        packetRepository.value.timeOutEnroutePacket(target.id, Routing.Error.TIMEOUT.value)
+                        packetRepository.value.timeOutEnroutePacket(target.id, packetId, Routing.Error.TIMEOUT.value)
 
                     is PersistedStatusTarget.Reaction ->
-                        packetRepository.value.timeOutEnrouteReaction(target.id, Routing.Error.TIMEOUT.value)
+                        packetRepository.value.timeOutEnrouteReaction(target.id, packetId, Routing.Error.TIMEOUT.value)
                 }
             }
         }
@@ -642,7 +659,9 @@ class PacketHandlerImpl(
                     status == MessageStatus.ENROUTE &&
                         (current == MessageStatus.ENROUTE || shouldApplyOutgoingQueueStatus(current, status))
                 if (shouldPersist) {
-                    scheduleSendAckTimeout(PersistedStatusTarget.DataPacket(persisted.id))
+                    val timeoutTarget = PersistedStatusTarget.DataPacket(persisted.id)
+                    recordAttempt(timeoutTarget)
+                    scheduleSendAckTimeout(timeoutTarget, target.packet.id)
                 }
                 true
             }
@@ -655,7 +674,9 @@ class PacketHandlerImpl(
                     status == MessageStatus.ENROUTE &&
                     (current == MessageStatus.ENROUTE || shouldApplyOutgoingQueueStatus(current, status))
                 ) {
-                    scheduleSendAckTimeout(PersistedStatusTarget.Reaction(persisted.id))
+                    val timeoutTarget = PersistedStatusTarget.Reaction(persisted.id)
+                    recordAttempt(timeoutTarget)
+                    scheduleSendAckTimeout(timeoutTarget, target.packet.id)
                 }
                 true
             }
