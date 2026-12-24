@@ -57,11 +57,15 @@ class LiveUpdateStopReceiverSlot2 : LiveUpdateStopReceiver()
 /** apk-plus137: [LiveUpdateStopReceiver] of multi-node card 3, in process `:slot3`. */
 class LiveUpdateStopReceiverSlot3 : LiveUpdateStopReceiver()
 
+/** apk-plus137: [LiveUpdateStopReceiver] of multi-node card 4, in process `:slot4`. */
+class LiveUpdateStopReceiverSlot4 : LiveUpdateStopReceiver()
+
 /** The Live Update Stop receiver of this process's card (apk-plus137). */
 @Suppress("MagicNumber") // card numbers
 internal fun liveUpdateStopReceiverClass(): Class<out LiveUpdateStopReceiver> =
     when (SlotContext.slot) {
         2 -> LiveUpdateStopReceiverSlot2::class.java
         3 -> LiveUpdateStopReceiverSlot3::class.java
+        4 -> LiveUpdateStopReceiverSlot4::class.java
         else -> LiveUpdateStopReceiver::class.java
     }

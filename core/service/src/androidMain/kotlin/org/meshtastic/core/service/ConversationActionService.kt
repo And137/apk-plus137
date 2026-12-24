@@ -170,11 +170,15 @@ class ConversationActionServiceSlot2 : ConversationActionService()
 /** apk-plus137: [ConversationActionService] of multi-node card 3, in process `:slot3`. */
 class ConversationActionServiceSlot3 : ConversationActionService()
 
+/** apk-plus137: [ConversationActionService] of multi-node card 4, in process `:slot4`. */
+class ConversationActionServiceSlot4 : ConversationActionService()
+
 /** The conversation action service of this process's card (apk-plus137). */
 @Suppress("MagicNumber") // card numbers
 internal fun conversationActionServiceClass(): Class<out ConversationActionService> =
     when (SlotContext.slot) {
         2 -> ConversationActionServiceSlot2::class.java
         3 -> ConversationActionServiceSlot3::class.java
+        4 -> ConversationActionServiceSlot4::class.java
         else -> ConversationActionService::class.java
     }

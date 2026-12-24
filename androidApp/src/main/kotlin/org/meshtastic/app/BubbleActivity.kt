@@ -117,3 +117,6 @@ class BubbleActivitySlot2 : BubbleActivity()
 
 /** apk-plus137: [BubbleActivity] of multi-node card 3, in process `:slot3`. */
 class BubbleActivitySlot3 : BubbleActivity()
+
+/** apk-plus137: [BubbleActivity] of multi-node card 4, in process `:slot4`. */
+class BubbleActivitySlot4 : BubbleActivity()

@@ -243,6 +243,12 @@
             android:enabled="true"
             android:foregroundServiceType="connectedDevice|location"
             android:exported="false" />
+        <service
+            android:name="org.meshtastic.core.service.MeshServiceSlot4"
+            android:process=":slot4"
+            android:enabled="true"
+            android:foregroundServiceType="connectedDevice|location"
+            android:exported="false" />
 
         <!-- Quick Settings tile for the radio connection; BIND_QUICK_SETTINGS_TILE limits binding to SystemUI -->
         <service
@@ -279,7 +285,7 @@
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.AppCompat.DayNight.NoActionBar"
             android:exported="false" />
-        <!-- apk-plus137 multi-node cards 2 and 3: chat bubbles in the card's own process. -->
+        <!-- apk-plus137 multi-node cards 2 to 4: chat bubbles in the card's own process. -->
         <activity
             android:name="org.meshtastic.app.BubbleActivitySlot2"
             android:process=":slot2"
@@ -292,6 +298,15 @@
         <activity
             android:name="org.meshtastic.app.BubbleActivitySlot3"
             android:process=":slot3"
+            android:allowEmbedded="true"
+            android:documentLaunchMode="always"
+            android:resizeableActivity="true"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.AppCompat.DayNight.NoActionBar"
+            android:exported="false" />
+        <activity
+            android:name="org.meshtastic.app.BubbleActivitySlot4"
+            android:process=":slot4"
             android:allowEmbedded="true"
             android:documentLaunchMode="always"
             android:resizeableActivity="true"
@@ -382,7 +397,7 @@
                 android:resource="@xml/device_filter" />
         </activity>
 
-        <!-- apk-plus137 multi-node cards 2 and 3: the app UI in its own process, but in the same task (one window, one
+        <!-- apk-plus137 multi-node cards 2 to 4: the app UI in its own process, but in the same task (one window, one
              entry in recents) as card 1; the card buttons reorder the cards inside that task. -->
         <activity
             android:name="org.meshtastic.app.MainActivitySlot2"
@@ -392,6 +407,11 @@
         <activity
             android:name="org.meshtastic.app.MainActivitySlot3"
             android:process=":slot3"
+            android:windowSoftInputMode="adjustResize"
+            android:exported="false" />
+        <activity
+            android:name="org.meshtastic.app.MainActivitySlot4"
+            android:process=":slot4"
             android:windowSoftInputMode="adjustResize"
             android:exported="false" />
 
@@ -423,7 +443,7 @@
         <service
             android:name="org.meshtastic.core.service.ConversationActionService"
             android:exported="false" />
-        <!-- apk-plus137 multi-node cards 2 and 3: notification actions run in the card's own process. -->
+        <!-- apk-plus137 multi-node cards 2 to 4: notification actions run in the card's own process. -->
         <service
             android:name="org.meshtastic.core.service.ConversationActionServiceSlot2"
             android:process=":slot2"
@@ -431,6 +451,10 @@
         <service
             android:name="org.meshtastic.core.service.ConversationActionServiceSlot3"
             android:process=":slot3"
+            android:exported="false" />
+        <service
+            android:name="org.meshtastic.core.service.ConversationActionServiceSlot4"
+            android:process=":slot4"
             android:exported="false" />
         <!-- Stop from a Live Update notification -->
         <receiver
@@ -443,6 +467,10 @@
         <receiver
             android:name="org.meshtastic.core.service.LiveUpdateStopReceiverSlot3"
             android:process=":slot3"
+            android:exported="false" />
+        <receiver
+            android:name="org.meshtastic.core.service.LiveUpdateStopReceiverSlot4"
+            android:process=":slot4"
             android:exported="false" />
 
         <receiver

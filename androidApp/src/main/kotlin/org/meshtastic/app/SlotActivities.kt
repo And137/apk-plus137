@@ -31,11 +31,17 @@ class MainActivitySlot2 : MainActivity()
  */
 class MainActivitySlot3 : MainActivity()
 
+/**
+ * apk-plus137: [MainActivity] of multi-node card 4, declared in the manifest in process `:slot4`, in the app's task.
+ */
+class MainActivitySlot4 : MainActivity()
+
 /** The activity class of card [slot]. */
 @Suppress("MagicNumber") // card numbers
 fun activityClassForSlot(slot: Int): Class<out Activity> = when (slot) {
     2 -> MainActivitySlot2::class.java
     3 -> MainActivitySlot3::class.java
+    4 -> MainActivitySlot4::class.java
     else -> MainActivity::class.java
 }
 

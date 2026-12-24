@@ -108,6 +108,7 @@ open class MeshService : Service() {
         fun serviceClassForSlot(slot: Int): Class<out MeshService> = when (slot) {
             2 -> MeshServiceSlot2::class.java
             3 -> MeshServiceSlot3::class.java
+            4 -> MeshServiceSlot4::class.java
             else -> MeshService::class.java
         }
 
@@ -308,3 +309,6 @@ class MeshServiceSlot2 : MeshService()
 
 /** apk-plus137: [MeshService] of multi-node card 3, declared in the manifest in process `:slot3`. */
 class MeshServiceSlot3 : MeshService()
+
+/** apk-plus137: [MeshService] of multi-node card 4, declared in the manifest in process `:slot4`. */
+class MeshServiceSlot4 : MeshService()

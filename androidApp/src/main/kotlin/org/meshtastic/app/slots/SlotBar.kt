@@ -71,9 +71,9 @@ private val CurrentBorderWidth = 1.5.dp
 private const val LOCKED_ALPHA = 0.4f
 
 /**
- * apk-plus137 multi-node cards: three equal buttons in the bottom bar, one per card. A card without a connection is
+ * apk-plus137 multi-node cards: four equal buttons in the bottom bar, one per card. A card without a connection is
  * "Node N"; a connected one shows its node's short name. The dot is the card's LED: grey = not open (a tap opens a new
- * card), amber = connecting, green = connected. A long press closes the current card 2 or 3.
+ * card), amber = connecting, green = connected. A long press closes the current card 2, 3 or 4.
  */
 @Composable
 fun SlotButtons(registry: SlotRegistry, modifier: Modifier = Modifier, vertical: Boolean = false) {
@@ -129,7 +129,7 @@ fun SlotButtons(registry: SlotRegistry, modifier: Modifier = Modifier, vertical:
             buttons(Modifier.fillMaxWidth())
         }
     } else {
-        Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             buttons(Modifier.weight(1f))
         }
     }
@@ -186,10 +186,11 @@ private fun SlotButton(
                 labelText()
             }
         } else {
+            // Four buttons share a phone's width, so the padding stays small to leave room for the node name.
             Row(
-                modifier = Modifier.padding(horizontal = 8.dp),
+                modifier = Modifier.padding(horizontal = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
             ) {
                 Box(Modifier.size(LedSize).background(ledColor, CircleShape))
                 labelText()

@@ -31,7 +31,7 @@ import java.io.File
  */
 object SlotContext {
     /** How many cards the manifest declares (slot processes and their activity/service copies). */
-    const val MAX_SLOTS = 3
+    const val MAX_SLOTS = 4
 
     private const val PROCESS_SUFFIX = ":slot"
 
