@@ -18,6 +18,8 @@ package org.meshtastic.core.data.manager
 
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.Severity
+import kotlinx.atomicfu.atomic
+import kotlinx.atomicfu.updateAndGet
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.firstOrNull
 import okio.ByteString
@@ -341,13 +343,14 @@ class MeshDataHandlerImpl(
             dataPacket.bytes = Waypoint.ADAPTER.encode(u.newBuilder().also { wb -> wb.icon = 0 }.build()).toByteString()
         }
         val updateNotification = u.expire > nowSeconds.toInt()
+        val receivedTime = nextReceivedTime()
         radioInterfaceService.launchSessionWork(scope, session) {
             // Persisted-owner enforcement: a stored, locked waypoint may only be modified by the node it is locked to.
             // The inbound check above only validates the incoming payload, so without this a non-owner could hijack a
             // stored locked waypoint by replaying its id with locked_to = 0 (unlock) or their own num (takeover). The
             // read and the write share this one lease so the check sees a committed snapshot (see [persistDataPacket]).
             if (!storedWaypointModifiableBy(u.id, packet.from)) return@launchSessionWork
-            persistDataPacket(dataPacket, myNodeNum, updateNotification)
+            persistDataPacket(dataPacket, myNodeNum, updateNotification, receivedTime)
         }
     }
 
@@ -526,9 +529,22 @@ class MeshDataHandlerImpl(
         session: RadioSessionContext?,
     ) {
         if (dataPacket.dataType !in PERSISTED_DATA_PORT_NUMBERS) return
+        val receivedTime = nextReceivedTime()
         radioInterfaceService.launchSessionWork(scope, session) {
-            persistDataPacket(dataPacket, myNodeNum, updateNotification)
+            persistDataPacket(dataPacket, myNodeNum, updateNotification, receivedTime)
         }
+    }
+
+    private val lastReceivedTime = atomic(0L)
+
+    /**
+     * The time a conversation sorts a message by. Taken as the message arrives, since each is stored in its own
+     * coroutine and those finish in any order; two in the same millisecond get different times.
+     */
+    private fun nextReceivedTime(): Long {
+        val now = nowMillis
+        // Further back than a burst, the phone's clock was changed.
+        return lastReceivedTime.updateAndGet { last -> if (last - now in 0 until BURST_MS) last + 1 else now }
     }
 
     /**
@@ -537,7 +553,12 @@ class MeshDataHandlerImpl(
      * packet's [DataPacket.dataType] is one of [PERSISTED_DATA_PORT_NUMBERS]. Split out from [rememberDataPacket] so
      * the waypoint path can gate persistence on a repository read within the same lease (see [handleWaypoint]).
      */
-    private suspend fun persistDataPacket(dataPacket: DataPacket, myNodeNum: Int, updateNotification: Boolean) {
+    private suspend fun persistDataPacket(
+        dataPacket: DataPacket,
+        myNodeNum: Int,
+        updateNotification: Boolean,
+        receivedTime: Long,
+    ) {
         val fromLocal = dataPacket.isFromLocal(myNodeNum)
         val contactKey = dataPacket.contactKey(myNodeNum)
 
@@ -556,7 +577,14 @@ class MeshDataHandlerImpl(
             // Check if message should be filtered
             val isFiltered = shouldFilterMessage(dataPacket, contactKey)
 
-            insert(dataPacket, myNodeNum, contactKey, nowMillis, read = fromLocal || isFiltered, filtered = isFiltered)
+            insert(
+                dataPacket,
+                myNodeNum,
+                contactKey,
+                receivedTime,
+                read = fromLocal || isFiltered,
+                filtered = isFiltered,
+            )
             if (!isFiltered) {
                 handlePacketNotification(dataPacket, contactKey, updateNotification)
             }
@@ -768,5 +796,6 @@ class MeshDataHandlerImpl(
 
     companion object {
         private const val HOPS_AWAY_UNAVAILABLE = -1
+        private const val BURST_MS = 1_000L
     }
 }
