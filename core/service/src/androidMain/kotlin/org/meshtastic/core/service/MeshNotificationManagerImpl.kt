@@ -1132,7 +1132,8 @@ class MeshNotificationManagerImpl(
         val anyUnread = history.any { !it.read }
         val lastIndex = history.lastIndex
         history.forEachIndexed { index, msg ->
-            // Use the node attached to the message directly to ensure correct identification
+            // Our own messages carry no sender, so the platform attributes them to the style's user; a named sender
+            // reads as someone else and, after a reply, becomes the notification's title.
             val person =
                 Person.Builder()
                     .setName(msg.node.effectiveLongName)
@@ -1148,6 +1149,7 @@ class MeshNotificationManagerImpl(
                         ),
                     )
                     .build()
+                    .takeUnless { msg.fromLocal }
 
             val text =
                 msg.originalMessage?.let { original ->
@@ -1176,6 +1178,7 @@ class MeshNotificationManagerImpl(
                             ),
                         )
                         .build()
+                        .takeUnless { reaction.user.id == me.key }
                 style.addMessage(
                     getStringSuspend(Res.string.notification_reaction_to, reaction.emoji, snippet(msg.text)),
                     reaction.timestamp,
