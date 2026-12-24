@@ -19,6 +19,7 @@ package org.meshtastic.core.ble
 import com.juul.kable.Peripheral
 import com.juul.kable.PeripheralBuilder
 import com.juul.kable.ScannerBuilder
+import com.juul.kable.WriteType
 import com.juul.kable.toIdentifier
 
 internal actual fun ScannerBuilder.platformScanConfig() {
@@ -29,6 +30,9 @@ internal actual fun ScannerBuilder.platformScanConfig() {
 // nothing and the scan yields no advertisements at all.
 internal actual val supportsNativeAddressScanFilter: Boolean = false
 
+// The scanner matches the service client-side instead, by UUID from any packet of the device or by its Meshtastic name.
+internal actual val supportsNativeServiceScanFilter: Boolean = false
+
 internal actual fun PeripheralBuilder.platformConfig(device: BleDevice, autoConnect: () -> Boolean) {
     // Desktop Kable uses direct connections without needing autoConnect.
 }
@@ -36,11 +40,15 @@ internal actual fun PeripheralBuilder.platformConfig(device: BleDevice, autoConn
 internal actual fun createPeripheral(address: String, builderAction: PeripheralBuilder.() -> Unit): Peripheral =
     com.juul.kable.Peripheral(address.toIdentifier(), builderAction)
 
-// JVM/desktop Kable does not expose an MTU StateFlow; return a reasonable default (512)
-// so callers can size their writes without falling back to an overly conservative minimum.
-internal actual fun Peripheral.negotiatedMaxWriteLength(): Int? = DEFAULT_JVM_MTU
+// Since Kable 0.46 btleplug reports the negotiated MTU, but only through the suspending call read once after connect.
+internal actual fun Peripheral.negotiatedMaxWriteLength(): Int? = null
 
-internal actual suspend fun Peripheral.fetchMaxWriteLength(): Int? = negotiatedMaxWriteLength()
+// Kable returns the 20-byte floor until the OS has negotiated the MTU; keep the earlier 512 then, which Windows and
+// BlueZ have always accepted, rather than squeezing every write down to the floor.
+internal actual suspend fun Peripheral.fetchMaxWriteLength(): Int? =
+    maximumWriteValueLengthForType(WriteType.WithoutResponse)
+        .takeIf { it > MIN_WRITE_LENGTH }
+        ?.coerceAtMost(DEFAULT_JVM_MTU) ?: DEFAULT_JVM_MTU
 
 internal actual fun Peripheral.requestHighConnectionPriority(): Boolean = false
 
@@ -49,6 +57,8 @@ internal actual fun Peripheral.requestBalancedConnectionPriority(): Boolean = fa
 internal actual fun Peripheral.refreshGattCache(): Boolean = false
 
 private const val DEFAULT_JVM_MTU = 512
+
+private const val MIN_WRITE_LENGTH = 20
 
 // Android refreshes its cache through refreshGattCache; the desktop keeps none worth refreshing.
 internal actual suspend fun refreshServiceCache(address: String, serviceUuid: kotlin.uuid.Uuid): Boolean = false

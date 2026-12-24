@@ -26,6 +26,8 @@ import com.juul.kable.toIdentifier
 // Kable's `Filter.Address` throws UnsupportedOperationException on Apple.
 internal actual val supportsNativeAddressScanFilter: Boolean = false
 
+internal actual val supportsNativeServiceScanFilter: Boolean = true
+
 internal actual fun ScannerBuilder.platformScanConfig() {
     // No-op: preConflate is Android-only.
 }

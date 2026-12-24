@@ -23,8 +23,6 @@ import com.juul.kable.PeripheralBuilder
 import com.juul.kable.PooledThreadingStrategy
 import com.juul.kable.ScannerBuilder
 import com.juul.kable.toIdentifier
-import kotlinx.coroutines.CancellationException
-import org.meshtastic.core.model.util.anonymize
 
 // The scan callback never blocks; a capacity of 1 conflates, so a dense BLE environment cannot back
 // advertisements up behind a slow collector.
@@ -34,6 +32,8 @@ internal actual fun ScannerBuilder.platformScanConfig() {
 
 /** Android's scanner filters on address in hardware, so Kable's `Filter.Address` works natively here. */
 internal actual val supportsNativeAddressScanFilter: Boolean = true
+
+internal actual val supportsNativeServiceScanFilter: Boolean = true
 
 /**
  * Shared thread pool for Kable BLE connections.
@@ -61,19 +61,10 @@ internal actual fun PeripheralBuilder.platformConfig(device: BleDevice, autoConn
     // with no upside. If a future hardware revision exposes 2M PHY, override `phy = Phy.Le2M`
     // here after confirming the firmware advertises it.
 
-    onServicesDiscovered {
-        try {
-            // Android defaults to 23 bytes MTU. Meshtastic packets can be 512 bytes.
-            // Requesting the max MTU is critical for preventing dropped packets and stalls.
-            @Suppress("MagicNumber")
-            val negotiatedMtu = requestMtu(512)
-            Logger.i { "[${device.address.anonymize()}] Negotiated MTU: $negotiatedMtu" }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            Logger.w(e) { "[${device.address.anonymize()}] Failed to request MTU" }
-        }
-    }
+    // Android defaults to 23 bytes MTU. Meshtastic packets can be 512 bytes, so request the max
+    // to prevent dropped packets and stalls. Kable 0.46 requests it after connect, before discovery.
+    @Suppress("MagicNumber")
+    mtu = 512
 }
 
 internal actual fun createPeripheral(address: String, builderAction: PeripheralBuilder.() -> Unit): Peripheral =
@@ -84,8 +75,11 @@ private const val ATT_HEADER_SIZE = 3
 
 internal actual fun Peripheral.negotiatedMaxWriteLength(): Int? {
     val mtu = (this as? AndroidPeripheral)?.mtu?.value ?: return null
-    return (mtu - ATT_HEADER_SIZE).takeIf { it > 0 }
+    // Android 14+ negotiates 517 (a 514-byte payload), but no attribute value exceeds 512 bytes.
+    return (mtu - ATT_HEADER_SIZE).coerceAtMost(MAX_ATTRIBUTE_LENGTH).takeIf { it > 0 }
 }
+
+private const val MAX_ATTRIBUTE_LENGTH = 512
 
 internal actual suspend fun Peripheral.fetchMaxWriteLength(): Int? = negotiatedMaxWriteLength()
 

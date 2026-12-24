@@ -16,6 +16,7 @@
  */
 package org.meshtastic.core.ble
 
+import co.touchlab.kermit.Logger
 import com.juul.kable.Advertisement
 import com.juul.kable.Scanner
 import com.juul.kable.UnmetRequirementException
@@ -40,7 +41,12 @@ internal sealed interface KableScanFilter {
     data class ServiceUuid(val value: Uuid) : KableScanFilter
 }
 
-internal data class KableScanResult(val identifier: String, val name: String?, val advertisement: Advertisement?)
+internal data class KableScanResult(
+    val identifier: String,
+    val name: String?,
+    val advertisement: Advertisement?,
+    val uuids: List<Uuid> = emptyList(),
+)
 
 /**
  * Picks the native filter to hand Kable: address only where the platform honours it
@@ -53,9 +59,10 @@ internal fun resolveKableScanFilter(
     serviceUuid: Uuid?,
     address: String?,
     supportsAddressFilter: Boolean = supportsNativeAddressScanFilter,
+    supportsServiceFilter: Boolean = supportsNativeServiceScanFilter,
 ): KableScanFilter = when {
     address != null && supportsAddressFilter -> KableScanFilter.Address(address)
-    serviceUuid != null -> KableScanFilter.ServiceUuid(serviceUuid)
+    serviceUuid != null && supportsServiceFilter -> KableScanFilter.ServiceUuid(serviceUuid)
     else -> KableScanFilter.None
 }
 
@@ -64,13 +71,60 @@ internal fun resolveKableScanFilter(
 // normalize the Apple Uuid to the String this result carries, so it must stay.
 @Suppress("REDUNDANT_CALL_OF_CONVERSION_METHOD")
 private fun Advertisement.toScanResult(): KableScanResult =
-    KableScanResult(identifier = identifier.toString(), name = name, advertisement = this)
+    KableScanResult(identifier = identifier.toString(), name = name, advertisement = this, uuids = uuids)
+
+// Firmware BLE names: "Meshtastic_ab3c" or "<short name>_ab3c" (the last two MAC bytes), see getDeviceName().
+private val MESHTASTIC_BLE_NAME = Regex(".+_[0-9a-fA-F]{4}")
+
+/**
+ * Client-side service match for platforms without a working native service filter. A device counts once any of its
+ * packets carries [serviceUuid] and stays matched, so its name-only scan responses pass too. For the Meshtastic service
+ * a firmware-style name also counts, in case the platform never reports the advertised UUID.
+ */
+internal class ClientServiceMatcher(private val serviceUuid: Uuid) {
+    private val matched = mutableSetOf<String>()
+    private val seen = mutableSetOf<String>()
+
+    fun matches(result: KableScanResult): Boolean {
+        val key = result.identifier.uppercase()
+        if (key in matched) return true
+        val meshName = result.name?.takeIf { it.matches(MESHTASTIC_BLE_NAME) }
+        val byName = serviceUuid == MeshtasticBleConstants.SERVICE_UUID && meshName != null
+        val hit = serviceUuid in result.uuids || byName
+        logFirstSighting(key, result, meshName, hit)
+        if (hit) matched += key
+        return hit
+    }
+
+    // Diagnostics for platforms where the scan comes back empty: what reaches the app at all. Names of other devices
+    // stay out of the log; only names in the Meshtastic pattern, which the scan list shows anyway, are written.
+    private fun logFirstSighting(key: String, result: KableScanResult, meshName: String?, hit: Boolean) {
+        val firstSeen = seen.size < MAX_LOGGED_DEVICES && seen.add(key)
+        if (firstSeen || hit) {
+            val name = meshName ?: if (result.name == null) "none" else "other"
+            Logger.i {
+                "BLE scan (client filter): device #${seen.size} name=$name uuids=${result.uuids.size} " +
+                    "service=${serviceUuid in result.uuids} match=$hit"
+            }
+        }
+    }
+
+    fun logSummary() {
+        Logger.i { "BLE scan stopped (client filter): ${seen.size} devices seen, ${matched.size} matched" }
+    }
+
+    private companion object {
+        const val MAX_LOGGED_DEVICES = 40
+    }
+}
 
 @Single(binds = [BleScanner::class])
 open class KableBleScanner(private val loggingConfig: BleLoggingConfig) : BleScanner {
     private val scanStartLimiter = createBleScanStartLimiter()
 
     internal open suspend fun reserveScanStart() = scanStartLimiter.reserveStart()
+
+    internal open val nativeServiceFilter: Boolean = supportsNativeServiceScanFilter
 
     internal open fun advertisements(filter: KableScanFilter): Flow<KableScanResult> {
         val scanner = Scanner {
@@ -90,7 +144,13 @@ open class KableBleScanner(private val loggingConfig: BleLoggingConfig) : BleSca
     // common supertype below Exception, so merging them would mean catching Exception broadly instead.
     @Suppress("ThrowsCount")
     override fun scan(timeout: Duration, serviceUuid: Uuid?, address: String?): Flow<BleDevice> {
-        val nativeFilter = resolveKableScanFilter(serviceUuid = serviceUuid, address = address)
+        val nativeFilter =
+            resolveKableScanFilter(
+                serviceUuid = serviceUuid,
+                address = address,
+                supportsServiceFilter = nativeServiceFilter,
+            )
+        val clientServiceMatcher = serviceUuid?.takeUnless { nativeServiceFilter }?.let(::ClientServiceMatcher)
 
         // Kable's Scanner doesn't enforce timeout internally, it runs until the Flow is cancelled.
         // By wrapping it in a channelFlow with a timeout, we enforce the BleScanner contract cleanly.
@@ -101,8 +161,10 @@ open class KableBleScanner(private val loggingConfig: BleLoggingConfig) : BleSca
                     // Re-check the address even when the native filter already covers it: callers such as
                     // NymeaWifiService take the first emission without their own address check, so an unsupported
                     // native address filter must never widen the scan to other devices.
+                    if (clientServiceMatcher != null) Logger.i { "BLE scan started (client filter)" }
                     advertisements(nativeFilter)
                         .filter { address == null || it.identifier.equals(address, ignoreCase = true) }
+                        .filter { clientServiceMatcher?.matches(it) ?: true }
                         .collect { advertisement ->
                             send(
                                 MeshtasticBleDevice(
@@ -122,6 +184,8 @@ open class KableBleScanner(private val loggingConfig: BleLoggingConfig) : BleSca
                     throw ex.asBleScanStartException()
                 } catch (ex: IllegalStateException) {
                     throw ex.asBleScanStartExceptionOrNull() ?: ex.asBluetoothUnsupportedExceptionOrNull() ?: ex
+                } finally {
+                    clientServiceMatcher?.logSummary()
                 }
             }
         }

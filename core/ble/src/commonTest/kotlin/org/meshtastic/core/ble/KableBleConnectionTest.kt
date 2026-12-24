@@ -125,11 +125,63 @@ class KableBleConnectionTest {
     @Test
     fun `service uuid filter is applied`() = runTest {
         val serviceUuid = Uuid.parse("12345678-1234-1234-1234-1234567890ab")
-        val scanner = TestKableBleScanner(scanResults = emptyFlow())
+        val scanner = TestKableBleScanner(scanResults = emptyFlow(), nativeServiceFilter = true)
 
         scanner.scan(timeout = 1.seconds, serviceUuid = serviceUuid).toList()
 
         assertEquals(KableScanFilter.ServiceUuid(serviceUuid), scanner.lastFilter)
+    }
+
+    @Test
+    fun `without a native service filter the scan matches meshtastic nodes client-side`() = runTest {
+        val service = MeshtasticBleConstants.SERVICE_UUID
+        val scanner =
+            TestKableBleScanner(
+                scanResults =
+                flowOf(
+                    // UUID in the advertisement, no name yet: matched, and the later name-only packet passes too.
+                    KableScanResult(
+                        identifier = "AA:AA:AA:AA:AA:01",
+                        name = null,
+                        advertisement = null,
+                        uuids = listOf(service),
+                    ),
+                    KableScanResult(identifier = "aa:aa:aa:aa:aa:01", name = "Node_1a2b", advertisement = null),
+                    // Name only, never a UUID: the firmware name pattern still finds it.
+                    KableScanResult(
+                        identifier = "BB:BB:BB:BB:BB:02",
+                        name = "Meshtastic_ab3c",
+                        advertisement = null,
+                    ),
+                    // Something else entirely: dropped.
+                    KableScanResult(identifier = "CC:CC:CC:CC:CC:03", name = "Headphones", advertisement = null),
+                ),
+                nativeServiceFilter = false,
+            )
+
+        val found = scanner.scan(timeout = 1.seconds, serviceUuid = service).toList().map { it.address }
+
+        assertEquals(KableScanFilter.None, scanner.lastFilter)
+        assertEquals(listOf("AA:AA:AA:AA:AA:01", "aa:aa:aa:aa:aa:01", "BB:BB:BB:BB:BB:02"), found)
+    }
+
+    @Test
+    fun `the name fallback applies to the meshtastic service only`() = runTest {
+        val other = Uuid.parse("12345678-1234-1234-1234-1234567890ab")
+        val scanner =
+            TestKableBleScanner(
+                scanResults =
+                flowOf(
+                    KableScanResult(
+                        identifier = "BB:BB:BB:BB:BB:02",
+                        name = "Meshtastic_ab3c",
+                        advertisement = null,
+                    ),
+                ),
+                nativeServiceFilter = false,
+            )
+
+        assertTrue(scanner.scan(timeout = 1.seconds, serviceUuid = other).toList().isEmpty())
     }
 
     @Test
@@ -154,13 +206,23 @@ class KableBleConnectionTest {
 
         assertEquals(
             KableScanFilter.Address(address),
-            resolveKableScanFilter(serviceUuid = serviceUuid, address = address, supportsAddressFilter = true),
+            resolveKableScanFilter(
+                serviceUuid = serviceUuid,
+                address = address,
+                supportsAddressFilter = true,
+                supportsServiceFilter = true,
+            ),
         )
         // Kable's btleplug backend matches address filters against a hardcoded null, so an address filter here would
         // silently yield no advertisements at all and BLE connect could never find the device.
         assertEquals(
             KableScanFilter.ServiceUuid(serviceUuid),
-            resolveKableScanFilter(serviceUuid = serviceUuid, address = address, supportsAddressFilter = false),
+            resolveKableScanFilter(
+                serviceUuid = serviceUuid,
+                address = address,
+                supportsAddressFilter = false,
+                supportsServiceFilter = true,
+            ),
         )
     }
 
@@ -276,6 +338,7 @@ class KableBleConnectionTest {
     private class TestKableBleScanner(
         private val scanResults: Flow<KableScanResult>,
         private val scanStartLimiter: BleScanStartLimiter = NoOpBleScanStartLimiter,
+        override val nativeServiceFilter: Boolean = true,
     ) : KableBleScanner(BleLoggingConfig.Release) {
         var lastFilter: KableScanFilter? = null
             private set

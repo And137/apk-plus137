@@ -30,6 +30,13 @@ internal expect fun ScannerBuilder.platformScanConfig()
  */
 internal expect val supportsNativeAddressScanFilter: Boolean
 
+/**
+ * Whether a service UUID scan filter reliably finds Meshtastic nodes here. Not on JVM: btleplug reports no filter to
+ * the OS and Kable matches the UUID per advertisement event, so a node whose UUID and name arrive in different packets
+ * (nRF52: UUID in the advertisement, name in the scan response) can be dropped and the scan stays empty on Windows.
+ */
+internal expect val supportsNativeServiceScanFilter: Boolean
+
 /** Platform-specific configuration for the Peripheral builder based on device type. */
 internal expect fun PeripheralBuilder.platformConfig(device: BleDevice, autoConnect: () -> Boolean)
 
