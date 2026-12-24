@@ -32,6 +32,8 @@ import org.meshtastic.core.model.MessageStatus
 import org.meshtastic.core.model.NodeAddress
 import org.meshtastic.core.model.Position
 import org.meshtastic.core.model.TelemetryType
+import org.meshtastic.core.model.messageChannelOfSlot
+import org.meshtastic.core.model.slotOfMessageChannel
 import org.meshtastic.core.model.util.TimeConstants
 import org.meshtastic.core.model.util.isWithinSizeLimit
 import org.meshtastic.core.repository.AdminRequestRegistry
@@ -129,9 +131,11 @@ class CommandSenderImpl(
             myNode?.hasPKC == true && destNode?.hasPKC == true -> NodeAddress.PKC_CHANNEL_INDEX
 
             else ->
-                channelSet.value.settings
-                    .indexOfFirst { it.name.equals(ADMIN_CHANNEL_NAME, ignoreCase = true) }
-                    .coerceAtLeast(0)
+                messageChannelOfSlot(
+                    channelSet.value.settings
+                        .indexOfFirst { it.name.equals(ADMIN_CHANNEL_NAME, ignoreCase = true) }
+                        .coerceAtLeast(0),
+                )
         }
     }
 
@@ -139,7 +143,8 @@ class CommandSenderImpl(
      * Returns the heard-on channel for a non-admin request to [toNum]. Does NOT use PKI — protocol-level requests need
      * clear inner payloads.
      */
-    private fun getChannelIndex(toNum: Int): Int = nodeManager.nodeDBbyNodeNum[toNum]?.channel ?: 0
+    private fun getChannelIndex(toNum: Int): Int =
+        messageChannelOfSlot(nodeManager.nodeDBbyNodeNum[toNum]?.channel ?: 0)
 
     override suspend fun sendData(p: DataPacket) {
         if (p.id == 0) p.id = generatePacketId()
@@ -616,6 +621,9 @@ class CommandSenderImpl(
                 Logger.w { "buildMeshPacket: no public key for node ${to.toUInt()}, PKI encryption will fail" }
             }
             actualChannel = 0
+        } else {
+            // apk-plus137: [channel] is a message channel; the radio wants the slot (FW+ 9-16 -> slots 8-15)
+            actualChannel = slotOfMessageChannel(channel) ?: 0
         }
 
         return MeshPacket.Builder()

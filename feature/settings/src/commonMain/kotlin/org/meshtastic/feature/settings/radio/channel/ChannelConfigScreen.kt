@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,11 +54,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.model.Capabilities
 import org.meshtastic.core.model.Channel
+import org.meshtastic.core.model.STOCK_MAX_CHANNELS
+import org.meshtastic.core.model.isFwPlusExtChannel
 import org.meshtastic.core.model.util.withOnWirePrecision
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.add
 import org.meshtastic.core.resources.cancel
 import org.meshtastic.core.resources.channels
+import org.meshtastic.core.resources.fwplus_ext_channels_note
 import org.meshtastic.core.resources.press_and_drag
 import org.meshtastic.core.resources.send
 import org.meshtastic.core.ui.component.MainAppBar
@@ -240,6 +244,16 @@ private fun ChannelConfigScreen(
 
                 ChannelLegend { showChannelLegendDialog = true }
 
+                // apk-plus137: what the FW+ channels (8-15) mean, on radios that hold them
+                if (maxChannels > STOCK_MAX_CHANNELS) {
+                    Text(
+                        text = stringResource(Res.string.fwplus_ext_channels_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
+                }
+
                 val locationChannel = determineLocationSharingChannel(capabilities, settingsListInput.toList())
 
                 LazyColumn(
@@ -265,6 +279,7 @@ private fun ChannelConfigScreen(
                                 pskEditStatesInput.removeAt(index)
                             },
                             sharesLocation = locationChannel == index,
+                            fwPlusExtra = isFwPlusExtChannel(index),
                         )
                     }
                     item { Spacer(modifier = Modifier.weight(1f)) }

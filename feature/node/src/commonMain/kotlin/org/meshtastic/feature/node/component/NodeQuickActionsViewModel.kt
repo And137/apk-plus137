@@ -29,6 +29,7 @@ import org.koin.core.annotation.KoinViewModel
 import org.meshtastic.core.model.Node
 import org.meshtastic.core.model.NodeAddress
 import org.meshtastic.core.model.effectiveLongName
+import org.meshtastic.core.model.messageChannelOfSlot
 import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.ui.viewmodel.safeLaunch
 import org.meshtastic.feature.node.detail.NodeManagementActions
@@ -67,7 +68,7 @@ class NodeQuickActionsViewModel(
     /** The contact key of a direct conversation with [node], as the Nodes tab opens it. */
     fun directMessageKey(node: Node): String {
         val hasPkc = ourNode.value?.hasPKC == true && node.hasPKC
-        val channel = if (hasPkc) NodeAddress.PKC_CHANNEL_INDEX else node.channel
+        val channel = if (hasPkc) NodeAddress.PKC_CHANNEL_INDEX else messageChannelOfSlot(node.channel)
         return "${channel}${node.user.id}"
     }
 }

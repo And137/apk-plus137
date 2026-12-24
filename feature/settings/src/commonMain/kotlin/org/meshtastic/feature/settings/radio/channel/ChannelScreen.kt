@@ -63,7 +63,9 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.meshtastic.core.model.Channel
 import org.meshtastic.core.model.ConnectionState
+import org.meshtastic.core.model.STOCK_MAX_CHANNELS
 import org.meshtastic.core.model.firstSetupDefaultFor
+import org.meshtastic.core.model.isFwPlusExtChannel
 import org.meshtastic.core.navigation.Route
 import org.meshtastic.core.navigation.SettingsRoute
 import org.meshtastic.core.resources.Res
@@ -74,6 +76,7 @@ import org.meshtastic.core.resources.cancel
 import org.meshtastic.core.resources.cant_change_no_radio
 import org.meshtastic.core.resources.channel_invalid
 import org.meshtastic.core.resources.edit
+import org.meshtastic.core.resources.fwplus_ext_channels_share_warning
 import org.meshtastic.core.resources.modem_preset
 import org.meshtastic.core.resources.navigate_into_label
 import org.meshtastic.core.resources.replace
@@ -410,6 +413,16 @@ private fun ChannelListView(
                         }
                     },
                     channel = channelObj,
+                    fwPlusExtra = isFwPlusExtChannel(index),
+                )
+            }
+            // apk-plus137: a stock app refuses a code with more than its 8 channels
+            if (selectedChannelSet.settings.size > STOCK_MAX_CHANNELS) {
+                Text(
+                    text = stringResource(Res.string.fwplus_ext_channels_share_warning),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 )
             }
             OutlinedButton(

@@ -58,6 +58,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import org.meshtastic.core.model.Channel
+import org.meshtastic.core.model.slotOfMessageChannel
 import org.meshtastic.core.model.util.getChannel
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.ic_lock
@@ -336,7 +337,7 @@ fun SecurityIcon(
  * index is not found, nothing is rendered.
  *
  * @param channelSet The set of channels.
- * @param channelIndex The index of the channel within the set.
+ * @param channelIndex The message channel (apk-plus137: FW+ channels 9-16 sit in slots 8-15; PKI 8 has none).
  * @param baseContentDescription The base content description for the icon.
  * @param externalOnClick Optional lambda for external actions, invoked when the icon is clicked.
  */
@@ -347,13 +348,15 @@ fun SecurityIcon(
     baseContentDescription: String = stringResource(Res.string.security_icon_description),
     externalOnClick: (() -> Unit)? = null,
 ) {
-    channelSet.getChannel(channelIndex)?.let { channel ->
-        SecurityIcon(
-            channel = channel,
-            baseContentDescription = baseContentDescription,
-            externalOnClick = externalOnClick,
-        )
-    }
+    slotOfMessageChannel(channelIndex)
+        ?.let { channelSet.getChannel(it) }
+        ?.let { channel ->
+            SecurityIcon(
+                channel = channel,
+                baseContentDescription = baseContentDescription,
+                externalOnClick = externalOnClick,
+            )
+        }
 }
 
 /**

@@ -156,4 +156,41 @@ class FwPlusFirmwareTest {
         assertEquals("rak4631", fwPlusVariantEnv("rak4631", bridge = false))
         assertNull(fwPlusVariantEnv(null, bridge = true))
     }
+
+    @Test
+    fun fwPlusChannelsNeedBuild13729() {
+        assertEquals(16, fwPlusMaxChannels(13729))
+        assertEquals(8, fwPlusMaxChannels(13728))
+        assertEquals(8, fwPlusMaxChannels(null))
+        assertTrue(isFwPlusExtChannel(8))
+        assertTrue(isFwPlusExtChannel(15))
+        assertFalse(isFwPlusExtChannel(7))
+        assertFalse(isFwPlusExtChannel(16))
+    }
+
+    @Test
+    fun fwPlusSlotsSkipThePkiMessageChannel() {
+        for (slot in 0..7) assertEquals(slot, messageChannelOfSlot(slot))
+        assertEquals(9, messageChannelOfSlot(8))
+        assertEquals(16, messageChannelOfSlot(15))
+        for (slot in 0..15) assertEquals(slot, slotOfMessageChannel(messageChannelOfSlot(slot)))
+        assertNull(slotOfMessageChannel(NodeAddress.PKC_CHANNEL_INDEX))
+    }
+
+    @Test
+    fun contactKeysReadTwoDigitChannels() {
+        assertEquals(16, ContactKey("16^all").channelOrNull)
+        assertEquals("^all", ContactKey("16^all").addressString)
+        assertEquals(10, ContactKey("10!a1b2c3d4").channelOrNull)
+        assertEquals("!a1b2c3d4", ContactKey("10!a1b2c3d4").addressString)
+        assertEquals(8, ContactKey("8!a1b2c3d4").channelOrNull)
+        assertEquals(0, ContactKey("0^all").channelOrNull)
+        assertEquals("16^all", ContactKey.broadcast(16).value)
+        assertNull(ContactKey("!a1b2c3d4").channelOrNull)
+    }
+
+    @Test
+    fun theMeshPlusHelloMatchesTheFirmwareNonce() {
+        assertEquals(0xF137C4A9L, FW_PLUS_CLIENT_HEARTBEAT_NONCE.toLong() and 0xFFFFFFFFL)
+    }
 }

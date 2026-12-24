@@ -46,7 +46,8 @@ internal fun ChannelCard(
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
     sharesLocation: Boolean,
-) = ChannelItem(index = index, title = title, enabled = enabled, onClick = onEditClick) {
+    fwPlusExtra: Boolean = false,
+) = ChannelItem(index = index, title = title, enabled = enabled, onClick = onEditClick, fwPlusExtra = fwPlusExtra) {
     if (sharesLocation) {
         Icon(
             imageVector = vectorResource(ChannelIcons.LOCATION.icon),

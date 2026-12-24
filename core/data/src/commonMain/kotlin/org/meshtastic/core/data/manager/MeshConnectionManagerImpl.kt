@@ -325,6 +325,8 @@ class MeshConnectionManagerImpl(
         // delay ensures the heartbeat BLE write is enqueued before the want_config_id
         // (sendToRadio is fire-and-forget through async coroutine launches).
         preHandshakeJob = scope.handledLaunch {
+            // apk-plus137: tell FW+137 this is Mesh+, so the config below includes channels 9-16 (stock FW ignores it)
+            heartbeatSender.sendFwPlusHello()
             heartbeatSender.sendHeartbeat("pre-handshake")
             delay(PRE_HANDSHAKE_SETTLE_MS)
             Logger.i { "Starting mesh handshake (Stage 1)" }

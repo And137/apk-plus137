@@ -31,6 +31,7 @@ import org.meshtastic.core.database.MeshtasticDatabase
 import org.meshtastic.core.database.entity.ChannelSetEntity
 import org.meshtastic.core.database.retryOnDbPoolFailure
 import org.meshtastic.core.di.CoroutineDispatchers
+import org.meshtastic.core.model.util.inMessageChannels
 import org.meshtastic.core.model.util.planChannelReconciliation
 import org.meshtastic.proto.Channel
 import org.meshtastic.proto.ChannelSet
@@ -193,7 +194,8 @@ class SwitchingChannelSetDataSource(
                         )
                     if (changes.isNotEmpty()) {
                         Logger.i { "Re-keying ${changes.size} conversation(s) after a channel-set change" }
-                        packetDao().applyChannelReconciliation(changes)
+                        // apk-plus137: slots -> message channels, as conversations are keyed (FW+ 8-15 -> 9-16)
+                        packetDao().applyChannelReconciliation(changes.map { it.inMessageChannels() })
                     }
                 }
                 dao.setLastReconciled(ChannelSetEntity.encodeBaseline(current))

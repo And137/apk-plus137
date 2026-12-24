@@ -47,6 +47,7 @@ class ScannedQrCodeViewModel(
             )
 
     /** Set the radio config (also updates our saved copy in preferences). */
-    fun setChannels(channelSet: ChannelSet) =
-        safeLaunch(tag = "setChannels") { importChannelSet(channelSet, radioController, radioConfigRepository) }
+    fun setChannels(channelSet: ChannelSet) = safeLaunch(tag = "setChannels") {
+        importChannelSet(channelSet, radioController, radioConfigRepository, slotCount = maxChannels.value)
+    }
 }

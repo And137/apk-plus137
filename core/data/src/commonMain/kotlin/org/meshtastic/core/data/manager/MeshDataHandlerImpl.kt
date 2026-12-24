@@ -42,6 +42,7 @@ import org.meshtastic.core.model.geofence.activeWaypointPackets
 import org.meshtastic.core.model.isBroadcast
 import org.meshtastic.core.model.isFromLocal
 import org.meshtastic.core.model.isModifiableBy
+import org.meshtastic.core.model.slotOfMessageChannel
 import org.meshtastic.core.model.source
 import org.meshtastic.core.model.textMentionsNode
 import org.meshtastic.core.model.util.MeshDataMapper
@@ -612,10 +613,12 @@ class MeshDataHandlerImpl(
      * The name a channel conversation is titled and read aloud by, as the rest of the app shows it: an unnamed primary
      * is its modem preset ("LongFast"), never an empty title.
      */
-    private suspend fun effectiveChannelName(index: Int): String? {
-        val channelSet = radioConfigRepository.channelSetFlow.firstOrNull() ?: return null
-        val lora = channelSet.lora_config ?: Channel.default.loraConfig
-        return channelSet.settings.getOrNull(index)?.let { Channel(it, lora).name }
+    private suspend fun effectiveChannelName(messageChannel: Int): String? {
+        // apk-plus137: a message channel; FW+ channels 9-16 sit in slots 8-15 (the PKI channel 8 has no name)
+        val channelSet = radioConfigRepository.channelSetFlow.firstOrNull()
+        val lora = channelSet?.lora_config ?: Channel.default.loraConfig
+        val settings = slotOfMessageChannel(messageChannel)?.let { channelSet?.settings?.getOrNull(it) }
+        return settings?.let { Channel(it, lora).name }
     }
 
     /** Test seam over the waypoint notification text; compose-resources cannot load in the plain-JVM tests. */

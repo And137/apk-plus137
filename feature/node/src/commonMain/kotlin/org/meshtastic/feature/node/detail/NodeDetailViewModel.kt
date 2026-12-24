@@ -44,6 +44,7 @@ import org.meshtastic.core.model.SessionStatus
 import org.meshtastic.core.model.effectiveLongName
 import org.meshtastic.core.model.getMessageRoutingErrorDetailResFrom
 import org.meshtastic.core.model.getStringResFrom
+import org.meshtastic.core.model.messageChannelOfSlot
 import org.meshtastic.core.navigation.NodeDetailRoute
 import org.meshtastic.core.navigation.Route
 import org.meshtastic.core.navigation.SettingsRoute
@@ -330,7 +331,7 @@ class NodeDetailViewModel(
     /** Returns the type-safe navigation route for a direct message to this node. */
     fun getDirectMessageRoute(node: Node, ourNode: Node?): String {
         val hasPKC = ourNode?.hasPKC == true && node.hasPKC
-        val channel = if (hasPKC) NodeAddress.PKC_CHANNEL_INDEX else node.channel
+        val channel = if (hasPKC) NodeAddress.PKC_CHANNEL_INDEX else messageChannelOfSlot(node.channel)
         return "${channel}${node.user.id}"
     }
 }

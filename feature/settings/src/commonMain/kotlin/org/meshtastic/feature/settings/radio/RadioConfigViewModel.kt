@@ -72,7 +72,10 @@ import org.meshtastic.core.model.MqttProbeStatus
 import org.meshtastic.core.model.MyNodeInfo
 import org.meshtastic.core.model.Node
 import org.meshtastic.core.model.Position
+import org.meshtastic.core.model.STOCK_MAX_CHANNELS
 import org.meshtastic.core.model.excludes
+import org.meshtastic.core.model.fwPlusMaxChannels
+import org.meshtastic.core.model.fwPlusVersionOf
 import org.meshtastic.core.model.util.MalformedMeshtasticUrlException
 import org.meshtastic.core.repository.AnalyticsPrefs
 import org.meshtastic.core.repository.DeviceHardwareRepository
@@ -477,8 +480,18 @@ open class RadioConfigViewModel(
         if (dest == myNodeNum) nodeRestartTracker.expectRestart()
     }
 
-    val maxChannels
-        get() = myNodeInfo.value?.maxChannels ?: 8
+    /**
+     * Channels the destination holds. apk-plus137: a remote node's own FW+ version decides (FW+137 13729+ holds 16), as
+     * a node on any other firmware refuses a request for channel 9 and up.
+     */
+    val maxChannels: Int
+        get() {
+            val dest = destNum ?: destNode.value?.num
+            if (dest == null || dest == myNodeNum) return myNodeInfo.value?.maxChannels ?: STOCK_MAX_CHANNELS
+            val remoteFwPlus =
+                fwPlusVersionOf(_radioConfigState.value.metadata?.firmware_version) ?: destNode.value?.fwPlusVersion
+            return fwPlusMaxChannels(remoteFwPlus)
+        }
 
     val hasPaFan: Boolean
         get() =
@@ -889,6 +902,7 @@ open class RadioConfigViewModel(
                     currentUser = destNode.value?.user,
                     currentLoraConfig = state.radioConfig.lora,
                     isLocal = isLocal,
+                    slotCount = maxChannels,
                 )
             } catch (_: MalformedMeshtasticUrlException) {
                 Logger.w { "[installProfile] Rejected invalid profile channel URL" }

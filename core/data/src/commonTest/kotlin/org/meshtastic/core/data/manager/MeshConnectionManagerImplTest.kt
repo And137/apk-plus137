@@ -228,10 +228,19 @@ class MeshConnectionManagerImplTest {
         // Advance past PRE_HANDSHAKE_SETTLE_MS (100ms) but NOT the 30s stall guard timeout
         advanceTimeBy(200)
 
-        // First ToRadio should be a heartbeat, second should be want_config_id
-        assertEquals(2, sentPackets.size, "Expected heartbeat + want_config_id, got ${sentPackets.size} packets")
-        val heartbeat = sentPackets[0]
-        val wantConfig = sentPackets[1]
+        // apk-plus137: the Mesh+ hello (a heartbeat with the FW+ nonce), then the heartbeat, then want_config_id
+        assertEquals(
+            3,
+            sentPackets.size,
+            "Expected hello + heartbeat + want_config_id, got ${sentPackets.size} packets",
+        )
+        assertEquals(
+            org.meshtastic.core.model.FW_PLUS_CLIENT_HEARTBEAT_NONCE,
+            sentPackets[0].heartbeat?.nonce,
+            "First packet should be the Mesh+ hello",
+        )
+        val heartbeat = sentPackets[1]
+        val wantConfig = sentPackets[2]
 
         assertEquals(true, heartbeat.heartbeat != null, "First packet should be a heartbeat")
         assertEquals(true, heartbeat.heartbeat!!.nonce != 0, "Heartbeat should have a non-zero nonce")
@@ -256,8 +265,8 @@ class MeshConnectionManagerImplTest {
         // Advance only 50ms — within the 100ms settle window
         advanceTimeBy(50)
 
-        // Should have sent only the heartbeat so far, not want_config_id
-        assertEquals(1, sentPackets.size, "Only heartbeat should be sent before settle completes")
+        // Should have sent only the Mesh+ hello and the heartbeat so far, not want_config_id
+        assertEquals(2, sentPackets.size, "Only hello + heartbeat should be sent before settle completes")
 
         // Disconnect before the settle delay completes — should cancel the pending config start
         radioConnectionState.value = ConnectionState.Disconnected

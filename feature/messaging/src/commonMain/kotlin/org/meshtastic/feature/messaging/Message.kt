@@ -105,6 +105,7 @@ import org.meshtastic.core.model.Node
 import org.meshtastic.core.model.NodeAddress
 import org.meshtastic.core.model.QuickChatAction
 import org.meshtastic.core.model.effectiveLongName
+import org.meshtastic.core.model.slotOfMessageChannel
 import org.meshtastic.core.model.util.getChannel
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.archived_channel_read_only
@@ -245,7 +246,8 @@ fun MessageScreen(
             val parsedKey = ContactKey(contactKey)
             val index = parsedKey.channelOrNull
             val id = parsedKey.addressString
-            val name = index?.let { channels.getChannel(it)?.name } // channels can be null initially
+            // channels can be null initially; apk-plus137: the key's message channel -> its slot
+            val name = index?.let(::slotOfMessageChannel)?.let { channels.getChannel(it)?.name }
             Triple(index, id, name)
         }
     val (channelIndex, nodeId, rawChannelName) = channelInfo

@@ -19,6 +19,7 @@ package org.meshtastic.core.data.manager
 import co.touchlab.kermit.Logger
 import kotlinx.atomicfu.atomic
 import org.koin.core.annotation.Single
+import org.meshtastic.core.model.FW_PLUS_CLIENT_HEARTBEAT_NONCE
 import org.meshtastic.core.network.transport.HeartbeatSender
 import org.meshtastic.core.repository.PacketHandler
 import org.meshtastic.proto.Heartbeat
@@ -55,6 +56,27 @@ class DataLayerHeartbeatSender(private val packetHandler: PacketHandler) {
             Logger.d { "[$tag] Heartbeat enqueued (nonce=$n)" }
         } catch (e: Exception) {
             Logger.w(e) { "[$tag] Failed to enqueue heartbeat; proceeding" }
+        }
+    }
+
+    /**
+     * apk-plus137: announces Mesh+ 137 to this connection, so FW+137 (13729+) includes channels 9-16 in the config it
+     * sends next. A heartbeat with [FW_PLUS_CLIENT_HEARTBEAT_NONCE]; stock firmware takes it for a plain keepalive.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    fun sendFwPlusHello() {
+        try {
+            packetHandler.sendToRadio(
+                ToRadio.Builder()
+                    .also { wb ->
+                        wb.heartbeat =
+                            Heartbeat.Builder().also { wb -> wb.nonce = FW_PLUS_CLIENT_HEARTBEAT_NONCE }.build()
+                    }
+                    .build(),
+            )
+            Logger.d { "[fwplus] Mesh+ hello enqueued" }
+        } catch (e: Exception) {
+            Logger.w(e) { "[fwplus] Failed to enqueue the Mesh+ hello; proceeding" }
         }
     }
 }

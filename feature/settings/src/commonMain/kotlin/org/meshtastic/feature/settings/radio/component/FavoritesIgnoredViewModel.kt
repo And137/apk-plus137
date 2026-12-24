@@ -40,6 +40,7 @@ import org.meshtastic.core.model.FW_PLUS_NODE_ID_LISTS_MIN_VERSION
 import org.meshtastic.core.model.Node
 import org.meshtastic.core.model.NodeAddress
 import org.meshtastic.core.model.fwPlusVersionOf
+import org.meshtastic.core.model.messageChannelOfSlot
 import org.meshtastic.core.model.util.decodeOrNull
 import org.meshtastic.core.repository.CommandSender
 import org.meshtastic.core.repository.NodeRepository
@@ -176,7 +177,7 @@ class FavoritesIgnoredViewModel(
                 to = NodeAddress.numToDefaultId(destNum),
                 bytes = request.encodeByteString(),
                 dataType = FwPlusPortNum.ON_DEMAND_APP,
-                channel = nodeRepository.nodeDBbyNum.value[destNum]?.channel ?: 0,
+                channel = messageChannelOfSlot(nodeRepository.nodeDBbyNum.value[destNum]?.channel ?: 0),
                 wantAck = false,
             )
         viewModelScope.launch {

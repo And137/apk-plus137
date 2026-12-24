@@ -953,6 +953,9 @@
     <string name="fwplus_device_label_edit">Edit device name</string>
     <string name="fwplus_device_label_hint">Shown instead of the advertised name, on this phone only. Leave empty to use the advertised name.</string>
     <string name="fwplus_device_label_title">Device name</string>
+    <string name="fwplus_ext_channel_badge">FW+</string>
+    <string name="fwplus_ext_channels_note">Channels 8–15 (marked FW+) are kept only by FW+137 and shown only in Mesh+ 137. Stock apps see channels 0–7, and flashing stock firmware removes channels 8–15.</string>
+    <string name="fwplus_ext_channels_share_warning">Stock apps take at most 8 channels from a QR code. For them, share 8 channels or fewer.</string>
     <string name="fwplus_favorites_ignored">Favorites and ignored</string>
     <string name="fwplus_fi_add">Add or remove a node</string>
     <string name="fwplus_fi_add_favorite">Favorite</string>
@@ -1343,6 +1346,7 @@
     <string name="hops_away">Hops Away</string>
     <string name="host">Host</string>
     <string name="host_metrics_log">Host Metrics</string>
+    <string name="hud_capture_saved_photos">Saved to Photos</string>
     <string name="humidity">Hum</string>
     <string name="i_agree">I agree.</string>
     <string name="i_agree_to_share_my_location">I have read and understand the above. I voluntarily consent to the unencrypted transmission of my node data via MQTT</string>
@@ -1924,7 +1928,6 @@
     <string name="must_set_region">You must set a region!</string>
     <string name="must_update">You must update this application on the app store (or Github). It is too old to talk to this radio firmware.  Please read our <a href="https://meshtastic.org/docs/software/android/installation">docs</a> on this topic.</string>
     <string name="must_update_ios">Update Mesh+ 137 from the App Store (or TestFlight). This version is too old to talk to this radio's firmware.</string>
-    <string name="hud_capture_saved_photos">Saved to Photos</string>
     <!-- MUTE -->
     <string name="mute_1_week">1 week</string>
     <string name="mute_8_hours">8 hours</string>

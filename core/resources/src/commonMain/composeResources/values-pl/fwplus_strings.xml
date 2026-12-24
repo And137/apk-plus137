@@ -101,6 +101,9 @@
     <string name="fwplus_broadcast_node_info_sent">Rozgłoszono · ponownie za %1$d s</string>
     <string name="fwplus_broadcast_node_info_failed">Nie udało się wysłać do węzła polecenia rozgłoszenia.</string>
     <string name="fwplus_slot_node_in_other_card">Ten węzeł jest już otwarty w karcie %1$d. Przełącz się na tę kartę albo najpierw ją zamknij.</string>
+    <string name="fwplus_ext_channel_badge">FW+</string>
+    <string name="fwplus_ext_channels_note">Kanały 8–15 (oznaczone FW+) przechowuje tylko FW+137 i pokazuje tylko Mesh+ 137. Aplikacje stock widzą kanały 0–7, a po wgraniu firmware stock kanały 8–15 znikną.</string>
+    <string name="fwplus_ext_channels_share_warning">Aplikacje stock przyjmą z kodu QR najwyżej 8 kanałów. Dla nich udostępnij 8 kanałów lub mniej.</string>
     <string name="fwplus_offline_maps_title">Mapy offline</string>
     <string name="fwplus_offline_maps_description">Zapisuje mapę obszaru widocznego na ekranie do użytku bez internetu. Ustaw mapę na ten obszar, stuknij „Rozpocznij pobieranie”, a potem ▶ przy nowym pakiecie.</string>
     <string name="fwplus_offline_terrain_title">Teren offline</string>

@@ -32,7 +32,8 @@ fun ChannelSelection(
     isSelected: Boolean,
     onSelected: (Boolean) -> Unit,
     channel: Channel,
-) = ChannelItem(index = index, title = title, enabled = enabled) {
+    fwPlusExtra: Boolean = false,
+) = ChannelItem(index = index, title = title, enabled = enabled, fwPlusExtra = fwPlusExtra) {
     SecurityIcon(channel)
     Spacer(modifier = Modifier.width(10.dp))
     Checkbox(enabled = enabled, checked = isSelected, onCheckedChange = onSelected)

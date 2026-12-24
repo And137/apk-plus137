@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,23 +33,50 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.stringResource
+import org.meshtastic.core.resources.Res
+import org.meshtastic.core.resources.fwplus_ext_channel_badge
 import org.meshtastic.core.ui.theme.AppTheme
 
+/**
+ * One channel in a list. apk-plus137: [fwPlusExtra] marks an FW+ channel (8-15 on FW+137 13729+), which stock apps
+ * never see and stock firmware drops: a tinted card and an "FW+" badge next to its number.
+ */
 @Composable
 fun ChannelItem(
     index: Int,
     title: String,
     enabled: Boolean,
     onClick: () -> Unit = {},
+    fwPlusExtra: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
     val fontColor = if (index == 0) MaterialTheme.colorScheme.primary else Color.Unspecified
-    Card(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp).clickable(enabled = enabled) { onClick() }) {
+    val colors =
+        if (fwPlusExtra) {
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = FW_PLUS_EXTRA_TINT_ALPHA),
+            )
+        } else {
+            CardDefaults.cardColors()
+        }
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp).clickable(enabled = enabled) { onClick() },
+        colors = colors,
+    ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(vertical = 4.dp, horizontal = 4.dp),
         ) {
             AssistChip(onClick = onClick, label = { Text(text = "$index", color = fontColor) })
+            if (fwPlusExtra) {
+                Text(
+                    text = stringResource(Res.string.fwplus_ext_channel_badge),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.padding(start = 4.dp, end = 6.dp),
+                )
+            }
             Text(
                 text = title,
                 modifier = Modifier.weight(1f),
@@ -61,6 +89,8 @@ fun ChannelItem(
         }
     }
 }
+
+private const val FW_PLUS_EXTRA_TINT_ALPHA = 0.45f
 
 @Preview
 @Composable

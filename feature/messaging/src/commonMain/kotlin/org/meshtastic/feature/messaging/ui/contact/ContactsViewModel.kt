@@ -33,6 +33,8 @@ import org.meshtastic.core.model.NodeAddress
 import org.meshtastic.core.model.effectiveLongName
 import org.meshtastic.core.model.isBroadcast
 import org.meshtastic.core.model.isFromLocal
+import org.meshtastic.core.model.messageChannelOfSlot
+import org.meshtastic.core.model.slotOfMessageChannel
 import org.meshtastic.core.model.util.getChannel
 import org.meshtastic.core.repository.ConnectionStateProvider
 import org.meshtastic.core.repository.NodeRepository
@@ -113,7 +115,9 @@ class ContactsViewModel(
             val myNodeNum = myNodeInfo?.myNodeNum ?: return@combine emptyList<Contact>()
             // Add empty channel placeholders (always show Broadcast contacts, even when empty)
             val placeholder =
-                (0 until channelSet.settings.size).associate { ch ->
+                (0 until channelSet.settings.size).associate { slot ->
+                    // apk-plus137: conversations use the message channel (FW+ slots 8-15 -> 9-16)
+                    val ch = messageChannelOfSlot(slot)
                     val contactKey = ContactKey.broadcast(ch).value
                     val data = DataPacket(bytes = null, dataType = 1, time = 0L, channel = ch)
                     contactKey to data
@@ -140,17 +144,21 @@ class ContactsViewModel(
                         isRetired -> settings[contactKey]?.displayName.orEmpty()
 
                         toBroadcast ->
-                            channelSet.getChannel(packetData.channel)?.name ?: "Channel ${packetData.channel}"
+                            slotOfMessageChannel(packetData.channel)?.let { channelSet.getChannel(it)?.name }
+                                ?: "Channel ${packetData.channel}"
 
                         else -> node.effectiveLongName
                     }
 
+                // A channel shows its slot number, as the channel list and node list do (apk-plus137: FW+ 9-16 ->
+                // 8-15)
+                val channelNumber = slotOfMessageChannel(packetData.channel) ?: packetData.channel
                 Contact(
                     contactKey = contactKey,
                     shortName =
                     when {
                         isRetired -> longName.take(RETIRED_SHORT_NAME_LENGTH)
-                        toBroadcast -> packetData.channel.toString()
+                        toBroadcast -> channelNumber.toString()
                         else -> shortName
                     },
                     longName = longName,

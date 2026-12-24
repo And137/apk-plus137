@@ -21,8 +21,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
 import org.koin.core.annotation.Single
 import org.meshtastic.core.model.ConnectionState
+import org.meshtastic.core.model.ContactKey
 import org.meshtastic.core.model.NodeAddress
 import org.meshtastic.core.model.effectiveLongName
+import org.meshtastic.core.model.messageChannelOfSlot
+import org.meshtastic.core.model.slotOfMessageChannel
 import org.meshtastic.core.model.util.TimeConstants
 import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.PacketRepository
@@ -402,7 +405,8 @@ class AiFunctionProviderImpl(
                 val isBroadcast = lastPacket.to == NodeAddress.ID_BROADCAST
                 val displayName =
                     if (isBroadcast) {
-                        val channelIndex = contactKey.firstOrNull()?.digitToIntOrNull() ?: 0
+                        // apk-plus137: one- or two-digit message channel, FW+ channels 9-16 in slots 8-15
+                        val channelIndex = slotOfMessageChannel(ContactKey(contactKey).channel) ?: 0
                         channelSet.settings.getOrNull(channelIndex)?.name?.ifBlank { "Channel $channelIndex" }
                             ?: "Channel $channelIndex"
                     } else {
@@ -456,8 +460,11 @@ class AiFunctionProviderImpl(
 
         // Try channel name
         return when (val channelResult = fuzzyNameResolver.resolveChannelName(name)) {
-            is ChannelNameResult.Found -> "${channelResult.channelIndex}${NodeAddress.ID_BROADCAST}"
+            is ChannelNameResult.Found ->
+                "${messageChannelOfSlot(channelResult.channelIndex)}${NodeAddress.ID_BROADCAST}"
+
             is ChannelNameResult.Ambiguous -> null
+
             is ChannelNameResult.NotFound -> null
         }
     }
@@ -500,7 +507,7 @@ class AiFunctionProviderImpl(
             return when (val result = fuzzyNameResolver.resolveChannelName(channelName)) {
                 is ChannelNameResult.Found ->
                     ResolvedContact.Resolved(
-                        contactKey = "${result.channelIndex}${NodeAddress.ID_BROADCAST}",
+                        contactKey = "${messageChannelOfSlot(result.channelIndex)}${NodeAddress.ID_BROADCAST}",
                         channelName = result.name,
                     )
 

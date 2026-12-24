@@ -22,6 +22,7 @@ import okio.ByteString.Companion.toByteString
 import org.meshtastic.core.fwplus.portNumValue
 import org.meshtastic.core.model.DataPacket
 import org.meshtastic.core.model.NodeAddress
+import org.meshtastic.core.model.messageChannelOfSlot
 import org.meshtastic.proto.MeshPacket
 
 /**
@@ -43,7 +44,13 @@ open class MeshDataMapper(private val nodeIdLookup: NodeIdLookup) {
             dataType = decoded.portNumValue,
             bytes = decoded.payload.toByteArray().toByteString(),
             hopLimit = packet.hop_limit,
-            channel = if (packet.pki_encrypted == true) NodeAddress.PKC_CHANNEL_INDEX else packet.channel,
+            // apk-plus137: the message channel, so FW+ slots 8-15 arrive as 9-16 and never as the PKI channel 8
+            channel =
+            if (packet.pki_encrypted == true) {
+                NodeAddress.PKC_CHANNEL_INDEX
+            } else {
+                messageChannelOfSlot(packet.channel)
+            },
             wantAck = packet.want_ack == true,
             hopStart = packet.hop_start,
             snr = packet.snrOrNull(),

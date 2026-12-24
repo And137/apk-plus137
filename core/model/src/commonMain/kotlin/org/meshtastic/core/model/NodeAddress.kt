@@ -105,9 +105,21 @@ value class ContactKey(val value: String) {
      * legacy DM routing) need this rather than [channel].
      */
     val channelOrNull: Int?
-        get() = if (isRetired) null else value.firstOrNull()?.takeIf { it.isDigit() }?.digitToInt()
+        get() = if (isRetired) null else channelPrefixLength.takeIf { it > 0 }?.let { value.take(it).toInt() }
 
-    /** The channel index (first character). Returns 0 if the key is empty or has no channel digit. */
+    /**
+     * Length of the leading channel number. apk-plus137: FW+ channels make it two digits ("10^all"), taken only when an
+     * address follows, so any key written before keeps its one-digit reading.
+     */
+    private val channelPrefixLength: Int
+        get() {
+            if (value.firstOrNull()?.isDigit() != true) return 0
+            val twoDigits =
+                value.length > 2 && value[1].isDigit() && value[2].let { it == '!' || it == ADDRESS_SEPARATOR }
+            return if (twoDigits) 2 else 1
+        }
+
+    /** The channel index (leading number). Returns 0 if the key is empty or has no channel digit. */
     val channel: Int
         get() = channelOrNull ?: 0
 
@@ -127,7 +139,7 @@ value class ContactKey(val value: String) {
         get() =
             when {
                 isRetired -> value.dropWhile { it != ADDRESS_SEPARATOR }
-                channelOrNull != null -> value.substring(1)
+                channelOrNull != null -> value.substring(channelPrefixLength)
                 else -> value
             }
 

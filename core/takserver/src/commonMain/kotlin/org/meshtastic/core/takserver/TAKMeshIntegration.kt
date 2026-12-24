@@ -31,6 +31,7 @@ import okio.ByteString.Companion.toByteString
 import org.meshtastic.core.model.Capabilities
 import org.meshtastic.core.model.DataPacket
 import org.meshtastic.core.model.NodeAddress
+import org.meshtastic.core.model.messageChannelOfSlot
 import org.meshtastic.core.repository.CommandSender
 import org.meshtastic.core.repository.MeshConfigHandler
 import org.meshtastic.core.repository.NodeRepository
@@ -300,7 +301,7 @@ class TAKMeshIntegration(
                     to = NodeAddress.ID_BROADCAST,
                     bytes = wirePayload.toByteString(),
                     dataType = PortNum.ATAK_PLUGIN_V2.value,
-                    channel = takPrefs.takServerChannel.value,
+                    channel = messageChannelOfSlot(takPrefs.takServerChannel.value), // apk-plus137: slot -> message
                 )
             commandSender.sendData(dataPacket)
             Logger.d { "Sent V2 to mesh: ${cotMessage.type} (${wirePayload.size} bytes)" }
@@ -351,7 +352,7 @@ class TAKMeshIntegration(
                     to = NodeAddress.ID_BROADCAST,
                     bytes = wirePayload.toByteString(),
                     dataType = PortNum.ATAK_PLUGIN.value,
-                    channel = takPrefs.takServerChannel.value,
+                    channel = messageChannelOfSlot(takPrefs.takServerChannel.value), // apk-plus137: slot -> message
                 )
             commandSender.sendData(dataPacket)
             Logger.d { "Sent V1 to mesh: ${cotMessage.type} (${wirePayload.size} bytes)" }

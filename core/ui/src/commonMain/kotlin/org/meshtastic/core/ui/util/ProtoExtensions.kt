@@ -24,6 +24,7 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.common.util.DateFormatter
 import org.meshtastic.core.common.util.nowMillis
+import org.meshtastic.core.model.util.CHANNEL_REPLACEMENT_SLOT_COUNT
 import org.meshtastic.core.model.util.ChannelIdentity
 import org.meshtastic.core.model.util.TimeConstants
 import org.meshtastic.core.model.util.channelIdentity
@@ -123,16 +124,22 @@ fun getChannelList(new: List<ChannelSettings>, old: List<ChannelSettings>): List
  *   from the device's current LoRa config, is written inside the same transaction.
  * @param radioController The [RadioController] used to run the edit transaction.
  * @param radioConfigRepository The [RadioConfigRepository] providing the current channel/LoRa flows and cache.
+ * @param slotCount Channel slots on the radio (16 on FW+137 13729+); every one of them is written.
  */
 suspend fun importChannelSet(
     channelSet: ChannelSet,
     radioController: RadioController,
     radioConfigRepository: RadioConfigRepository,
+    slotCount: Int = CHANNEL_REPLACEMENT_SLOT_COUNT,
 ) {
     val currentLoraConfig = radioConfigRepository.localConfigFlow.first().lora
     val currentSettings = radioConfigRepository.channelSetFlow.first().settings
     val replacementPlan =
-        channelSet.toChannelReplacementPlan(currentSettings = currentSettings, fallbackLoraConfig = currentLoraConfig)
+        channelSet.toChannelReplacementPlan(
+            currentSettings = currentSettings,
+            fallbackLoraConfig = currentLoraConfig,
+            slotCount = slotCount,
+        )
     // Only write LoRa when the import carries one that actually differs from the device — avoids a redundant
     // reconfigure.
     val importedLoraConfig = channelSet.lora_config?.takeIf { it != currentLoraConfig }

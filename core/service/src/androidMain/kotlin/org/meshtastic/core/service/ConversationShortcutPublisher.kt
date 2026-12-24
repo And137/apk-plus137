@@ -40,7 +40,9 @@ import org.meshtastic.core.model.Channel
 import org.meshtastic.core.model.DataPacket
 import org.meshtastic.core.model.NodeAddress
 import org.meshtastic.core.model.effectiveLongName
+import org.meshtastic.core.model.messageChannelOfSlot
 import org.meshtastic.core.model.nodeColorsFromNum
+import org.meshtastic.core.model.slotOfMessageChannel
 import org.meshtastic.core.navigation.DEEP_LINK_BASE_URI
 import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.PacketRepository
@@ -123,7 +125,8 @@ class ConversationShortcutPublisher(
         val channels =
             channelSet.settings.mapIndexedNotNull { index, settings ->
                 if (index == 0 || settings.name.isNotEmpty()) {
-                    val contactKey = "$index${NodeAddress.ID_BROADCAST}"
+                    // apk-plus137: the conversation's message channel (FW+ slots 8-15 -> 9-16)
+                    val contactKey = "${messageChannelOfSlot(index)}${NodeAddress.ID_BROADCAST}"
                     // Effective name: an empty primary shows its modem-preset name ("LongFast", …). Recency comes from
                     // the channel's broadcast contact entry, if any.
                     Conversation.Channel(
@@ -273,7 +276,9 @@ class ConversationShortcutPublisher(
         val isChannel = contactKey.contains(NodeAddress.ID_BROADCAST)
         val icon =
             if (isChannel) {
-                channelIcon(contactKey.substringBefore(NodeAddress.ID_BROADCAST).toIntOrNull() ?: 0)
+                // apk-plus137: the key carries the message channel; the icon shows the slot, as the channel list does
+                val messageChannel = contactKey.substringBefore(NodeAddress.ID_BROADCAST).toIntOrNull()
+                channelIcon(messageChannel?.let(::slotOfMessageChannel) ?: 0)
             } else {
                 val (foregroundColor, backgroundColor) = nodeColorsFromNum(contactKey.hashCode())
                 PersonIconFactory.create(label, backgroundColor, foregroundColor)

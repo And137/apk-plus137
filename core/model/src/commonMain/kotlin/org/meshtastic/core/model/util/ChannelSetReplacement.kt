@@ -24,7 +24,10 @@ import org.meshtastic.proto.ChannelSettings
 import org.meshtastic.proto.Config
 import org.meshtastic.core.model.Channel as ModelChannel
 
-/** Firmware channel files expose eight slots: one primary plus up to seven secondary channels. */
+/**
+ * Firmware channel files expose eight slots: one primary plus up to seven secondary channels. apk-plus137: FW+137
+ * 13729+ adds channels 9-16 ([org.meshtastic.core.model.FW_PLUS_MAX_CHANNELS]); callers pass that as the slot count.
+ */
 const val CHANNEL_REPLACEMENT_SLOT_COUNT = 8
 
 /** A normalized authoritative channel set and the complete radio writes needed to materialize it. */
@@ -42,18 +45,20 @@ data class ChannelReplacementPlan(val normalizedSettings: List<ChannelSettings>,
  *   must be disabled.
  * @param fallbackLoraConfig LoRa config used for semantic identity when this channel set does not carry one.
  * @param requirePrimary Whether an empty normalized set must be rejected.
+ * @param slotCount Channel slots on the destination: 8, or 16 on FW+137 13729+. Every slot is written.
  */
 fun ChannelSet.toChannelReplacementPlan(
     currentSettings: List<ChannelSettings>,
     fallbackLoraConfig: Config.LoRaConfig?,
     requirePrimary: Boolean = false,
+    slotCount: Int = CHANNEL_REPLACEMENT_SLOT_COUNT,
 ): ChannelReplacementPlan {
     val normalizedSettings =
         normalizeReplacementSettings(settings, lora_config ?: fallbackLoraConfig).withOnWirePrecision()
     require(!requirePrimary || normalizedSettings.isNotEmpty()) {
         "Imported channel set must contain a primary channel"
     }
-    require(normalizedSettings.size <= CHANNEL_REPLACEMENT_SLOT_COUNT) {
+    require(normalizedSettings.size <= slotCount) {
         "Imported channel set exceeds supported channel slot count"
     }
     return ChannelReplacementPlan(
@@ -62,8 +67,8 @@ fun ChannelSet.toChannelReplacementPlan(
         getChannelReplacementList(
             new = normalizedSettings,
             currentSettings = currentSettings,
-            minimumSlotCount = CHANNEL_REPLACEMENT_SLOT_COUNT,
-            maximumSlotCount = CHANNEL_REPLACEMENT_SLOT_COUNT,
+            minimumSlotCount = slotCount,
+            maximumSlotCount = slotCount,
         ),
     )
 }

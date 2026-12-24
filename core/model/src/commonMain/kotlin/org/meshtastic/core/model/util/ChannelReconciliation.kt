@@ -16,6 +16,7 @@
  */
 package org.meshtastic.core.model.util
 
+import org.meshtastic.core.model.messageChannelOfSlot
 import org.meshtastic.proto.ChannelSet
 
 /** Where a broadcast conversation's messages live: a configured channel slot, or parked under a retired identity. */
@@ -32,6 +33,16 @@ sealed interface ConversationSlot {
  * conversation can still be labelled once its slot belongs to someone else.
  */
 data class ChannelKeyChange(val from: ConversationSlot, val to: ConversationSlot, val displayName: String)
+
+/**
+ * apk-plus137: the same change with its live slots as message channels, the numbers conversations are keyed by (FW+
+ * slots 8-15 are message channels 9-16, past the PKI channel 8).
+ */
+fun ChannelKeyChange.inMessageChannels(): ChannelKeyChange =
+    copy(from = from.inMessageChannels(), to = to.inMessageChannels())
+
+private fun ConversationSlot.inMessageChannels(): ConversationSlot =
+    if (this is ConversationSlot.Live) ConversationSlot.Live(messageChannelOfSlot(index)) else this
 
 /**
  * Works out how conversations must move when the radio's channel set changes from [old] to [new].

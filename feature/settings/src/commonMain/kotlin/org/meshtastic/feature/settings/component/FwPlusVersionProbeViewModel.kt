@@ -37,6 +37,7 @@ import org.meshtastic.core.fwplus.hasNodeMod
 import org.meshtastic.core.model.DataPacket
 import org.meshtastic.core.model.NodeAddress
 import org.meshtastic.core.model.fwPlusVersionOf
+import org.meshtastic.core.model.messageChannelOfSlot
 import org.meshtastic.core.repository.CommandSender
 import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.UiPrefs
@@ -129,7 +130,7 @@ class FwPlusVersionProbeViewModel(
                 to = NodeAddress.numToDefaultId(destNum),
                 bytes = OnDemand(request = OnDemandRequest(OnDemandType.REQUEST_FW_PLUS_VERSION)).encodeByteString(),
                 dataType = FwPlusPortNum.ON_DEMAND_APP,
-                channel = nodeRepository.nodeDBbyNum.value[destNum]?.channel ?: 0,
+                channel = messageChannelOfSlot(nodeRepository.nodeDBbyNum.value[destNum]?.channel ?: 0),
                 wantAck = false,
             )
         viewModelScope.launch {

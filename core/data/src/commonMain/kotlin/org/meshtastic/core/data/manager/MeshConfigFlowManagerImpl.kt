@@ -28,6 +28,8 @@ import org.meshtastic.core.common.util.safeCatching
 import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.model.DeviceVersion
 import org.meshtastic.core.model.Node
+import org.meshtastic.core.model.fwPlusMaxChannels
+import org.meshtastic.core.model.fwPlusVersionOf
 import org.meshtastic.core.repository.CommandSender
 import org.meshtastic.core.repository.HandshakeConstants
 import org.meshtastic.core.repository.MeshConfigFlowManager
@@ -531,7 +533,8 @@ class MeshConfigFlowManagerImpl(
                 currentPacketId = commandSender.getCurrentPacketId() and 0xffffffffL,
                 messageTimeoutMsec = 300000,
                 minAppVersion = min_app_version,
-                maxChannels = 8,
+                // apk-plus137: FW+137 13729+ holds channels 9-16 too
+                maxChannels = fwPlusMaxChannels(fwPlusVersionOf(metadata?.firmware_version)),
                 hasWifi = metadata?.hasWifi == true,
                 channelUtilization = 0f,
                 airUtilTx = 0f,

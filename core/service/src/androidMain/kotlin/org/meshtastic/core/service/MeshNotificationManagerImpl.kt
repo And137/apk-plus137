@@ -72,6 +72,7 @@ import org.meshtastic.core.model.Node
 import org.meshtastic.core.model.NodeAddress
 import org.meshtastic.core.model.effectiveLongName
 import org.meshtastic.core.model.noiseFloorOrNull
+import org.meshtastic.core.model.slotOfMessageChannel
 import org.meshtastic.core.model.util.toDistanceString
 import org.meshtastic.core.navigation.DEEP_LINK_BASE_URI
 import org.meshtastic.core.repository.FirmwareUpdateProgress
@@ -885,7 +886,8 @@ class MeshNotificationManagerImpl(
             // Null only when the channel set's query hit a corrupt page; the reply still refreshes, titled generically.
             val channelSet = radioConfigRepository.value.channelSetFlow.firstOrNull()
             val lora = channelSet?.lora_config ?: Channel.default.loraConfig
-            val index = contactKey.substringBefore(NodeAddress.ID_BROADCAST).toIntOrNull()
+            // apk-plus137: the key carries the message channel; FW+ channels 9-16 sit in slots 8-15
+            val index = contactKey.substringBefore(NodeAddress.ID_BROADCAST).toIntOrNull()?.let(::slotOfMessageChannel)
             channelName = index?.let { channelSet?.settings?.getOrNull(it) }?.let { Channel(it, lora).name }
             // Never fall back to the raw contactKey for user-facing labels (privacy-first convention).
             conversationName = channelName ?: getStringSuspend(Res.string.channel)

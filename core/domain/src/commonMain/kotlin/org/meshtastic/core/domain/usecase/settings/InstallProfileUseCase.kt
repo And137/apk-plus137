@@ -21,6 +21,7 @@ import kotlinx.coroutines.withContext
 import org.koin.core.annotation.Single
 import org.meshtastic.core.common.util.CommonUri
 import org.meshtastic.core.model.Position
+import org.meshtastic.core.model.util.CHANNEL_REPLACEMENT_SLOT_COUNT
 import org.meshtastic.core.model.util.ChannelReplacementPlan
 import org.meshtastic.core.model.util.MalformedMeshtasticUrlException
 import org.meshtastic.core.model.util.toChannelReplacementPlan
@@ -63,23 +64,24 @@ constructor(
         currentUser: User?,
         currentLoraConfig: Config.LoRaConfig?,
         isLocal: Boolean,
+        slotCount: Int = CHANNEL_REPLACEMENT_SLOT_COUNT,
     ) {
         // Decode and validate before opening the radio transaction. A malformed channel URL must not leave an edit
         // session open or allow the rest of the profile to be partially applied.
         val channelSet = profile.channel_url?.takeIf { it.isNotBlank() }?.let(::parseProfileChannelSet)
         val desiredLoraConfig = channelSet?.lora_config ?: profile.config?.lora
-        val replacementPlan =
-            channelSet?.let {
-                try {
-                    it.toChannelReplacementPlan(
-                        currentSettings = emptyList(),
-                        fallbackLoraConfig = profile.config?.lora ?: currentLoraConfig,
-                        requirePrimary = true,
-                    )
-                } catch (e: IllegalArgumentException) {
-                    throw MalformedMeshtasticUrlException("Invalid channel set in device profile", e)
-                }
+        val replacementPlan = channelSet?.let {
+            try {
+                it.toChannelReplacementPlan(
+                    currentSettings = emptyList(),
+                    fallbackLoraConfig = profile.config?.lora ?: currentLoraConfig,
+                    requirePrimary = true,
+                    slotCount = slotCount,
+                )
+            } catch (e: IllegalArgumentException) {
+                throw MalformedMeshtasticUrlException("Invalid channel set in device profile", e)
             }
+        }
         val loraConfigToWrite = desiredLoraConfig?.takeIf { it != currentLoraConfig }
 
         radioController.editSettings(destNum) {

@@ -33,6 +33,7 @@ import org.meshtastic.core.fwplus.FwPlusPortNum
 import org.meshtastic.core.fwplus.portNumValue
 import org.meshtastic.core.model.DataPacket
 import org.meshtastic.core.model.NodeAddress
+import org.meshtastic.core.model.messageChannelOfSlot
 import org.meshtastic.core.model.util.decodeOrNull
 import org.meshtastic.core.repository.CommandSender
 import org.meshtastic.core.repository.NodeRepository
@@ -145,7 +146,7 @@ class ManualRouteTestViewModel(
                             to = NodeAddress.numToDefaultId(destNum),
                             bytes = OnDemand(request = request).encodeByteString(),
                             dataType = FwPlusPortNum.ON_DEMAND_APP,
-                            channel = nodeRepository.nodeDBbyNum.value[destNum]?.channel ?: 0,
+                            channel = messageChannelOfSlot(nodeRepository.nodeDBbyNum.value[destNum]?.channel ?: 0),
                             wantAck = false,
                         )
                     safeCatching { commandSender.sendData(packet) }

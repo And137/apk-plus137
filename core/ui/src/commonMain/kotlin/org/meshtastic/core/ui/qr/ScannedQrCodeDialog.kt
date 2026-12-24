@@ -55,6 +55,8 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.meshtastic.core.model.Channel
+import org.meshtastic.core.model.STOCK_MAX_CHANNELS
+import org.meshtastic.core.model.isFwPlusExtChannel
 import org.meshtastic.core.model.schemaLabelRes
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.accept
@@ -278,6 +280,8 @@ fun ScannedQrCodeDialog(
                             }
                         },
                         channel = channelObj,
+                        // apk-plus137: FW+ channels only where the radio holds them (FW+137 13729+)
+                        fwPlusExtra = effectiveMaxChannels > STOCK_MAX_CHANNELS && isFwPlusExtChannel(index),
                     )
                 }
 

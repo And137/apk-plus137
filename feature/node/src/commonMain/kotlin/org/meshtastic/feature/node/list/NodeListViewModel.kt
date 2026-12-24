@@ -38,6 +38,7 @@ import org.meshtastic.core.model.NodeListDensity
 import org.meshtastic.core.model.NodeSortOption
 import org.meshtastic.core.model.effectiveLongName
 import org.meshtastic.core.model.heroImageFile
+import org.meshtastic.core.model.messageChannelOfSlot
 import org.meshtastic.core.repository.AdminController
 import org.meshtastic.core.repository.ConnectionStateProvider
 import org.meshtastic.core.repository.DeviceHardwareRepository
@@ -258,7 +259,7 @@ class NodeListViewModel(
     fun getDirectMessageRoute(node: Node): String {
         val ourNode = ourNodeInfo.value
         val hasPKC = ourNode?.hasPKC == true && node.hasPKC
-        val channel = if (hasPKC) NodeAddress.PKC_CHANNEL_INDEX else node.channel
+        val channel = if (hasPKC) NodeAddress.PKC_CHANNEL_INDEX else messageChannelOfSlot(node.channel)
         return "${channel}${node.user.id}"
     }
 
