@@ -28,16 +28,24 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import org.koin.android.ext.android.get
 import org.meshtastic.app.MeshUtilApplication
 import org.meshtastic.app.openSlot
 import org.meshtastic.core.common.SlotContext
 import org.meshtastic.core.common.publishCardDevice
+import org.meshtastic.core.common.util.safeCatching
+import org.meshtastic.core.repository.MeshPrefs
+import org.meshtastic.core.repository.RadioController
+import org.meshtastic.core.repository.RadioPrefs
 import org.meshtastic.core.service.MeshService
 
 /**
- * Ends this card (2+): stops its service, which disconnects its node, removes it from the bar, ends its screens (the
- * card's own and its bubbles) and ends the process, so no second copy of the app stays in memory.
+ * Ends this card (2+): forgets its node and disconnects it, stops its service, removes it from the bar, ends its
+ * screens (the card's own and its bubbles) and ends the process, so no second copy of the app stays in memory. A card
+ * opened again starts without a connection, as in the iOS app.
  *
  * [front] is the card's screen when the card closes itself from its own bar: card 1 comes to the front of the shared
  * task first, so only this card's screen ends (not the whole task). A card closed from another card's bar is in the
@@ -45,14 +53,50 @@ import org.meshtastic.core.service.MeshService
  */
 internal suspend fun closeThisCard(context: Context, registry: SlotRegistry, front: Activity?) {
     if (SlotContext.isMainSlot) return
+    front?.openSlot(1)
+    forgetCardNode(context.applicationContext as Application)
     context.stopService(MeshService.createIntent(context))
     registry.clear()
     publishCardDevice(null)
-    front?.openSlot(1)
     front?.finish()
     CardActivities.finishAll()
     Process.killProcess(Process.myPid())
 }
+
+/**
+ * Deselects this card's node the way the Disconnect button does, so the card does not reconnect to it when it is opened
+ * again. Both stores save asynchronously and the process ends right after, so this waits until they have saved
+ * (briefly: a node that does not let go in time is cleared from the stores directly).
+ */
+private suspend fun forgetCardNode(app: Application) {
+    val meshPrefs: MeshPrefs = app.get()
+    val radioPrefs: RadioPrefs = app.get()
+    if (!isNodeSelected(meshPrefs.awaitDeviceAddress()) && !isNodeSelected(radioPrefs.awaitDevAddr())) return
+    radioPrefs.setDevName(null)
+    val deselected =
+        withTimeoutOrNull(DESELECT_TIMEOUT_MS) {
+            safeCatching { app.get<RadioController>().setDeviceAddress(NO_DEVICE_SELECTED) }
+                .onFailure { Logger.w(it) { "Card ${SlotContext.slot}: node not deselected" } }
+                .isSuccess
+        } == true
+    if (!deselected) {
+        radioPrefs.setDevAddr(null)
+        meshPrefs.setDeviceAddress(NO_DEVICE_SELECTED)
+    }
+    withTimeoutOrNull(SAVE_TIMEOUT_MS) {
+        while (isNodeSelected(meshPrefs.awaitDeviceAddress()) || isNodeSelected(radioPrefs.awaitDevAddr())) {
+            delay(SAVE_POLL_MS)
+        }
+    }
+}
+
+private fun isNodeSelected(address: String?) = !address.isNullOrBlank() && address != NO_DEVICE_SELECTED
+
+/** The stores' "no node" address, as the Disconnect button sets it. */
+private const val NO_DEVICE_SELECTED = "n"
+private const val DESELECT_TIMEOUT_MS = 3_000L
+private const val SAVE_TIMEOUT_MS = 2_000L
+private const val SAVE_POLL_MS = 50L
 
 /**
  * Asks card [slot] (2, 3 or 4) to close in its own process, from another card's bar, without bringing it to the front.
