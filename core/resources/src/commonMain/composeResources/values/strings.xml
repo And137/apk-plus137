@@ -961,8 +961,8 @@
     <string name="fwplus_fi_add_favorite">Favorite</string>
     <string name="fwplus_fi_add_ignored">Ignore</string>
     <string name="fwplus_fi_confirmed">The node confirmed the change for %1$s.</string>
-    <string name="fwplus_fi_confirmed_known_only">The node received the change for %1$s. Firmware older than FW+137 13730 keeps a favorite only for a node in its node list.</string>
-    <string name="fwplus_fi_favorite_note">FW+137 13730 and newer marks as favorite any node, even one it has not heard yet. Stock firmware and older FW+ mark only nodes in their node list and still confirm the change for any other node. Any node can be ignored, even one not heard yet.</string>
+    <string name="fwplus_fi_confirmed_known_only">The node received the change for %1$s. Firmware older than FW+137 13729 keeps a favorite only for a node in its node list.</string>
+    <string name="fwplus_fi_favorite_note">FW+137 13729 and newer marks as favorite any node, even one it has not heard yet. Stock firmware and older FW+ mark only nodes in their node list and still confirm the change for any other node. Any node can be ignored, even one not heard yet.</string>
     <string name="fwplus_fi_fetch">Read lists</string>
     <string name="fwplus_fi_flood_guard">Penalized by flood guard</string>
     <string name="fwplus_fi_lists">Lists on the node</string>

@@ -469,7 +469,7 @@ private fun MemberButtons(enabled: Boolean, onChange: (NodeListKind, Boolean) ->
 }
 
 /**
- * [marksAnyFavorite]: false for firmware before FW+ 13730, which confirms a new favorite even when it keeps it only for
+ * [marksAnyFavorite]: false for firmware before FW+ 13729, which confirms a new favorite even when it keeps it only for
  * a node in its node list; the text then says so instead of a plain confirmation.
  */
 @Composable

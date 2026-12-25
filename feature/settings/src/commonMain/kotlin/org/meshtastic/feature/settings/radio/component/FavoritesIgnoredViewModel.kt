@@ -110,7 +110,7 @@ internal fun sendsNodeIdLists(metadata: DeviceMetadata?): Boolean {
 }
 
 /**
- * Whether the node marks any node as favorite (FW+ 13730 and newer). Older FW+, stock firmware and a node whose version
+ * Whether the node marks any node as favorite (FW+ 13729 and newer). Older FW+, stock firmware and a node whose version
  * is not known yet mark only a node in their node list, and confirm the change for any other node all the same.
  */
 internal fun marksAnyFavorite(metadata: DeviceMetadata?): Boolean = metadata?.hasNodeMod == true &&

@@ -419,10 +419,10 @@
     <string name="fwplus_fi_unknown">Żaden znany węzeł nie ma tej nazwy. Wpisz jego ID (!abcd1234).</string>
     <string name="fwplus_fi_add_favorite">Fav</string>
     <string name="fwplus_fi_add_ignored">Ignore</string>
-    <string name="fwplus_fi_favorite_note">FW+137 13730 i nowszy oznacza jako ulubiony każdy węzeł, także taki, którego jeszcze nie słyszał. Firmware stock i starsze FW+ oznaczają tylko węzły ze swojej listy węzłów, a zmianę dla innego węzła i tak potwierdzają. Zignorować można każdy węzeł, także taki, którego węzeł jeszcze nie słyszał.</string>
+    <string name="fwplus_fi_favorite_note">FW+137 13729 i nowszy oznacza jako ulubiony każdy węzeł, także taki, którego jeszcze nie słyszał. Firmware stock i starsze FW+ oznaczają tylko węzły ze swojej listy węzłów, a zmianę dla innego węzła i tak potwierdzają. Zignorować można każdy węzeł, także taki, którego węzeł jeszcze nie słyszał.</string>
     <string name="fwplus_fi_sending">Wysyłam zmianę dla %1$s…</string>
     <string name="fwplus_fi_confirmed">Węzeł potwierdził zmianę dla %1$s.</string>
-    <string name="fwplus_fi_confirmed_known_only">Węzeł odebrał zmianę dla %1$s. Firmware starszy niż FW+137 13730 zapisuje ulubiony tylko dla węzła, który ma na swojej liście węzłów.</string>
+    <string name="fwplus_fi_confirmed_known_only">Węzeł odebrał zmianę dla %1$s. Firmware starszy niż FW+137 13729 zapisuje ulubiony tylko dla węzła, który ma na swojej liście węzłów.</string>
     <string name="fwplus_fi_not_confirmed">Węzeł nie potwierdził zmiany dla %1$s.</string>
     <string name="fwplus_fi_lists_unsupported">Firmware tego węzła nie potrafi wysłać tych list: potrafi to FW+137 od 13716. Dodawanie i usuwanie węzłów poniżej działa na każdym firmware.</string>
     <string name="fwplus_fi_lists_local">Listy poniżej pochodzą z listy węzłów, którą podłączony węzeł wysłał aplikacji przy połączeniu.</string>

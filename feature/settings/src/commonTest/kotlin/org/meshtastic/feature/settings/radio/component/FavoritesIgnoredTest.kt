@@ -126,13 +126,13 @@ class FavoritesIgnoredTest {
     }
 
     @Test
-    fun `only FW plus 13730 and newer marks a node it has not heard as favorite`() {
+    fun `only FW plus 13729 and newer marks a node it has not heard as favorite`() {
         fun fwPlus(version: String) =
             DeviceMetadata.ADAPTER.decode(metadata(version).encode() + byteArrayOf(0xA8.toByte(), 0x01, 0x01))
-        assertTrue(marksAnyFavorite(fwPlus("2.8.3.13730Xn")))
-        assertTrue(marksAnyFavorite(fwPlus("2.8.3.13731HyG")))
+        assertTrue(marksAnyFavorite(fwPlus("2.8.4.13729Xn")))
+        assertTrue(marksAnyFavorite(fwPlus("2.8.4.13730HyG")))
         assertFalse(marksAnyFavorite(fwPlus("2.8.3.13728Xn")))
-        assertFalse(marksAnyFavorite(metadata("2.8.3.13730"))) // no FW+ module flag: stock
+        assertFalse(marksAnyFavorite(metadata("2.8.4.13729"))) // no FW+ module flag: stock
         assertFalse(marksAnyFavorite(metadata("2.7.15.abc1234")))
         assertFalse(marksAnyFavorite(null)) // version not known yet
     }
