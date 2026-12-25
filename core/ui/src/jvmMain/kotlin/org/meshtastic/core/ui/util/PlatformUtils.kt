@@ -25,6 +25,7 @@ import co.touchlab.kermit.Logger
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.meshtastic.core.common.util.CommonUri
+import org.meshtastic.core.common.util.safeCatching
 import java.awt.Desktop
 import java.awt.FileDialog
 import java.awt.Frame
@@ -119,11 +120,21 @@ actual fun KeepScreenOn(enabled: Boolean) {
 @Composable
 actual fun rememberOpenLocationSettings(): () -> Unit = { Logger.w { "Location settings not implemented on Desktop" } }
 
-/** JVM stub — Bluetooth settings are not available on Desktop. */
+private val isWindows: Boolean = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
+
+/** Desktop: the Windows Bluetooth settings page; other desktops have no common way to open theirs. */
 @Composable
 actual fun rememberOpenBluetoothSettings(): () -> Unit = {
-    Logger.w { "Bluetooth settings not available on JVM/Desktop" }
+    if (isWindows) {
+        safeCatching { ProcessBuilder("explorer.exe", "ms-settings:bluetooth").start() }
+            .onFailure { Logger.w(it) { "Could not open the Windows Bluetooth settings" } }
+    } else {
+        Logger.w { "Bluetooth settings not available on this desktop" }
+    }
 }
+
+/** apk-plus137: Windows pairs a radio with a PIN only from its own Bluetooth settings (see the common declaration). */
+actual val bleNeedsSystemPairing: Boolean = isWindows
 
 /** JVM stub — Wi-Fi settings are not available on Desktop. */
 @Composable

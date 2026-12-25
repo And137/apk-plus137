@@ -37,6 +37,9 @@ class KableBluetoothRepository : BluetoothRepository {
     }
 
     override suspend fun bond(device: BleDevice, pin: String?) {
-        // No-op: the desktop OS pairs during the GATT connection and prompts for the PIN itself.
+        // No-op: the desktop Bluetooth library has no pairing. Windows shows no PIN prompt for it either, so a radio
+        // with
+        // a PIN is paired in the Windows Bluetooth settings first (the Connections screen says so,
+        // bleNeedsSystemPairing).
     }
 }

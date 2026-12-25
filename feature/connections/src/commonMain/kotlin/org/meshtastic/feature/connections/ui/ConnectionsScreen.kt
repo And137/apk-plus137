@@ -55,6 +55,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -102,6 +103,7 @@ import org.meshtastic.core.resources.firmware_update_notification_fwplus
 import org.meshtastic.core.resources.firmware_update_open
 import org.meshtastic.core.resources.firmware_update_open_flasher
 import org.meshtastic.core.resources.firmware_version
+import org.meshtastic.core.resources.fwplus_ble_pair_in_system
 import org.meshtastic.core.resources.getStringSuspend
 import org.meshtastic.core.resources.local_network_permission
 import org.meshtastic.core.resources.local_network_permission_blocked_rationale
@@ -139,6 +141,7 @@ import org.meshtastic.core.ui.icon.SystemUpdate
 import org.meshtastic.core.ui.util.LocalEventBranding
 import org.meshtastic.core.ui.util.PermissionGateAction
 import org.meshtastic.core.ui.util.PermissionStatus
+import org.meshtastic.core.ui.util.bleNeedsSystemPairing
 import org.meshtastic.core.ui.util.bleScanRequiresLocationServices
 import org.meshtastic.core.ui.util.hasEnded
 import org.meshtastic.core.ui.util.isBluetoothDisabled
@@ -387,6 +390,7 @@ fun ConnectionsScreen(
     val bluetoothDisabled = isBluetoothDisabled()
     val wifiUnavailable = isWifiUnavailable()
     val openBluetoothSettings = rememberOpenBluetoothSettings()
+    var systemPairingHintDismissed by rememberSaveable { mutableStateOf(false) }
     val openWifiSettings = rememberOpenWifiSettings()
     val openLocationSettings = rememberOpenLocationSettings()
     val uriHandler = LocalUriHandler.current
@@ -719,6 +723,23 @@ fun ConnectionsScreen(
                     actionLabel = stringResource(Res.string.open_bluetooth_settings),
                     onAction = openBluetoothSettings,
                     actionIcon = MeshtasticIcons.Bluetooth,
+                )
+            }
+            // apk-plus137: on Windows a radio with a PIN connects only after it was paired in the system's Bluetooth
+            // settings; the app cannot show the PIN dialog itself (see bleNeedsSystemPairing).
+            if (
+                activeTransport == DeviceType.BLE &&
+                bleNeedsSystemPairing &&
+                !systemPairingHintDismissed &&
+                connectionState !is ConnectionState.Connected
+            ) {
+                RecoveryCard(
+                    message = stringResource(Res.string.fwplus_ble_pair_in_system),
+                    actionLabel = stringResource(Res.string.open_bluetooth_settings),
+                    onAction = openBluetoothSettings,
+                    actionIcon = MeshtasticIcons.Bluetooth,
+                    onDismiss = { systemPairingHintDismissed = true },
+                    dismissContentDescription = stringResource(Res.string.close),
                 )
             }
             // Android 11 and lower only. Shown after the adapter check so a device with both problems is

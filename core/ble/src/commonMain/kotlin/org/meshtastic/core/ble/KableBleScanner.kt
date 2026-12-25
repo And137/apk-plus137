@@ -88,33 +88,17 @@ internal class ClientServiceMatcher(private val serviceUuid: Uuid) {
     fun matches(result: KableScanResult): Boolean {
         val key = result.identifier.uppercase()
         if (key in matched) return true
-        val meshName = result.name?.takeIf { it.matches(MESHTASTIC_BLE_NAME) }
-        val byName = serviceUuid == MeshtasticBleConstants.SERVICE_UUID && meshName != null
+        val byName =
+            serviceUuid == MeshtasticBleConstants.SERVICE_UUID && result.name?.matches(MESHTASTIC_BLE_NAME) == true
         val hit = serviceUuid in result.uuids || byName
-        logFirstSighting(key, result, meshName, hit)
+        seen += key
         if (hit) matched += key
         return hit
     }
 
-    // Diagnostics for platforms where the scan comes back empty: what reaches the app at all. Names of other devices
-    // stay out of the log; only names in the Meshtastic pattern, which the scan list shows anyway, are written.
-    private fun logFirstSighting(key: String, result: KableScanResult, meshName: String?, hit: Boolean) {
-        val firstSeen = seen.size < MAX_LOGGED_DEVICES && seen.add(key)
-        if (firstSeen || hit) {
-            val name = meshName ?: if (result.name == null) "none" else "other"
-            Logger.i {
-                "BLE scan (client filter): device #${seen.size} name=$name uuids=${result.uuids.size} " +
-                    "service=${serviceUuid in result.uuids} match=$hit"
-            }
-        }
-    }
-
+    /** One line per scan, so a log shows whether nodes reach the app at all and whether the filter takes them. */
     fun logSummary() {
         Logger.i { "BLE scan stopped (client filter): ${seen.size} devices seen, ${matched.size} matched" }
-    }
-
-    private companion object {
-        const val MAX_LOGGED_DEVICES = 40
     }
 }
 

@@ -91,6 +91,13 @@ expect fun rememberSaveFileLauncher(
 expect val bleScanRequiresLocationServices: Boolean
 
 /**
+ * apk-plus137: true where the app cannot pair with a radio itself, so a radio with a PIN has to be paired in the
+ * system's Bluetooth settings first (Windows: the desktop Bluetooth library has no pairing, and Windows shows no PIN
+ * dialog when an app reads a protected characteristic; the read fails with "insufficient authentication").
+ */
+expect val bleNeedsSystemPairing: Boolean
+
+/**
  * Returns whether Bluetooth is currently turned off at the system level (the adapter exists but is disabled). Always
  * `false` on devices without Bluetooth and on platforms where the concept doesn't apply.
  */

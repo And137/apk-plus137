@@ -260,6 +260,8 @@ actual fun rememberOpenWifiSettings(): () -> Unit {
     }
 }
 
+actual val bleNeedsSystemPairing: Boolean = false
+
 actual val bleScanRequiresLocationServices: Boolean =
     android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S
 

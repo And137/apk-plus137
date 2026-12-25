@@ -21,6 +21,8 @@ import androidx.compose.ui.input.key.KeyEvent
 
 actual val bleScanRequiresLocationServices: Boolean = false
 
+actual val bleNeedsSystemPairing: Boolean = false
+
 @Composable actual fun isBluetoothDisabled(): Boolean = false
 
 @Composable actual fun isBluetoothSupported(): Boolean = true
