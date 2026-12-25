@@ -36,6 +36,7 @@ import org.meshtastic.core.fwplus.FwPlusPortNum
 import org.meshtastic.core.fwplus.hasNodeMod
 import org.meshtastic.core.fwplus.portNumValue
 import org.meshtastic.core.model.DataPacket
+import org.meshtastic.core.model.FW_PLUS_FAVORITE_ANY_NODE_MIN_VERSION
 import org.meshtastic.core.model.FW_PLUS_NODE_ID_LISTS_MIN_VERSION
 import org.meshtastic.core.model.Node
 import org.meshtastic.core.model.NodeAddress
@@ -107,6 +108,13 @@ internal fun sendsNodeIdLists(metadata: DeviceMetadata?): Boolean {
     val fwPlusVersion = fwPlusVersionOf(metadata?.firmware_version) ?: 0
     return metadata?.hasNodeMod == true && fwPlusVersion >= FW_PLUS_NODE_ID_LISTS_MIN_VERSION
 }
+
+/**
+ * Whether the node marks any node as favorite (FW+ 13730 and newer). Older FW+, stock firmware and a node whose version
+ * is not known yet mark only a node in their node list, and confirm the change for any other node all the same.
+ */
+internal fun marksAnyFavorite(metadata: DeviceMetadata?): Boolean = metadata?.hasNodeMod == true &&
+    (fwPlusVersionOf(metadata.firmware_version) ?: 0) >= FW_PLUS_FAVORITE_ANY_NODE_MIN_VERSION
 
 /** Joins the parts of an OnDemand NodeIdLists answer the firmware split over several packets. */
 internal fun mergeNodeIdLists(parts: Collection<NodeIdLists>): FavoritesIgnoredLists = FavoritesIgnoredLists(

@@ -46,6 +46,12 @@ const val FW_PLUS_NODE_ID_LISTS_MIN_VERSION = 13716
 const val FW_PLUS_SENDER_TABLE_MIN_VERSION = 13720
 
 /**
+ * The first FW+ build whose `set_favorite_node` marks any node, also one it has not heard. Older FW+ and stock firmware
+ * mark only a node in their node list, and confirm the change for any other node all the same.
+ */
+const val FW_PLUS_FAVORITE_ANY_NODE_MIN_VERSION = 13730
+
+/**
  * True for FW+ builds with the Bluetooth -> UDP bridge for RecoveryGateway (PlatformIO envs ending in "_bleudp"). The
  * bridge follows the network config's UDP switch.
  */

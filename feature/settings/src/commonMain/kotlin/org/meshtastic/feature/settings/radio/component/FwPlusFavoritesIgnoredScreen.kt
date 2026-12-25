@@ -57,6 +57,7 @@ import org.meshtastic.core.resources.fwplus_fi_add
 import org.meshtastic.core.resources.fwplus_fi_add_favorite
 import org.meshtastic.core.resources.fwplus_fi_add_ignored
 import org.meshtastic.core.resources.fwplus_fi_confirmed
+import org.meshtastic.core.resources.fwplus_fi_confirmed_known_only
 import org.meshtastic.core.resources.fwplus_fi_favorite_note
 import org.meshtastic.core.resources.fwplus_fi_fetch
 import org.meshtastic.core.resources.fwplus_fi_flood_guard
@@ -128,7 +129,14 @@ fun FwPlusFavoritesIgnoredScreen(viewModel: RadioConfigViewModel, onBack: () -> 
         onSave = {},
     ) {
         fieldItem(noFavoritesIgnoredFields) { NodeListsCard(listsViewModel, enabled, listsSupported) }
-        fieldItem(noFavoritesIgnoredFields) { AddNodeCard(listsViewModel, enabled, exclude = targetNum) }
+        fieldItem(noFavoritesIgnoredFields) {
+            AddNodeCard(
+                listsViewModel,
+                enabled,
+                exclude = targetNum,
+                marksAnyFavorite = marksAnyFavorite(state.metadata),
+            )
+        }
     }
 }
 
@@ -383,7 +391,12 @@ private fun FloodPenaltySection(
 }
 
 @Composable
-private fun AddNodeCard(viewModel: FavoritesIgnoredViewModel, enabled: Boolean, exclude: Int) {
+private fun AddNodeCard(
+    viewModel: FavoritesIgnoredViewModel,
+    enabled: Boolean,
+    exclude: Int,
+    marksAnyFavorite: Boolean,
+) {
     val nodes by viewModel.nodes.collectAsStateWithLifecycle()
     val change by viewModel.change.collectAsStateWithLifecycle()
     val focusManager = LocalFocusManager.current
@@ -410,7 +423,7 @@ private fun AddNodeCard(viewModel: FavoritesIgnoredViewModel, enabled: Boolean, 
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            change?.let { ChangeStatus(it, nodes) }
+            change?.let { ChangeStatus(it, nodes, marksAnyFavorite) }
         }
     }
 }
@@ -455,13 +468,24 @@ private fun MemberButtons(enabled: Boolean, onChange: (NodeListKind, Boolean) ->
     }
 }
 
+/**
+ * [marksAnyFavorite]: false for firmware before FW+ 13730, which confirms a new favorite even when it keeps it only for
+ * a node in its node list; the text then says so instead of a plain confirmation.
+ */
 @Composable
-private fun ChangeStatus(change: NodeListChange, nodes: Map<Int, Node>) {
+private fun ChangeStatus(change: NodeListChange, nodes: Map<Int, Node>, marksAnyFavorite: Boolean) {
     val label = listNodeLabel(change.nodeNum, nodes)
+    val knownOnly = !marksAnyFavorite && change.kind == NodeListKind.FAVORITE && change.member
     val (text, isError) =
         when (change.confirmed) {
             null -> stringResource(Res.string.fwplus_fi_sending, label) to false
-            true -> stringResource(Res.string.fwplus_fi_confirmed, label) to false
+
+            true -> {
+                val confirmed =
+                    if (knownOnly) Res.string.fwplus_fi_confirmed_known_only else Res.string.fwplus_fi_confirmed
+                stringResource(confirmed, label) to false
+            }
+
             false -> stringResource(Res.string.fwplus_fi_not_confirmed, label) to true
         }
     Text(
