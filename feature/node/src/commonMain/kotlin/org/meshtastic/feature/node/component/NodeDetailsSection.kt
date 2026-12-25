@@ -243,33 +243,38 @@ private fun MainNodeDetails(node: Node, isLocal: Boolean, onRequestUserInfo: (()
         }
         SectionDivider()
         SecurityRow(node, isLocal)
-        val publicKey = node.publicKey ?: node.user.public_key
-        if (publicKey.size > 0) {
+        PublicKeyRows(node, isLocal, onRequestUserInfo)
+    }
+}
+
+@Composable
+private fun PublicKeyRows(node: Node, isLocal: Boolean, onRequestUserInfo: (() -> Unit)?) {
+    val publicKey = node.publicKey ?: node.user.public_key
+    if (publicKey.size > 0) {
+        SectionDivider()
+        PublicKeyItem(
+            publicKeyBytes = publicKey.toByteArray(),
+            labelRes =
+            if (node.mismatchKey && publicKey != Node.ERROR_BYTE_STRING) {
+                Res.string.public_key_on_file
+            } else {
+                Res.string.public_key
+            },
+            isMismatch = node.mismatchKey,
+        )
+        val refusedKey = node.newPublicKey?.takeIf { node.mismatchKey && it.size > 0 }
+        if (refusedKey != null) {
             SectionDivider()
             PublicKeyItem(
-                publicKeyBytes = publicKey.toByteArray(),
-                labelRes =
-                if (node.mismatchKey && publicKey != Node.ERROR_BYTE_STRING) {
-                    Res.string.public_key_on_file
-                } else {
-                    Res.string.public_key
-                },
-                isMismatch = node.mismatchKey,
+                publicKeyBytes = refusedKey.toByteArray(),
+                labelRes = Res.string.public_key_new,
+                isMismatch = true,
             )
-            val refusedKey = node.newPublicKey?.takeIf { node.mismatchKey && it.size > 0 }
-            if (refusedKey != null) {
-                SectionDivider()
-                PublicKeyItem(
-                    publicKeyBytes = refusedKey.toByteArray(),
-                    labelRes = Res.string.public_key_new,
-                    isMismatch = true,
-                )
-            }
-        } else if (!isLocal) {
-            // Our own missing key is not something Request User Info can fix, so the notice is for remote nodes only.
-            SectionDivider()
-            NoPublicKeyItem(onRequestUserInfo)
         }
+    } else if (!isLocal) {
+        // Our own missing key is not something Request User Info can fix, so the notice is for remote nodes only.
+        SectionDivider()
+        NoPublicKeyItem(onRequestUserInfo)
     }
 }
 

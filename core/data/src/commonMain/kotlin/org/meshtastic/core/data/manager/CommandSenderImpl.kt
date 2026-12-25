@@ -125,10 +125,10 @@ class CommandSenderImpl(
         val myNode = nodeManager.nodeDBbyNodeNum[myNum]
         val destNode = nodeManager.nodeDBbyNodeNum[toNum]
 
+        // apk-plus137: the registry keeps the slot; the packet carries the message channel (FW+ 8-15 -> 9-16)
         return when {
             myNum == toNum -> 0
             myNode?.hasPKC == true && destNode?.hasPKC == true -> NodeAddress.PKC_CHANNEL_INDEX
-            // apk-plus137: the registry keeps the slot; the packet carries the message channel (FW+ 8-15 -> 9-16)
             else -> messageChannelOfSlot(adminChannelIndex ?: 0)
         }
     }

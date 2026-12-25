@@ -557,7 +557,11 @@ class PacketHandlerImpl(
             }
             packetRepository.value.getEnrouteReactions().forEach { persisted ->
                 val target = PersistedStatusTarget.Reaction(persisted.id)
-                scheduleSendAckTimeout(target, persisted.reaction.packetId, rearmDelay(target, persisted.reaction.timestamp))
+                scheduleSendAckTimeout(
+                    target,
+                    persisted.reaction.packetId,
+                    rearmDelay(target, persisted.reaction.timestamp),
+                )
             }
         }
     }
