@@ -56,6 +56,7 @@ import org.koin.androidx.workmanager.factory.KoinWorkerFactory
 import org.koin.androidx.workmanager.koin.workManagerFactory
 import org.koin.plugin.module.dsl.startKoin
 import org.meshtastic.app.di.AndroidKoinApp
+import org.meshtastic.app.slots.CardActivities
 import org.meshtastic.app.slots.SlotRegistry
 import org.meshtastic.app.slots.SlotState
 import org.meshtastic.core.common.ContextServices
@@ -146,7 +147,11 @@ open class MeshUtilApplication :
             return
         }
 
-        if (!SlotContext.isMainSlot) startProvidersInSlotProcess()
+        if (!SlotContext.isMainSlot) {
+            startProvidersInSlotProcess()
+            // A card closed from another card's bar ends its own screens (apk-plus137).
+            registerActivityLifecycleCallbacks(CardActivities)
+        }
 
         // apk-plus137 multi-node cards: WorkManager belongs to card 1's process only (a card 2+ process must not
         // initialise it, or it would run card 1's jobs too).

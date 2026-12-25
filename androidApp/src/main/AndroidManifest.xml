@@ -472,6 +472,19 @@
             android:name="org.meshtastic.core.service.LiveUpdateStopReceiverSlot4"
             android:process=":slot4"
             android:exported="false" />
+        <!-- apk-plus137: closes card 2, 3 or 4 from another card's bar, in that card's own process -->
+        <receiver
+            android:name="org.meshtastic.app.slots.CloseCardReceiverSlot2"
+            android:process=":slot2"
+            android:exported="false" />
+        <receiver
+            android:name="org.meshtastic.app.slots.CloseCardReceiverSlot3"
+            android:process=":slot3"
+            android:exported="false" />
+        <receiver
+            android:name="org.meshtastic.app.slots.CloseCardReceiverSlot4"
+            android:process=":slot4"
+            android:exported="false" />
 
         <receiver
             android:name="org.meshtastic.feature.widget.LocalStatsWidgetReceiver"

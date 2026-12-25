@@ -17,7 +17,6 @@
 package org.meshtastic.app.slots
 
 import android.app.Activity
-import android.os.Process
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -54,13 +53,11 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.meshtastic.app.openSlot
 import org.meshtastic.core.common.SlotContext
-import org.meshtastic.core.common.publishCardDevice
 import org.meshtastic.core.repository.FirmwareUpdateStatusRepository
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.fwplus_slot_card
 import org.meshtastic.core.resources.fwplus_slot_close
 import org.meshtastic.core.resources.fwplus_slot_locked_update
-import org.meshtastic.core.service.MeshService
 
 private val ConnectedColor = Color(0xFF4CAF50)
 private val ConnectingColor = Color(0xFFFFB300)
@@ -73,7 +70,8 @@ private const val LOCKED_ALPHA = 0.4f
 /**
  * apk-plus137 multi-node cards: four equal buttons in the bottom bar, one per card. A card without a connection is
  * "Node N"; a connected one shows its node's short name. The dot is the card's LED: grey = not open (a tap opens a new
- * card), amber = connecting, green = connected. A long press closes the current card 2, 3 or 4.
+ * card), amber = connecting, green = connected. A long press on an open card 2, 3 or 4 closes it, from its own bar or
+ * from any other card's, without switching to it.
  */
 @Composable
 fun SlotButtons(registry: SlotRegistry, modifier: Modifier = Modifier, vertical: Boolean = false) {
@@ -97,7 +95,9 @@ fun SlotButtons(registry: SlotRegistry, modifier: Modifier = Modifier, vertical:
         for (slot in 1..SlotContext.MAX_SLOTS) {
             val info = slots.firstOrNull { it.slot == slot }
             val current = slot == SlotContext.slot
-            val closable = current && !SlotContext.isMainSlot
+            // Card 1 stays open; card 2, 3 or 4 closes from any card, as long as it is open (a closed one has nothing
+            // to close, and a broadcast would only start its process).
+            val closable = slot > 1 && (current || info?.alive == true) && !updating
             // Only a running, connected card shows its node; a closed card keeps its last state in the registry.
             val nodeLabel = info?.nodeName?.takeIf { info.alive && info.state == SlotState.Connected }
             SlotButton(
@@ -112,12 +112,18 @@ fun SlotButtons(registry: SlotRegistry, modifier: Modifier = Modifier, vertical:
                         else -> context.openSlot(slot)
                     }
                 },
-                onLongClickLabel = if (closable && !updating) stringResource(Res.string.fwplus_slot_close) else null,
+                onLongClickLabel = if (closable) stringResource(Res.string.fwplus_slot_close) else null,
                 onLongClick =
-                if (closable && !updating) {
-                    { scope.launch { closeThisCard(context as? Activity, registry) } }
-                } else {
-                    null
+                when {
+                    !closable -> null
+
+                    current -> {
+                        { scope.launch { closeThisCard(context, registry, front = context as? Activity) } }
+                    }
+
+                    else -> {
+                        { context.closeSlot(slot) }
+                    }
                 },
                 vertical = vertical,
                 modifier = buttonModifier,
@@ -197,19 +203,4 @@ private fun SlotButton(
             }
         }
     }
-}
-
-/**
- * Ends this card (2+): stops its service, which disconnects its node, removes it from the bar and from the window, and
- * ends the process so no second copy of the app stays in memory.
- */
-private suspend fun closeThisCard(activity: Activity?, registry: SlotRegistry) {
-    if (activity == null || SlotContext.isMainSlot) return
-    activity.stopService(MeshService.createIntent(activity))
-    registry.clear()
-    publishCardDevice(null)
-    // Card 1 comes to the front of the shared task first, then only this card's screen ends (not the whole task).
-    activity.openSlot(1)
-    activity.finish()
-    Process.killProcess(Process.myPid())
 }
