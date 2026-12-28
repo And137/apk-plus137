@@ -58,10 +58,11 @@ full support for the advanced features of the FW+ (firmware-plus137) builds.
 MESSAGING AND MAP
 • Channel and direct messages, reactions, replies and delivery status
 • Nodes on the map with distance, signal, battery and telemetry
+• Optional: your phone's position for a radio without GPS, also in the background
 • Offline-friendly: your data stays on your phone and your radios
 
-UP TO THREE RADIOS AT ONCE
-• Node cards: keep up to three radios connected and switch between them with one tap
+UP TO FOUR RADIOS AT ONCE
+• Node cards: keep up to four radios connected and switch between them with one tap
 • Each card keeps its own messages; node databases are shared
 
 FW+ FEATURES
@@ -107,10 +108,11 @@ iPhone'a i iPada, która w pełni obsługuje zaawansowane funkcje firmware FW+ (
 WIADOMOŚCI I MAPA
 • Wiadomości na kanałach i bezpośrednie, reakcje, odpowiedzi i status doręczenia
 • Węzły na mapie z odległością, sygnałem, baterią i telemetrią
+• Opcjonalnie: pozycja telefonu dla radia bez GPS, także w tle
 • Twoje dane zostają w telefonie i w Twoich radiach
 
-DO TRZECH RADIÓW NARAZ
-• Karty nodów: do trzech radiów połączonych jednocześnie, przełączanie jednym dotknięciem
+DO CZTERECH WĘZŁÓW NARAZ
+• Karty nodów: do czterech węzłów połączonych jednocześnie, przełączanie jednym dotknięciem
 • Każda karta ma własne wiadomości, bazy węzłów są wspólne
 
 FUNKCJE FW+
@@ -145,7 +147,15 @@ Mesh+ 137 is a client for LoRa mesh radios (hardware). Without a radio, please u
 No account or login is needed. Bluetooth is used to connect to the user's radio, local network access to reach radios on
 Wi-Fi, and location (when in use) to show the user on the map and, only if enabled, share the position with their own
 radio. Background modes: "bluetooth-central" keeps the connection to the user's radio for incoming messages;
-"fetch" (BGAppRefreshTask) lets the app pick up messages from a Wi-Fi radio.
+"fetch" (BGAppRefreshTask) lets the app pick up messages from a Wi-Fi radio; "location" is explained below.
+
+Background location: many of these radios have no GPS. The optional setting "Provide phone location to mesh" (Settings,
+off by default) sends the phone's position to the user's own radio, which shares it with the other radios in the
+off-grid mesh. This is a standard feature of Meshtastic mesh networks, used for hiking, search and rescue, and emergency
+communication where there is no cellular coverage. The background location mode keeps the radio's position current
+while the screen is locked, which is how these devices are normally carried. Updates run only while the setting is on
+and a radio is connected, and the blue location indicator is shown the whole time. The position goes only to the user's
+own radio; it is never sent to a server or any third party.
 
 The app is free and open source (GPL v3): https://github.com/And137/apk-plus137
 

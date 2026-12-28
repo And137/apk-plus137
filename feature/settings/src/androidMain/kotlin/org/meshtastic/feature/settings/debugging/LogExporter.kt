@@ -16,6 +16,7 @@
  */
 package org.meshtastic.feature.settings.debugging
 
+import androidx.compose.runtime.Composable
 import co.touchlab.kermit.Logger
 import java.util.concurrent.TimeUnit
 
@@ -39,3 +40,6 @@ actual fun captureAppLogcat(): String = try {
 }
 
 private const val LOGCAT_TIMEOUT_SECONDS = 5L
+
+// Logs are always available here; there is nothing to switch on.
+@Composable actual fun AppLogCaptureSwitch(onChange: () -> Unit) = Unit

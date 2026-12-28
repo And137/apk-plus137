@@ -181,12 +181,12 @@ class IosCard internal constructor(val slot: Int) {
 }
 
 /**
- * The open cards and which one is on screen, for the whole process. Card 1 is always open; cards 2 and 3 open from
- * their buttons and close with a long press, as on Android. The open cards are remembered, so they come back (and
- * reconnect) when iOS relaunches the app. Main thread only.
+ * The open cards and which one is on screen, for the whole process. Card 1 is always open; cards 2 to 4 open from their
+ * buttons and close with a long press, as on Android. The open cards are remembered, so they come back (and reconnect)
+ * when iOS relaunches the app. Main thread only.
  */
 object IosCardHost {
-    const val MAX_CARDS = 3
+    const val MAX_CARDS = 4
 
     /** Cards 2 and 3 open last time (from before card 1 could close; card 1 was then always open). */
     private const val OLD_OPEN_CARDS_KEY = "apkplus137.openCards"

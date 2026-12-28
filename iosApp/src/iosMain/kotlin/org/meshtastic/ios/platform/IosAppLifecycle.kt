@@ -44,8 +44,10 @@ import platform.UIKit.UIApplicationDidEnterBackgroundNotification
 import platform.UIKit.UIApplicationWillEnterForegroundNotification
 import platform.UIKit.UIBackgroundTaskIdentifier
 import platform.UIKit.UIBackgroundTaskInvalid
+import platform.posix.F_GETFD
 import platform.posix.SIGPIPE
 import platform.posix.SIG_IGN
+import platform.posix.fcntl
 import platform.posix.signal
 
 /**
@@ -118,6 +120,7 @@ class IosAppLifecycle(private val radio: RadioInterfaceService) {
         if (!isTcp()) return
         val away = nowMillis - backgroundedAt
         val state = radio.connectionState.value
+        Logger.i { "to foreground, ${openFileDescriptors()} open file descriptors" }
         if (state != ConnectionState.Connected) {
             Logger.i { "back after ${away / MILLIS_PER_SECOND}s in $state, restarting the TCP transport" }
             scope.launch { radio.restartTransport() }
@@ -138,6 +141,7 @@ class IosAppLifecycle(private val radio: RadioInterfaceService) {
             Logger.i { "refresh: not on TCP, nothing to do" }
             return
         }
+        Logger.i { "refresh: ${openFileDescriptors()} open file descriptors" }
         when (val state = radio.connectionState.value) {
             ConnectionState.Connected -> reviveLink("refresh")
 
@@ -230,6 +234,13 @@ class IosAppLifecycle(private val radio: RadioInterfaceService) {
         UIApplication.sharedApplication.endBackgroundTask(task)
     }
 
+    /**
+     * How many file descriptors the process has open. Ktor's socket selector fails, and takes the app down, once a
+     * socket gets a descriptor past FD_SETSIZE (1024); this shows whether the count creeps up towards it.
+     */
+    @OptIn(ExperimentalForeignApi::class)
+    private fun openFileDescriptors(): Int = (0 until FD_SCAN_LIMIT).count { fcntl(it, F_GETFD) != -1 }
+
     private fun isTcp(): Boolean = radio.getDeviceAddress()?.firstOrNull() == InterfaceId.TCP.id
 
     private companion object {
@@ -247,5 +258,8 @@ class IosAppLifecycle(private val radio: RadioInterfaceService) {
         const val REFRESH_QUIET_MS = 4_000L
 
         const val MILLIS_PER_SECOND = 1_000L
+
+        /** Past FD_SETSIZE, so a leak that already crossed it still shows. */
+        const val FD_SCAN_LIMIT = 4_096
     }
 }

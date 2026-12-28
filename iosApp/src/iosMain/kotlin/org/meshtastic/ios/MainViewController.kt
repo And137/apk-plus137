@@ -57,6 +57,7 @@ import io.ktor.client.HttpClient
 import okio.Path.Companion.toPath
 import org.koin.compose.KoinIsolatedContext
 import org.koin.compose.koinInject
+import org.meshtastic.core.common.log.IosLogBuffer
 import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.model.DeviceAddress
 import org.meshtastic.core.navigation.TopLevelDestination
@@ -98,6 +99,8 @@ private const val DISK_CACHE_MAX_BYTES = 32L * 1024L * 1024L // 32 MiB
 private fun startApp() {
     if (appStarted) return
     appStarted = true
+    // The Debug screen's log viewer: always on in a debug build, behind the user's switch in a release build.
+    IosLogBuffer.install(alwaysOn = IosBuildConfig.IS_DEBUG)
     installCrashLog()
     Logger.i { "Mesh+ 137 iOS — Starting" }
     IosCardHost.startUp()

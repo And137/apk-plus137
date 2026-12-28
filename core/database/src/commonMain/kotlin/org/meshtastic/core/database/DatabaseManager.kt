@@ -1475,9 +1475,8 @@ open class DatabaseManager(private val datastore: DatabaseDataStore, private val
         val blockStarted = CompletableDeferred<Unit>()
         val execution = launchDbBlock(admission, blockStarted, timing, block)
         val timeoutMillis = withDbTimeoutMillis
-        val completed =
-            if (timeoutMillis <= 0) execution.join() else withTimeoutOrNull(timeoutMillis) { execution.join() }
-        if (completed == null) abandonWedgedDbBlock(admission, blockStarted, execution, timeoutMillis, callerOf(block))
+        val completed = if (timeoutMillis <= 0) execution.join().let { true } else awaitAwake(execution, timeoutMillis)
+        if (!completed) abandonWedgedDbBlock(admission, blockStarted, execution, timeoutMillis, callerOf(block))
 
         // Re-check cancellation so a stale caller does not continue after the DB releases.
         currentCoroutineContext().ensureActive()
@@ -1494,6 +1493,24 @@ open class DatabaseManager(private val datastore: DatabaseDataStore, private val
         }
         val failure = execution.getCompletionExceptionOrNull() ?: return execution.getCompleted()
         handleDbBlockFailure(admission, failure)
+    }
+
+    /**
+     * Waits up to [timeoutMillis] of the app's running time for [execution], in [WITH_DB_WAIT_SLICE_MS] slices.
+     *
+     * A frozen process (iOS suspends a backgrounded app, Android dozes) stops the block and its waiter alike, but the
+     * clock behind a single timeout keeps going, so on waking a healthy write found its deadline long past and was
+     * abandoned, its pool reopened under the other writers. Counting slices charges a freeze as one slice. A block that
+     * completed while the timeout fired is not a wedge either.
+     */
+    private suspend fun awaitAwake(execution: Deferred<*>, timeoutMillis: Long): Boolean {
+        var remaining = timeoutMillis
+        while (remaining > 0) {
+            val slice = minOf(WITH_DB_WAIT_SLICE_MS, remaining)
+            if (withTimeoutOrNull(slice) { execution.join() } != null) return true
+            remaining -= slice
+        }
+        return execution.isCompleted
     }
 
     /**
@@ -1901,6 +1918,9 @@ open class DatabaseManager(private val datastore: DatabaseDataStore, private val
          * a pool wedge surfaces as a failure with recovery instead of a hang.
          */
         internal const val WITH_DB_TIMEOUT_MS = 30_000L
+
+        /** The [WITH_DB_TIMEOUT_MS] wait is counted in slices of this length, so a process freeze costs one slice. */
+        private const val WITH_DB_WAIT_SLICE_MS = 1_000L
 
         /**
          * Upper bound on how long a merge waits for in-flight writers on the source DB to drain (see [drainWriters]).

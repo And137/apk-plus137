@@ -27,8 +27,8 @@ import org.meshtastic.core.repository.MeshLocationManager
 import org.meshtastic.proto.Position as ProtoPosition
 
 /**
- * Shares the phone's position with the node, as the Android manager does. Not a Koin `@Single`: the iOS app binds it,
- * so the component scan of this module does not register it twice.
+ * Shares the phone's position with the node, as the Android manager does, also while the app is in the background. Not
+ * a Koin `@Single`: the iOS app binds it, so the component scan of this module does not register it twice.
  */
 class IosMeshLocationManager(private val locationRepository: LocationRepository) : MeshLocationManager {
     private lateinit var scope: CoroutineScope
@@ -47,6 +47,7 @@ class IosMeshLocationManager(private val locationRepository: LocationRepository)
             Logger.i { "Not sharing the phone position: precise location is not allowed" }
             return
         }
+        IosLocationClient.keepUpdatingInBackground(true)
         locationFlow =
             locationRepository
                 .getLocations()
@@ -64,6 +65,7 @@ class IosMeshLocationManager(private val locationRepository: LocationRepository)
                     )
                 }
                 .launchIn(scope)
+                .also { job -> job.invokeOnCompletion { IosLocationClient.keepUpdatingInBackground(false) } }
     }
 
     override fun restart() {

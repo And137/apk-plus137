@@ -34,6 +34,7 @@ class CoroutineScopeConstructionTest {
         listOf(
             "androidApp/google/AppFunctionStateSync.kt",
             "androidApp/google/GoogleMapsPrefs.kt",
+            "androidApp/main/CardClose.kt",
             "androidApp/main/MeshUtilApplication.kt",
             "androidApp/main/SlotRegistry.kt",
             "core/common/iosMain/IosLocationClient.kt",

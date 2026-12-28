@@ -96,7 +96,7 @@
     <string name="fwplus_clean_unheard_nodes">Tylko węzły niesłyszane na bieżących ustawieniach LoRa</string>
     <string name="fwplus_clean_unheard_nodes_summary">Węzły, których radio nie słyszało od zmiany ustawień LoRa (inny preset, częstotliwość lub kanał). Ulubione i węzły z MQTT zostają. Lista węzłów nie proponuje już ich usunięcia po połączeniu.</string>
     <string name="fwplus_clean_unheard_not_supported">Podłączony firmware nie podaje, które węzły słyszał na bieżących ustawieniach LoRa.</string>
-    <string name="fwplus_slot_card">Węzeł %1$d</string>
+    <string name="fwplus_slot_card">Nod %1$d</string>
     <string name="fwplus_slot_close">Zamknij tę kartę</string>
     <string name="fwplus_broadcast_node_info">Rozgłoś węzeł</string>
     <string name="fwplus_broadcast_node_info_sent">Rozgłoszono · ponownie za %1$d s</string>

@@ -705,6 +705,7 @@
     <string name="critical_alerts_dnd_request_text">Aby otrzymywać alerty krytyczne, np. wiadomości SOS, nawet gdy urządzenie jest w trybie „Nie przeszkadzać”, musisz nadać specjalne uprawnienie. Włącz je w ustawieniach powiadomień.</string>
     <string name="dbm_value">%1$d dBm</string>
     <string name="debug_logcat_empty">Brak logów aplikacji do wyświetlenia</string>
+    <string name="debug_app_logs_capture">Zapisuj logi aplikacji (w telefonie, do eksportu)</string>
     <string name="debug_logcat_refresh">Odśwież</string>
     <string name="debug_logs_export_warning">Ten plik może zawierać treść Twoich wiadomości, dokładne lokalizacje i szczegóły węzłów. Przejrzyj go przed publicznym udostępnieniem.</string>
     <string name="debug_logs_exported">Logi wyeksportowane</string>

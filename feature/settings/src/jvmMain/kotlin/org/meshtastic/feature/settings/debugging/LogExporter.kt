@@ -16,8 +16,12 @@
  */
 package org.meshtastic.feature.settings.debugging
 
+import androidx.compose.runtime.Composable
 import org.meshtastic.core.common.log.InMemoryLogBuffer
 
 // Desktop has no system logcat; surface the app's own Kermit output captured by InMemoryLogBuffer (installed at
 // startup).
 actual fun captureAppLogcat(): String = InMemoryLogBuffer.snapshot()
+
+// Logs are always available here; there is nothing to switch on.
+@Composable actual fun AppLogCaptureSwitch(onChange: () -> Unit) = Unit

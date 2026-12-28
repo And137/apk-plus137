@@ -16,4 +16,32 @@
  */
 package org.meshtastic.feature.settings.debugging
 
-actual fun captureAppLogcat(): String = ""
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import org.jetbrains.compose.resources.stringResource
+import org.meshtastic.core.common.log.IosLogBuffer
+import org.meshtastic.core.resources.Res
+import org.meshtastic.core.resources.debug_app_logs_capture
+import org.meshtastic.core.ui.component.SwitchListItem
+
+// iOS has no logcat to read; the app keeps its own Kermit output in IosLogBuffer while capture is on.
+actual fun captureAppLogcat(): String = IosLogBuffer.snapshot()
+
+@Composable
+actual fun AppLogCaptureSwitch(onChange: () -> Unit) {
+    var capturing by remember { mutableStateOf(IosLogBuffer.isCapturing) }
+    SwitchListItem(
+        checked = capturing,
+        text = stringResource(Res.string.debug_app_logs_capture),
+        // A debug build always captures.
+        enabled = !IosLogBuffer.alwaysOn,
+        onClick = {
+            IosLogBuffer.setCapture(!capturing)
+            capturing = IosLogBuffer.isCapturing
+            onChange()
+        },
+    )
+}

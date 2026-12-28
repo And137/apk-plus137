@@ -390,6 +390,7 @@
     <string name="debug_filter_preset_title">Preset Filters</string>
     <string name="debug_filters">Filters</string>
     <string name="debug_logcat_empty">No app logs to show</string>
+    <string name="debug_app_logs_capture">Keep app logs (on this phone, for export)</string>
     <string name="debug_logcat_refresh">Refresh</string>
     <string name="debug_logs_export">Export Logs</string>
     <string name="debug_logs_export_warning">This file can contain your message text, precise locations, and node details. Review it before sharing it publicly.</string>

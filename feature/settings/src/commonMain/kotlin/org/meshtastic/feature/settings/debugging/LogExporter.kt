@@ -16,8 +16,16 @@
  */
 package org.meshtastic.feature.settings.debugging
 
+import androidx.compose.runtime.Composable
+
 /**
- * The app's own logs: Android logcat (filtered to this process) on Android, an in-memory Kermit buffer on desktop.
- * Empty on platforms with no log capture (currently iOS).
+ * The app's own logs: Android logcat (filtered to this process) on Android, an in-memory Kermit buffer on desktop and
+ * iOS (on iOS only while capture is on, see [AppLogCaptureSwitch]).
  */
 expect fun captureAppLogcat(): String
+
+/**
+ * The switch that starts keeping the app's logs, where that is not always on (iOS release builds); nothing elsewhere.
+ * [onChange] lets the viewer reload.
+ */
+@Composable expect fun AppLogCaptureSwitch(onChange: () -> Unit)

@@ -743,3 +743,21 @@ Mac answer (2026-12-23), uncommitted until the next iOS build:
 - Test: `a link that drops during the PIN window ends the wait at once and reconnects`.
 - Not done: dropping the link on a CoreBluetooth "encryption timed out" / "peer removed pairing information" error
   (Kable does not surface CBError codes to the transport); the drop-aware wait covers the first.
+
+## iOS build 10 (on top of 137.38): changes the PC session should know about
+
+- `DatabaseManager.withDb` (common, also Android): the 30 s wedge deadline is now counted in 1 s slices
+  (`awaitAwake`), so a process freeze costs one slice, and a block that completed as the deadline fired is not treated
+  as wedged. Found in iOS logs: a write frozen by an iOS suspension woke up past its deadline (`withDb took 918311ms
+  ... held 3127ms`), was abandoned, and the pool reopens and quarantines that followed left session operations admitted
+  forever, so `Transport teardown blocked ... waiting for 620 admitted session operation(s)` and no TCP card reconnected
+  after a wake. Android Doze can freeze the process the same way. `core:database` jvmTest passes unchanged.
+- iOS crash seen once (TestFlight build 9): Ktor's selector `File descriptor 1058 is larger or equal to FD_SETSIZE
+  (1024)`. Likely a descriptor leak from those pool reopens; iOS now logs the open descriptor count on each return and
+  background refresh to confirm.
+- Fourth node card on iOS (`IosCardHost.MAX_CARDS = 4`); PL `fwplus_slot_card` is now "Nod %1$d" (shorter, fits four
+  buttons; shared with Android).
+- iOS: the "Provide phone location to mesh" switch (the common `PrivacySettingsContent`), with background location
+  (`UIBackgroundModes` location, blue indicator) while it is on.
+- iOS: Settings > Debug > app logs (`IosLogBuffer`, in memory): a switch "Keep app logs" (off by default) in release
+  builds, always on in debug builds. `AppLogCaptureSwitch` is a no-op on Android/desktop.

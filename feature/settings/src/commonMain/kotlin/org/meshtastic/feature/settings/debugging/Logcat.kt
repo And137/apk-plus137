@@ -137,6 +137,7 @@ fun LogcatContent(modifier: Modifier = Modifier) {
     val lines = remember(raw, levels, query) { filterLogcat(redactText(raw.orEmpty()), levels, query) }
 
     Column(modifier = modifier.fillMaxSize().padding(8.dp)) {
+        AppLogCaptureSwitch(onChange = { refresh() })
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },

@@ -81,8 +81,8 @@ import org.meshtastic.feature.settings.component.CacheLimitPreference
 import org.meshtastic.feature.settings.component.ExpressiveSection
 import org.meshtastic.feature.settings.component.FullMessageTimestampsSetting
 import org.meshtastic.feature.settings.component.FwPlusVersionPrompt
-import org.meshtastic.feature.settings.component.HomoglyphSetting
 import org.meshtastic.feature.settings.component.OnlineWindowPickerDialog
+import org.meshtastic.feature.settings.component.PrivacySettingsContent
 import org.meshtastic.feature.settings.component.RadioAdminAppBar
 import org.meshtastic.feature.settings.component.ThemePickerDialog
 import org.meshtastic.feature.settings.component.UnitsOption
@@ -277,7 +277,21 @@ fun IosSettingsScreen(
 
             // App-local settings are only relevant when configuring the local node
             if (state.isLocal) {
+                val provideLocation by settingsViewModel.provideLocation.collectAsStateWithLifecycle()
                 ExpressiveSection(title = stringResource(Res.string.app_settings)) {
+                    // As on Android: the phone's position for a node without GPS, and the homoglyph switch.
+                    PrivacySettingsContent(
+                        analyticsAvailable = false,
+                        analyticsEnabled = false,
+                        onToggleAnalytics = {},
+                        provideLocation = provideLocation,
+                        onToggleLocation = { settingsViewModel.setProvideLocation(it) },
+                        homoglyphEnabled = homoglyphEnabled,
+                        onToggleHomoglyph = { radioConfigViewModel.toggleHomoglyphCharactersEncodingEnabled() },
+                        startProvideLocation = { settingsViewModel.startProvidingLocation() },
+                        stopProvideLocation = { settingsViewModel.stopProvidingLocation() },
+                    )
+
                     ListItem(
                         text = stringResource(Res.string.theme),
                         leadingIcon = MeshtasticIcons.FormatPaint,
@@ -317,11 +331,6 @@ fun IosSettingsScreen(
                     FullMessageTimestampsSetting(
                         checked = showFullMessageTimestamps,
                         onCheckedChange = settingsViewModel::setShowFullMessageTimestamps,
-                    )
-
-                    HomoglyphSetting(
-                        homoglyphEncodingEnabled = homoglyphEnabled,
-                        onToggle = { radioConfigViewModel.toggleHomoglyphCharactersEncodingEnabled() },
                     )
 
                     CacheLimitPreference(

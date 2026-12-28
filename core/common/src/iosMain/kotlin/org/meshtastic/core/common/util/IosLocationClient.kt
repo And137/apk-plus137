@@ -120,6 +120,26 @@ object IosLocationClient {
         scope.launch { manager.requestWhenInUseAuthorization() }
     }
 
+    /** How many mesh shares (one per node card) want fixes to keep coming while the app is in the background. */
+    private var backgroundHolders = 0
+
+    /**
+     * Keeps location updates running while the app is in the background, for sharing the phone's position with a node
+     * (call with false to give it back; calls are counted). With the "location" background mode and a "while using"
+     * grant, iOS keeps delivering fixes it started in the foreground and shows the blue location indicator meanwhile.
+     */
+    fun keepUpdatingInBackground(keep: Boolean) {
+        scope.launch {
+            backgroundHolders = (backgroundHolders + if (keep) 1 else -1).coerceAtLeast(0)
+            val background = backgroundHolders > 0
+            if (manager.allowsBackgroundLocationUpdates == background) return@launch
+            manager.allowsBackgroundLocationUpdates = background
+            manager.showsBackgroundLocationIndicator = background
+            // A paused session does not resume by itself in the background, so a still node would stop getting fixes.
+            manager.pausesLocationUpdatesAutomatically = !background
+        }
+    }
+
     /** The newest fix CoreLocation already has, without starting updates. */
     fun lastKnownLocation(): CLLocation? = manager.location
 
