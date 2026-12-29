@@ -34,7 +34,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.meshtastic.core.model.NodeAddress
 import org.meshtastic.core.resources.Res
+import org.meshtastic.core.resources.add
+import org.meshtastic.core.resources.add_node_by_id
+import org.meshtastic.core.resources.add_node_by_id_hint
 import org.meshtastic.core.resources.cancel
 import org.meshtastic.core.resources.import_export_label
 import org.meshtastic.core.resources.import_label
@@ -78,6 +82,7 @@ import org.meshtastic.proto.SharedContact
  * @param onDismissSharedContact Callback to clear the pending shared contact.
  * @param onShareChannels Optional callback to trigger sharing channels.
  * @param onShareContact Optional callback to trigger sharing the connected node as a contact.
+ * @param onAddNodeById Optional callback to add a node to the node list by its node ID (apk-plus137).
  * @param isContactContext Hint to customize UI strings for contact importing context.
  * @param importKind What is being imported, which picks the UI strings. Derived from [isContactContext] by default.
  * @param testTag Optional test tag for UI testing.
@@ -92,6 +97,7 @@ fun MeshtasticImportFAB(
     onDismissSharedContact: () -> Unit = {},
     onShareChannels: (() -> Unit)? = null,
     onShareContact: (() -> Unit)? = null,
+    onAddNodeById: ((Int) -> Unit)? = null,
     isContactContext: Boolean = true,
     importKind: ImportKind = if (isContactContext) ImportKind.Contact else ImportKind.Channel,
     testTag: String? = null,
@@ -103,6 +109,7 @@ fun MeshtasticImportFAB(
 
     var expanded by rememberSaveable { mutableStateOf(false) }
     var showUrlDialog by rememberSaveable { mutableStateOf(false) }
+    var showNodeIdDialog by rememberSaveable { mutableStateOf(false) }
     var isNfcScanning by rememberSaveable { mutableStateOf(false) }
     var showNfcDisabledDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -140,6 +147,16 @@ fun MeshtasticImportFAB(
                     onImport(it)
                     showUrlDialog = false
                 }
+            },
+        )
+    }
+
+    if (showNodeIdDialog && onAddNodeById != null) {
+        AddNodeByIdDialog(
+            onDismiss = { showNodeIdDialog = false },
+            onConfirm = { num ->
+                showNodeIdDialog = false
+                onAddNodeById(num)
             },
         )
     }
@@ -199,6 +216,17 @@ fun MeshtasticImportFAB(
         )
     }
 
+    onAddNodeById?.let {
+        items.add(
+            MenuFABItem(
+                label = stringResource(Res.string.add_node_by_id),
+                icon = MeshtasticIcons.Person,
+                onClick = { showNodeIdDialog = true },
+                testTag = "add_node_by_id",
+            ),
+        )
+    }
+
     MenuFAB(
         expanded = expanded,
         onExpandedChange = { expanded = it },
@@ -217,6 +245,26 @@ fun MeshtasticImportFAB(
 }
 
 internal fun normalizeImportContents(contents: String?): String? = contents?.trim()?.takeIf { it.isNotEmpty() }
+
+private const val NODE_ID_HEX_DIGITS = 8
+private const val HEX_RADIX = 16
+
+/**
+ * Reads a node ID as people write it: `!a1b2c3d4` (the form the app shows), the same eight hex digits without `!`, or
+ * the decimal node number. Null for anything else, and for 0 and the broadcast address, which are not nodes.
+ */
+fun parseNodeIdInput(text: String): Int? {
+    val trimmed = text.trim()
+    val hex = trimmed.removePrefix("!")
+    val num =
+        when {
+            trimmed.startsWith("!") || hex.length == NODE_ID_HEX_DIGITS ->
+                hex.takeIf { it.length in 1..NODE_ID_HEX_DIGITS }?.toUIntOrNull(HEX_RADIX)?.toInt()
+
+            else -> trimmed.toUIntOrNull()?.toInt()
+        }
+    return num?.takeUnless { it == 0 || it == NodeAddress.NODENUM_BROADCAST }
+}
 
 private fun importFabContentDescriptionRes(importKind: ImportKind, canScan: Boolean, canShare: Boolean) = when {
     canShare -> Res.string.import_export_label
@@ -241,6 +289,29 @@ private fun NfcScanningDialog(onDismiss: () -> Unit) {
         onDismiss = onDismiss,
         titleRes = Res.string.scan_nfc,
         messageRes = Res.string.scan_nfc_text,
+        dismissTextRes = Res.string.cancel,
+    )
+}
+
+@Composable
+private fun AddNodeByIdDialog(onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
+    var idText by remember { mutableStateOf("") }
+    val num = parseNodeIdInput(idText)
+    MeshtasticDialog(
+        onDismiss = onDismiss,
+        title = stringResource(Res.string.add_node_by_id),
+        text = {
+            OutlinedTextField(
+                value = idText,
+                onValueChange = { idText = it },
+                label = { Text(stringResource(Res.string.add_node_by_id_hint)) },
+                isError = idText.isNotBlank() && num == null,
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        onConfirm = { num?.let(onConfirm) },
+        confirmTextRes = Res.string.add,
         dismissTextRes = Res.string.cancel,
     )
 }

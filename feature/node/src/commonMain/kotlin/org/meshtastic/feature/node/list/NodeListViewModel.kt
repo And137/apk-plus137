@@ -53,6 +53,7 @@ import org.meshtastic.feature.node.detail.NodeRequestActions
 import org.meshtastic.feature.node.domain.usecase.GetFilteredNodesUseCase
 import org.meshtastic.proto.ChannelSet
 import org.meshtastic.proto.Config
+import org.meshtastic.proto.NodeInfo
 
 @Suppress("LongParameterList", "TooManyFunctions")
 @KoinViewModel
@@ -265,6 +266,22 @@ class NodeListViewModel(
 
     /** Start time of the last traceroute, shared with the detail buttons: firmware allows one per 30 s window. */
     val lastTracerouteTime: StateFlow<Long?> = nodeRequestActions.lastTracerouteTime
+
+    /**
+     * apk-plus137: adds a node the app has not heard yet, by its number, as a placeholder entry ("Meshtastic 1a2b"),
+     * then asks it once for its user info. Its real name and public key arrive with that answer or with its next
+     * NodeInfo broadcast. A node that is already known is left as it is. Calls [onReady] with the node number.
+     */
+    fun addNodeById(num: Int, onReady: (Int) -> Unit) {
+        safeLaunch(tag = "addNodeById") {
+            if (nodeManager.nodeDBbyNodeNum[num] == null) {
+                nodeManager.installNodeInfoAndPersist(NodeInfo.Builder().also { it.num = num }.build())
+                val name = nodeManager.nodeDBbyNodeNum[num]?.effectiveLongName ?: NodeAddress.numToDefaultId(num)
+                nodeRequestActions.requestUserInfo(num, name)
+            }
+            onReady(num)
+        }
+    }
 
     /** Initiates a trace route request to the specified node. */
     fun traceRoute(node: Node) {

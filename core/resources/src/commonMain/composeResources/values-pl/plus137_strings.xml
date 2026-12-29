@@ -1124,6 +1124,8 @@
     <string name="input_channel_url">Wpisz URL udostępnionych kanałów</string>
     <string name="input_connect_code_url">Wpisz URL kodu połączenia</string>
     <string name="input_shared_contact_url">Wpisz URL udostępnionego kontaktu</string>
+    <string name="add_node_by_id">Dodaj noda po ID</string>
+    <string name="add_node_by_id_hint">ID noda (np. !a1b2c3d4)</string>
     <string name="insert">Wstaw</string>
     <string name="insert_link_message">Wpisz URL dla zaznaczonego tekstu</string>
     <string name="insert_link_title">Wstaw link</string>

@@ -669,13 +669,9 @@ class MeshDataHandlerImpl(
     }
 
     private suspend fun updateNotification(contactKey: String, dataPacket: DataPacket, isSilent: Boolean) {
-        // apk-plus137 multi-node cards: a channel message heard by several cards' nodes is announced by one card only.
-        if (
-            dataPacket.destination is NodeAddress.Broadcast &&
-            !claimCardNotification("m", dataPacket.from, dataPacket.id)
-        ) {
-            return
-        }
+        // apk-plus137 multi-node cards: a message heard by several cards' nodes is announced by one card only, and not
+        // at all when one of the cards sent it (it claimed the key when sending, see CommandSenderImpl).
+        if (!claimCardNotification("m", dataPacket.from, dataPacket.id)) return
         when (dataPacket.dataType) {
             PortNum.TEXT_MESSAGE_APP.value ->
                 dataPacket.text?.let { message ->
@@ -767,7 +763,7 @@ class MeshDataHandlerImpl(
                     val announcement = activeConversationTracker.announcementFor(contactKey)
 
                     val isBroadcast = originalPacket.destination is NodeAddress.Broadcast
-                    val claimed = !isBroadcast || claimCardNotification("r", dataPacket.from, packet.id)
+                    val claimed = claimCardNotification("r", dataPacket.from, packet.id)
                     if (!muted && announcement != MessageAnnouncement.Suppress && claimed) {
                         val channelName = if (isBroadcast) effectiveChannelName(originalPacket.channel) else null
                         serviceNotifications.updateReactionNotification(

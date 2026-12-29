@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -44,6 +45,7 @@ import org.meshtastic.core.database.IosOpenCardDatabases
 import org.meshtastic.core.datastore.di.DataStoreScope
 import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.model.InterfaceId
+import org.meshtastic.core.repository.FirmwareUpdateStatusRepository
 import org.meshtastic.core.repository.MeshNotificationManager
 import org.meshtastic.core.repository.MeshPrefs
 import org.meshtastic.core.repository.NodeRepository
@@ -143,6 +145,48 @@ class IosCard internal constructor(val slot: Int) {
         }
     }
 
+    /** True while this card runs a firmware update. */
+    val firmwareUpdating: Flow<Boolean> =
+        koin
+            .get<FirmwareUpdateStatusRepository>()
+            .let { firmware ->
+                combine(firmware.progress, firmware.status) { progress, status ->
+                    progress != null || status.isOtaUpdateActive
+                }
+            }
+            .distinctUntilChanged()
+
+    /**
+     * Whether this card's update may use Bluetooth: anything but a TCP or serial link. Read when the update starts; an
+     * nRF52 DFU moves the card's address to the bootloader and back while it runs.
+     */
+    internal fun updateMayUseBluetooth(): Boolean {
+        val kind = koin.get<MeshPrefs>().deviceAddress.value?.firstOrNull()
+        return kind != InterfaceId.TCP.id && kind != InterfaceId.SERIAL.id
+    }
+
+    /** The Bluetooth node this card let go of for another card's firmware update, to reconnect to afterwards. */
+    private var pausedAddress: String? = null
+
+    /** Lets go of the card's Bluetooth node for another card's firmware update; a TCP or serial node stays. */
+    internal suspend fun pauseBluetooth() {
+        val address = koin.get<MeshPrefs>().deviceAddress.value
+        if (pausedAddress != null || !address.isBluetooth()) return
+        Logger.i { "card $slot: Bluetooth link paused for a firmware update on another card" }
+        pausedAddress = address
+        koin.get<RadioController>().setDeviceAddress(NO_DEVICE_SELECTED)
+    }
+
+    /** Reconnects the node [pauseBluetooth] let go of, unless the user picked another node meanwhile. */
+    internal suspend fun resumeBluetooth() {
+        val address = pausedAddress ?: return
+        pausedAddress = null
+        val current = koin.get<MeshPrefs>().deviceAddress.value
+        if (current != null && current != NO_DEVICE_SELECTED) return
+        Logger.i { "card $slot: reconnecting its Bluetooth node after the firmware update" }
+        koin.get<RadioController>().setDeviceAddress(address)
+    }
+
     /** Disconnects the card's node and forgets it, as "Disconnect" on the Connections screen does. */
     internal suspend fun disconnect() {
         Logger.i { "card $slot: disconnecting its node" }
@@ -193,6 +237,12 @@ object IosCardHost {
 
     /** Every card open last time, card 1 included. */
     private const val OPEN_CARDS_KEY = "apkplus137.openCardsAll"
+
+    /**
+     * How long a firmware update must have been over before the cards it paused reconnect: past the success message
+     * nothing is transferred any more, so this only rides out a step change that drops the progress for a moment.
+     */
+    private const val RESUME_AFTER_UPDATE_MS = 2_000L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val cards = mutableMapOf<Int, IosCard>()
@@ -266,6 +316,38 @@ object IosCardHost {
         cards[slot] = card
         card.start()
         publish()
+        scope.launch { card.firmwareUpdating.collectLatest { updating -> onFirmwareUpdate(card, updating) } }
+    }
+
+    /** The cards each Bluetooth firmware update paused, by the updating card's slot. */
+    private val pausedForUpdate = mutableMapOf<Int, List<IosCard>>()
+
+    /**
+     * A firmware transfer over Bluetooth on [card] shares the phone's radio with the other cards' Bluetooth links, and
+     * a tester saw an nRF52 update break off with several nodes connected that way. The other Bluetooth cards let go of
+     * their nodes for the whole update and reconnect once it has been over for [RESUME_AFTER_UPDATE_MS] (the update's
+     * progress drops out briefly between its steps); TCP and serial cards stay connected. Runs under collectLatest, so
+     * an update that resumes cancels the pending reconnect.
+     */
+    private suspend fun onFirmwareUpdate(card: IosCard, updating: Boolean) {
+        val slot = card.slot
+        if (updating) {
+            if (slot in pausedForUpdate || !card.updateMayUseBluetooth()) return
+            val others = cards.filterKeys { it != slot }.values.toList()
+            pausedForUpdate[slot] = others
+            others.forEach { other ->
+                runCatching { other.pauseBluetooth() }.onFailure { Logger.w(it) { "card ${other.slot}: pause failed" } }
+            }
+        } else {
+            if (slot !in pausedForUpdate) return
+            delay(RESUME_AFTER_UPDATE_MS)
+            pausedForUpdate.remove(slot)?.forEach { other ->
+                if (cards[other.slot] === other) {
+                    runCatching { other.resumeBluetooth() }
+                        .onFailure { Logger.w(it) { "card ${other.slot}: reconnect failed" } }
+                }
+            }
+        }
     }
 
     private fun publish() {
@@ -285,6 +367,8 @@ object IosCardHost {
             .orEmpty()
     }
 }
+
+private fun String?.isBluetooth(): Boolean = this?.firstOrNull() == InterfaceId.BLUETOOTH.id
 
 private const val MAC_SUFFIX_MASK = 0xFFFF
 private const val HEX = 16

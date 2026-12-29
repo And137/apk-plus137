@@ -761,3 +761,24 @@ Mac answer (2026-12-23), uncommitted until the next iOS build:
   (`UIBackgroundModes` location, blue indicator) while it is on.
 - iOS: Settings > Debug > app logs (`IosLogBuffer`, in memory): a switch "Keep app logs" (off by default) in release
   builds, always on in debug builds. `AppLogCaptureSwitch` is a no-op on Android/desktop.
+
+## For the PC session (after iOS build 10)
+
+- **Shared code, Android gets it with the next build:**
+  - Notifications: a card that sends a message or reaction claims its notification keys first
+    (`CommandSenderImpl.claimOwnNotifications`, keys `m:<id>:<packetId>` / `r:<id>:<packetId>`, the same keys
+    `MeshDataHandlerImpl` claims), so another card whose node hears our own message over LoRa stays quiet; it still
+    stores it. `MeshDataHandlerImpl` now claims for direct messages and their reactions too, not only broadcasts.
+  - Node list FAB: third item "Add node by ID" (`MeshtasticImportFAB(onAddNodeById)`, `parseNodeIdInput`: `!a1b2c3d4`,
+    8 hex digits, or the decimal number; 0 and broadcast refused). `NodeListViewModel.addNodeById` installs a placeholder
+    node ("Meshtastic c3d4"), asks it once for its user info, and opens its details; name and key arrive with the answer
+    or its next NodeInfo broadcast. A known node is only opened.
+- **To do on Android (iOS done):** a tester's nRF52 Bluetooth DFU broke off on iOS with several nodes connected over
+  Bluetooth at once (the 2026-12-06 Android DFU test also saw the other cards drop). iOS now lets the other cards'
+  Bluetooth links go while one card runs a firmware update (`progress != null || isOtaUpdateActive`) that may use
+  Bluetooth (the card's link at the start is not TCP or serial: the DFU moves the card's address to the bootloader and
+  back, so it is read once), and reconnects them once the update has been over for 2 s (right after the success
+  message; the delay only rides out a step change), unless the user picked another node meanwhile; TCP and serial cards stay connected
+  (`IosCard.pauseBluetooth` / `resumeBluetooth`, `IosCardHost.onFirmwareUpdate`).
+  Android cards live in separate processes, so this needs a cross-process signal, e.g. per-slot receivers like
+  `CloseCardReceiver` (pause / resume actions, card 1 included), with each card remembering its paused address.

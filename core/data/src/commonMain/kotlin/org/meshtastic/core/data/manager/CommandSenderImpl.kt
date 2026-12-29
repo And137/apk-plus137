@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.onEach
 import okio.ByteString
 import okio.ByteString.Companion.toByteString
 import org.koin.core.annotation.Single
+import org.meshtastic.core.common.claimSharedNotification
 import org.meshtastic.core.common.di.ServiceScope
 import org.meshtastic.core.common.util.nowMillis
 import org.meshtastic.core.fwplus.portNumValue
@@ -168,12 +169,27 @@ class CommandSenderImpl(
             p.status = MessageStatus.QUEUED
         }
 
+        claimOwnNotifications(p)
         if (!sendNow(p)) {
             p.status = MessageStatus.ERROR
             // Persistence owners treat a normal return as successful admission; throw so they can requeue or fail it.
             throw PacketQueueRejectedException("Data packet")
         }
         p.time = nowMillis
+    }
+
+    /**
+     * apk-plus137 multi-node cards: another card whose node hears this packet over LoRa would announce it as a new
+     * message. Claiming its notification keys first (the ones the receiving card claims, see `MeshDataHandlerImpl`)
+     * keeps the other cards quiet about our own messages and reactions; they still store them.
+     */
+    private suspend fun claimOwnNotifications(p: DataPacket) {
+        val myNum = nodeManager.myNodeNum.value ?: return
+        val ids = setOf(nodeManager.toNodeID(myNum), NodeAddress.numToDefaultId(myNum))
+        for (id in ids) {
+            claimSharedNotification("m:$id:${p.id}")
+            if (p.emoji != 0) claimSharedNotification("r:$id:${p.id}")
+        }
     }
 
     private suspend fun sendNow(p: DataPacket): Boolean {

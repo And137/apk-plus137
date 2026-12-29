@@ -349,6 +349,7 @@ fun NodeListScreen(
                     parseDeepLinkOrInvalid(uriString, onHandleDeepLink, onInvalid)
                 },
                 onShareContact = { showShareContact = true },
+                onAddNodeById = { num -> viewModel.addNodeById(num) { navigateToNodeDetails(it) } },
                 isContactContext = true,
             )
         },

@@ -1405,6 +1405,8 @@
     <string name="input_channel_url">Input Shared Channels URL</string>
     <string name="input_connect_code_url">Input Connect Code URL</string>
     <string name="input_shared_contact_url">Input Shared Contact URL</string>
+    <string name="add_node_by_id">Add node by ID</string>
+    <string name="add_node_by_id_hint">Node ID (e.g. !a1b2c3d4)</string>
     <string name="insert">Insert</string>
     <string name="insert_link_message">Enter the URL for the selected text</string>
     <string name="insert_link_title">Insert Link</string>
