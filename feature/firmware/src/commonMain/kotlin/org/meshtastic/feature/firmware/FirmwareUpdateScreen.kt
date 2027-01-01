@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Meshtastic LLC
+ * Copyright (c) 2026-2027 Meshtastic LLC
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -164,6 +164,7 @@ import org.meshtastic.core.resources.firmware_update_wipe_ble_detail
 import org.meshtastic.core.resources.firmware_update_wipe_confirm_warning
 import org.meshtastic.core.resources.firmware_update_wipe_label
 import org.meshtastic.core.resources.firmware_update_wipe_usb_detail
+import org.meshtastic.core.resources.fwplus_ble_bootloader_repair_ios
 import org.meshtastic.core.resources.fwplus_update_channel
 import org.meshtastic.core.resources.fwplus_update_experienced_warning
 import org.meshtastic.core.resources.fwplus_update_local
@@ -229,6 +230,7 @@ fun FirmwareUpdateScreen(onNavigateUp: () -> Unit, viewModel: FirmwareUpdateView
     val deviceHardware by viewModel.deviceHardware.collectAsStateWithLifecycle()
     val currentVersion by viewModel.currentFirmwareVersion.collectAsStateWithLifecycle()
     val bootloaderFault by viewModel.bootloaderFault.collectAsStateWithLifecycle()
+    val bleRepairNote by viewModel.bleRepairNote.collectAsStateWithLifecycle()
     val selectedRelease by viewModel.selectedRelease.collectAsStateWithLifecycle()
     val pendingLocalFirmwareFile by viewModel.pendingLocalFirmwareFile.collectAsStateWithLifecycle()
     val nightlyUnlocked by viewModel.nightlyUnlocked.collectAsStateWithLifecycle()
@@ -358,6 +360,7 @@ fun FirmwareUpdateScreen(onNavigateUp: () -> Unit, viewModel: FirmwareUpdateView
         currentVersion = currentVersion,
         selectedRelease = selectedRelease,
         bootloaderFault = bootloaderFault,
+        bleRepairNote = bleRepairNote,
     )
 }
 
@@ -419,6 +422,7 @@ private fun FirmwareUpdateScaffold(
     selectedRelease: FirmwareRelease?,
     bootloaderFault: BootloaderFault?,
     modifier: Modifier = Modifier,
+    bleRepairNote: Boolean = false,
     isFwPlusNode: Boolean = false,
     fwPlusVariant: FwPlusVariantChoice? = null,
     onFwPlusVariantSelect: (Boolean) -> Unit = {},
@@ -504,6 +508,23 @@ private fun FirmwareUpdateScaffold(
                         state is FirmwareUpdateState.Ready
                 }
                 ?.let { BootloaderFaultLine(it) }
+            // apk-plus137 (iOS): after a BLE bootloader upgrade the node will not reconnect until it is paired again,
+            // so
+            // the waiting, failed and finished screens keep saying so.
+            if (
+                bleRepairNote &&
+                state !is FirmwareUpdateState.Idle &&
+                state !is FirmwareUpdateState.Checking &&
+                state !is FirmwareUpdateState.Ready
+            ) {
+                Text(
+                    text = stringResource(Res.string.fwplus_ble_bootloader_repair_ios),
+                    modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.tertiary,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }
@@ -687,6 +708,12 @@ private fun ReadyState(
             latestBootloader = null,
             onBootloaderUpgrade = actions.onBleBootloaderUpgrade,
             confirmText = Res.string.firmware_maintenance_ble_upgrade_text,
+            note =
+            if (state.bleBootloaderNeedsRepairing) {
+                stringResource(Res.string.fwplus_ble_bootloader_repair_ios)
+            } else {
+                null
+            },
         )
         Spacer(Modifier.height(16.dp))
     }
@@ -1101,6 +1128,7 @@ internal fun BootloaderUpgradeCard(
     latestBootloader: String?,
     onBootloaderUpgrade: () -> Unit,
     confirmText: StringResource = Res.string.firmware_maintenance_upgrade_confirm_text,
+    note: String? = null,
 ) {
     var showUpgradeConfirmation by rememberSaveable { mutableStateOf(false) }
 
@@ -1108,7 +1136,7 @@ internal fun BootloaderUpgradeCard(
         MeshtasticDialog(
             onDismiss = { showUpgradeConfirmation = false },
             title = stringResource(Res.string.firmware_maintenance_upgrade_confirm_title),
-            message = stringResource(confirmText, deviceName),
+            message = listOfNotNull(stringResource(confirmText, deviceName), note).joinToString("\n\n"),
             confirmText = stringResource(Res.string.firmware_maintenance_upgrade_bootloader_action),
             onConfirm = {
                 showUpgradeConfirmation = false
@@ -1128,6 +1156,14 @@ internal fun BootloaderUpgradeCard(
                     text = stringResource(Res.string.firmware_maintenance_bootloader_latest_hint, it),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                )
+            }
+            note?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.padding(horizontal = 12.dp),
                 )
             }

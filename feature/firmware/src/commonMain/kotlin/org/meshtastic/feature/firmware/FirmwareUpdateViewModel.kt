@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Meshtastic LLC
+ * Copyright (c) 2026-2027 Meshtastic LLC
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -194,6 +194,14 @@ class FirmwareUpdateViewModel(
      */
     private val _bootloaderFault = MutableStateFlow<BootloaderFault?>(null)
     val bootloaderFault: StateFlow<BootloaderFault?> = _bootloaderFault.asStateFlow()
+
+    /**
+     * apk-plus137: true from the start of a BLE bootloader upgrade on a platform where the node must be paired again
+     * afterwards ([FirmwareUsbManager.bleBootloaderUpgradeNeedsRepairing]) until the next update starts, so the screen
+     * keeps saying so while it waits for a node that will not reconnect by itself.
+     */
+    private val _bleRepairNote = MutableStateFlow(false)
+    val bleRepairNote: StateFlow<Boolean> = _bleRepairNote.asStateFlow()
 
     /**
      * True where the USB firmware pass is written by picking the device's drive, so `INFO_UF2.TXT` is read and the
@@ -509,6 +517,7 @@ class FirmwareUpdateViewModel(
                                 bootloader = bootloader,
                                 platformSupportsBleBootloader = usbManager.supportsBleBootloaderUpgrade,
                             ),
+                            bleBootloaderNeedsRepairing = usbManager.bleBootloaderUpgradeNeedsRepairing,
                         )
                 }
             }
@@ -647,6 +656,7 @@ class FirmwareUpdateViewModel(
         _bootloaderFault.value = null
         trackUpdateStart(currentState, release.id, wipeDevice = false)
         startNormalUpdate(currentState, release) {
+            _bleRepairNote.value = usbManager.bleBootloaderUpgradeNeedsRepairing
             firmwareUpdateManager.upgradeBootloaderOverBle(
                 release = release,
                 hardware = currentState.deviceHardware,
@@ -707,6 +717,7 @@ class FirmwareUpdateViewModel(
         runStrandedBefore = strandedBefore
         runPersistedRecord = false
         pendingBootloaderNote = null
+        _bleRepairNote.value = false
         updateJob = viewModelScope.launch {
             val failed = FirmwareUpdateState.Error(UiText.Resource(Res.string.firmware_update_failed))
             try {
@@ -1398,6 +1409,7 @@ class FirmwareUpdateViewModel(
                 tempFirmwareFile = pendingArtifact
                 val updateArtifact =
                     if (bootloader != null) {
+                        _bleRepairNote.value = usbManager.bleBootloaderUpgradeNeedsRepairing
                         firmwareUpdateManager.upgradeBootloaderOverBle(
                             release = localRelease,
                             hardware = currentState.deviceHardware,

@@ -387,6 +387,7 @@
     </plurals>
     <string name="fwplus_filters_show_all">Pokaż wszystkie</string>
     <string name="fwplus_traceroute_round_trip_definition">Czas od wysłania zapytania do odpowiedzi, w sekundach</string>
+    <string name="fwplus_ble_bootloader_repair_ios">Po aktualizacji bootloadera iPhone nie połączy się z węzłem sam: zapomnij węzeł w Ustawieniach &gt; Bluetooth i sparuj go ponownie.</string>
     <string name="fwplus_slot_locked_update">Zaczekaj na koniec aktualizacji firmware: przełączenie karty teraz by ją przerwało.</string>
     <string name="fwplus_od_receiving">Odbieranie: %1$d z %2$d pakietów…</string>
     <string name="fwplus_od_packets_progress">%1$d/%2$d</string>

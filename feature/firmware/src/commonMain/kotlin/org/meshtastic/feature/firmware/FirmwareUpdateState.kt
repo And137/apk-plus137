@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Meshtastic LLC
+ * Copyright (c) 2026-2027 Meshtastic LLC
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -75,6 +75,8 @@ sealed interface FirmwareUpdateState {
         val bootloader: BootloaderStatus? = null,
         /** The package a BLE bootloader upgrade would install; `null` when none is offered. */
         val bleBootloaderUpgrade: BootloaderDfuZip? = null,
+        /** apk-plus137: the phone must forget and redo the pairing after a BLE bootloader upgrade (iOS). */
+        val bleBootloaderNeedsRepairing: Boolean = false,
     ) : FirmwareUpdateState
 
     /** Firmware file is being downloaded from the release server. */

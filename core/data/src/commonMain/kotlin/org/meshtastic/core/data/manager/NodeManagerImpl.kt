@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Meshtastic LLC
+ * Copyright (c) 2026-2027 Meshtastic LLC
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -29,6 +29,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okio.ByteString
 import org.koin.core.annotation.Single
+import org.meshtastic.core.common.claimSharedNotification
 import org.meshtastic.core.common.di.ServiceScope
 import org.meshtastic.core.common.util.clampTimestampToNow
 import org.meshtastic.core.common.util.crc32
@@ -1301,6 +1302,11 @@ class NodeManagerImpl(
                     }
                 if (!sameIdentity) {
                     Logger.d { "[NodeIdentity] notification-skip num=${node.num} reason=identity-changed" }
+                    return@launchSessionWork
+                }
+                // apk-plus137 cards: every card whose node hears the new node would announce it; only the first does.
+                if (!claimSharedNotification("n:${node.num}")) {
+                    Logger.d { "[NodeIdentity] notification-skip num=${node.num} reason=other-card" }
                     return@launchSessionWork
                 }
                 Logger.d { "[NodeIdentity] notification-dispatch num=${node.num}" }

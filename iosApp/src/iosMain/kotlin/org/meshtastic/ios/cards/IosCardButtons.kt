@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Meshtastic LLC
+ * Copyright (c) 2026-2027 Meshtastic LLC
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -37,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -113,14 +114,7 @@ fun IosCardButtons(modifier: Modifier = Modifier, vertical: Boolean = false) {
     // As on Android (SlotBar.kt): the firmware screen belongs to the current card, and leaving the card mid-update
     // disposes it with its transfer, so the other cards stay shut until the update ends. The buttons are composed in
     // the current card's Koin context, so this is that card's repository.
-    val firmwareStatus = koinInject<FirmwareUpdateStatusRepository>()
-    val updating by
-        remember(firmwareStatus) {
-            combine(firmwareStatus.progress, firmwareStatus.status) { progress, status ->
-                progress != null || status.isOtaUpdateActive
-            }
-        }
-            .collectAsState(initial = false)
+    val updating by rememberFirmwareUpdating()
     val showToast = rememberShowToast()
     val toastScope = rememberCoroutineScope()
     val lockedMessage = stringResource(Res.string.fwplus_slot_locked_update)
@@ -130,8 +124,9 @@ fun IosCardButtons(modifier: Modifier = Modifier, vertical: Boolean = false) {
     // along the screen's.
     val cornerRadius = remember { screenCornerRadius() }
     val stripHeight = StripHeight
+    val curveInset = curveInset(cornerRadius - StripGap, stripHeight - StripGap)
 
-    val buttons: @Composable (Modifier) -> Unit = { buttonModifier ->
+    val buttons: @Composable ((Float) -> Modifier) -> Unit = { buttonModifier ->
         for (slot in 1..IosCardHost.MAX_CARDS) {
             val card = openCards[slot]
             val status by remember(card) { card?.status ?: flowOf(null) }.collectAsState(initial = null)
@@ -140,6 +135,7 @@ fun IosCardButtons(modifier: Modifier = Modifier, vertical: Boolean = false) {
             // IosCardHost.close).
             val closable = card != null
             val state = status?.state
+            val outer = !vertical && (slot == 1 || slot == IosCardHost.MAX_CARDS)
             CardButton(
                 label =
                 status?.nodeName?.takeIf { state == ConnectionState.Connected }
@@ -167,22 +163,62 @@ fun IosCardButtons(modifier: Modifier = Modifier, vertical: Boolean = false) {
                 },
                 vertical = vertical,
                 shape = if (vertical) RoundedCornerShape(ButtonCorner) else stripShape(slot, cornerRadius),
-                modifier = buttonModifier.height(if (vertical) RailButtonHeight else stripHeight - StripGap),
+                curveStart = if (slot == 1 && outer) curveInset else 0.dp,
+                curveEnd = if (slot == IosCardHost.MAX_CARDS && outer) curveInset else 0.dp,
+                modifier =
+                buttonModifier(stripWeight(outer, vertical, curveInset))
+                    .height(if (vertical) RailButtonHeight else stripHeight - StripGap),
             )
         }
     }
     if (vertical) {
         Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            buttons(Modifier.fillMaxWidth())
+            buttons { Modifier.fillMaxWidth() }
         }
     } else {
         Row(
             modifier = modifier.height(stripHeight).padding(start = StripGap, end = StripGap, bottom = StripGap),
             horizontalArrangement = Arrangement.spacedBy(StripGap),
         ) {
-            buttons(Modifier.weight(1f))
+            buttons { Modifier.weight(it) }
         }
     }
+}
+
+/** Whether the current card is updating its node's firmware (the buttons are composed in its Koin context). */
+@Composable
+private fun rememberFirmwareUpdating(): State<Boolean> {
+    val firmwareStatus = koinInject<FirmwareUpdateStatusRepository>()
+    return remember(firmwareStatus) {
+        combine(firmwareStatus.progress, firmwareStatus.status) { progress, status ->
+            progress != null || status.isOtaUpdateActive
+        }
+    }
+        .collectAsState(initial = false)
+}
+
+/** The outer buttons' share of the strip's width against the middle ones' (which get 2 - this). */
+private const val OUTER_BUTTON_WEIGHT = 1.12f
+private const val INNER_BUTTON_WEIGHT = 2f - OUTER_BUTTON_WEIGHT
+
+/** A button's share of the strip: wider outer buttons only where the screen's curve eats into them. */
+private fun stripWeight(outer: Boolean, vertical: Boolean, curveInset: Dp): Float = when {
+    vertical || curveInset == 0.dp -> 1f
+    outer -> OUTER_BUTTON_WEIGHT
+    else -> INNER_BUTTON_WEIGHT
+}
+
+/**
+ * How far in from its outer side an outer button of [height] loses to an arc of [radius] ([ScreenCornerShape]) at half
+ * its height, where the LED and name sit; 0 for square screen corners. The outer buttons get about that much more width
+ * (from the middle ones, [stripWeight]) and keep their LED and name that far in, clear of the curve, which larger
+ * system text sizes and narrower iPhones used to push the name into.
+ */
+private fun curveInset(radius: Dp, height: Dp): Dp {
+    if (radius <= ButtonCorner) return 0.dp
+    val r = maxOf(radius.value, height.value / 2)
+    val dy = r - height.value / 2
+    return (r - sqrt(maxOf(r * r - dy * dy, 0f))).dp
 }
 
 /**
@@ -300,6 +336,8 @@ private fun CardButton(
     onLongClick: (() -> Unit)?,
     vertical: Boolean,
     shape: Shape,
+    curveStart: Dp,
+    curveEnd: Dp,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -342,7 +380,7 @@ private fun CardButton(
             }
         } else {
             Row(
-                modifier = Modifier.fillMaxHeight().padding(horizontal = 8.dp),
+                modifier = Modifier.fillMaxHeight().padding(start = 8.dp + curveStart, end = 8.dp + curveEnd),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             ) {

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Meshtastic LLC
+ * Copyright (c) 2026-2027 Meshtastic LLC
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -113,7 +113,7 @@ private fun rememberChirpyHopSprites(): ChirpyHopSprites {
     val jump = imageResource(Res.drawable.img_chirpy_hop_jump)
     val idle = imageResource(Res.drawable.img_chirpy_hop_idle)
     val crouch = imageResource(Res.drawable.img_chirpy_hop_crouch)
-    // apk-plus137: the game's Chirpy wears the app's light blue and "M+"; the stock img_chirpy stays for the assistant.
+    // apk-plus137: the game's Chirpy wears the app's light blue and "M+", like img_chirpy everywhere else.
     val dazed = rememberVectorPainter(vectorResource(Res.drawable.img_chirpy_hop_dazed))
     return remember(run, jump, idle, crouch, dazed) { ChirpyHopSprites(run, jump, idle, crouch, dazed) }
 }

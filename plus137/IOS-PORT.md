@@ -86,6 +86,20 @@ section to the change log at the end (newest first).
 
 ## Change log for the iOS port
 
+### From the Mac session (2027-01-01): shared code touched with iOS build 12
+
+- `config/detekt/detekt.yml` `AbsentOrWrongFileLicense` now also accepts a year range (`2026-2027`). Since the new
+  year, spotless (ratchet from origin/main) writes `2026-2027` into every file it touches, and detekt rejected that.
+- New node notifications with several cards: `NodeManagerImpl` claims `n:<node num>` through
+  `claimSharedNotification` before notifying, so only the first card announces a new node (Android too). The claim
+  lasts 15 minutes, like the message claims.
+- `FirmwareUsbManager.bleBootloaderUpgradeNeedsRepairing` (default false, iOS true): after an nRF52 bootloader upgrade
+  over Bluetooth the node comes back under a new MAC, and iOS cannot reconnect until the user forgets the node in
+  Settings > Bluetooth and pairs again. The BLE bootloader card, its confirmation and every screen after the start
+  say so (`fwplus_ble_bootloader_repair_ios`, `FirmwareUpdateViewModel.bleRepairNote`).
+- `img_chirpy.xml` updated (same drawing as `img_chirpy_hop_dazed`). Android screenshot test references of the
+  Chirpy assistant need re-recording.
+
 ### From the Mac session (2026-12-18, later): Hydra Bluetooth drops on iOS come from light sleep (firmware)
 
 The TestFlight tester whose Hydra (module from another factory) drops the Bluetooth link on the iPhone, not on

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Meshtastic LLC
+ * Copyright (c) 2026-2027 Meshtastic LLC
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -109,6 +109,10 @@ class IosFirmwareUsbManager : FirmwareUsbManager {
     // Tested 2026-12-06 on a Seeed XIAO nRF52840 Sense (OTAFIX 0.9.2 -> 2.6.2, then FW+ 13715): both Legacy DFU
     // sessions ran over CoreBluetooth, the bootloader found again by name (iOS hides MACs).
     override val supportsBleBootloaderUpgrade: Boolean = true
+
+    // After the new bootloader the node advertises under a new MAC, and iOS's old pairing keeps it from reconnecting;
+    // the app cannot remove that pairing, so the BLE bootloader card tells the user to pair again.
+    override val bleBootloaderUpgradeNeedsRepairing: Boolean = true
 
     override fun deviceDetachFlow(): Flow<Unit> = emptyFlow()
 

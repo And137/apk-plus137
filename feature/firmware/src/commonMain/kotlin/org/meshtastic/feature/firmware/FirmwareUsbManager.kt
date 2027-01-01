@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Meshtastic LLC
+ * Copyright (c) 2026-2027 Meshtastic LLC
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -38,6 +38,14 @@ interface FirmwareUsbManager {
      */
     val supportsBleBootloaderUpgrade: Boolean
         get() = true
+
+    /**
+     * apk-plus137: true where the node, advertising under a new MAC after a bootloader update, cannot reconnect until
+     * the user removes the old pairing in the system settings and pairs again (iOS, which has no API for that). The BLE
+     * bootloader card then says so.
+     */
+    val bleBootloaderUpgradeNeedsRepairing: Boolean
+        get() = false
 
     fun deviceDetachFlow(): Flow<Unit>
 
