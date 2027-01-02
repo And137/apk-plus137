@@ -65,6 +65,8 @@
     <string name="add_network_device">Add</string>
     <string name="add_network_device_manually">Add device manually…</string>
     <string name="add_network_layer">Add Network Layer</string>
+    <string name="add_node_by_id">Add node by ID</string>
+    <string name="add_node_by_id_hint">Node ID (e.g. !a1b2c3d4)</string>
     <string name="address">Address</string>
     <string name="admin_keys">Admin Keys</string>
     <string name="administration">Administration</string>
@@ -377,6 +379,7 @@
     <!-- DEBUG -->
     <string name="debug">Debug</string>
     <string name="debug_active_filters">Active filters</string>
+    <string name="debug_app_logs_capture">Keep app logs (on this phone, for export)</string>
     <string name="debug_clear">Clear Logs</string>
     <string name="debug_clear_logs_confirm">This will remove all log packets and database entries from your device - It is a full reset, and is permanent.</string>
     <string name="debug_decoded_payload">Decoded Payload:</string>
@@ -390,7 +393,6 @@
     <string name="debug_filter_preset_title">Preset Filters</string>
     <string name="debug_filters">Filters</string>
     <string name="debug_logcat_empty">No app logs to show</string>
-    <string name="debug_app_logs_capture">Keep app logs (on this phone, for export)</string>
     <string name="debug_logcat_refresh">Refresh</string>
     <string name="debug_logs_export">Export Logs</string>
     <string name="debug_logs_export_warning">This file can contain your message text, precise locations, and node details. Review it before sharing it publicly.</string>
@@ -934,6 +936,7 @@
     <string name="fwplus_bkt_no_route">The node has no route to this destination.</string>
     <string name="fwplus_bkt_saved">The trace went out through %1$s: saved as the backup next hop.</string>
     <string name="fwplus_bkt_silent">No reply to the trace. The backup next hop was not refreshed.</string>
+    <string name="fwplus_ble_bootloader_repair_ios">After the bootloader update this iPhone will not connect to the node by itself: forget the node in Settings &gt; Bluetooth, then pair it again.</string>
     <string name="fwplus_ble_pair_in_system">Windows: a node with a PIN must be paired in the Windows Bluetooth settings first (Add device → Bluetooth, then enter the PIN). After that, connect to it here. The app cannot show the PIN prompt itself.</string>
     <string name="fwplus_ble_udp_bridge">UDP over Bluetooth gateway</string>
     <string name="fwplus_ble_udp_bridge_summary">FW+ bleudp builds. A Bluetooth gateway (e.g. a Mesh Gateway 137 with the BLE image) connects to this node and carries its mesh packets to UDP multicast and back, like UDP on an ESP32 node. From build 1379 a phone can stay connected next to the gateway. From build 13710 the gateway can also offer this node to the app over TCP; a phone connected over Bluetooth has priority. Saving restarts the node.</string>
@@ -1231,7 +1234,6 @@
     <string name="fwplus_show_remembered_devices_count">Show remembered (%1$d)</string>
     <string name="fwplus_slot_card">Node %1$d</string>
     <string name="fwplus_slot_close">Close this card</string>
-    <string name="fwplus_ble_bootloader_repair_ios">After the bootloader update this iPhone will not connect to the node by itself: forget the node in Settings &gt; Bluetooth, then pair it again.</string>
     <string name="fwplus_slot_locked_update">Wait until the firmware update ends: switching cards now would stop it.</string>
     <string name="fwplus_slot_node_in_other_card">This node is already open in card %1$d. Switch to that card, or close it first.</string>
     <string name="fwplus_sniffer">FW+ Packet Viewer</string>
@@ -1406,8 +1408,6 @@
     <string name="input_channel_url">Input Shared Channels URL</string>
     <string name="input_connect_code_url">Input Connect Code URL</string>
     <string name="input_shared_contact_url">Input Shared Contact URL</string>
-    <string name="add_node_by_id">Add node by ID</string>
-    <string name="add_node_by_id_hint">Node ID (e.g. !a1b2c3d4)</string>
     <string name="insert">Insert</string>
     <string name="insert_link_message">Enter the URL for the selected text</string>
     <string name="insert_link_title">Insert Link</string>

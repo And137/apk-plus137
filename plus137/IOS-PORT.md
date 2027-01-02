@@ -86,6 +86,14 @@ section to the change log at the end (newest first).
 
 ## Change log for the iOS port
 
+### From the PC session (2027-01-02): the 3D Chirpy wears M+ (shared, iOS gets it with the next build)
+
+- `files/models/chirpy.glb` (the device model viewer's easter egg, seven taps on the title) was the stock green Chirpy
+  with the Meshtastic logo. It is now rebuilt from `plus137/chirpy3d/` (the 3d-assets drawing and spec, light blue
+  `#5bc8f5` body, the M+ mark of `img_chirpy.xml`) with meshtastic/3d-assets' `svg2usdz.py` and `usdz2glb.py --static`:
+  4 meshes, 0.56 MB instead of 12 meshes and 1.7 MB. The rebuild steps are in the spec's header. The notice keeps
+  Meshtastic LLC and the GPL and says what was modified.
+
 ### From the Mac session (2027-01-01): shared code touched with iOS build 12
 
 - `config/detekt/detekt.yml` `AbsentOrWrongFileLicense` now also accepts a year range (`2026-2027`). Since the new

@@ -1,0 +1,112 @@
+# apk-plus137: the spec of meshtastic/3d-assets models/specs/chirpy.toml (master cc29d7f, 2026-12-24) for the
+# Mesh+ 137 Chirpy of img_chirpy.xml: light blue body, the M+ mark instead of the Meshtastic logo. Rebuild with that
+# repository's models/ scripts:
+#   uv run --locked svg2usdz.py chirpy.toml chirpy.svg chirpy.usdz --source-url <this chirpy.svg on GitHub>
+#   uv run --locked usdz2glb.py chirpy.usdz --out <dir> --static
+# then copy chirpy.glb to core/resources/src/commonMain/composeResources/files/models/.
+# On Windows, USD keeps its temporary .usdc open: give both scripts' tempfile.TemporaryDirectory()
+# ignore_cleanup_errors=True in a local copy (kept next to its .lock file), or they stop after writing.
+drawing = "chirpy.svg"
+copyright = "Copyright © 2026 Meshtastic LLC. This 3D model of Chirpy, the Meshtastic mascot, is licensed under the GNU General Public License v3.0 or later. Modified 2027-01-02 for Mesh+ 137 (apk-plus137): light blue body and the M+ mark."
+
+# Sized so his body is as big as a handheld node's.
+[size]
+width_mm = 107.7
+height_mm = 151.2
+depth_mm = 20.0
+covers = "glove to glove, antenna tip to feet"
+source = "Meshtastic-Apple Assets.xcassets/Chirpy.imageset/chirpy.svg"
+confidence = "estimated"
+appendage = "none"
+edge_radius_mm = 3.0
+clean_body_mm = 3.0
+body_radius_mm = 1.3
+front_edge_radius_mm = 1.2
+
+# Stick legs and flat feet, round instead of extruded.
+[[antenna]]
+name = "LeftLeg"
+start = [727, 1836.0]
+end = [719, 2578]
+radius_mm = 1.65
+dome = false
+samples = 8
+sections = 24
+
+[[antenna]]
+name = "RightLeg"
+start = [1077, 1837.0]
+end = [1088, 2578]
+radius_mm = 1.65
+dome = false
+samples = 8
+sections = 24
+
+[[antenna]]
+name = "LeftFoot"
+start = [719, 2590]
+end = [345, 2588]
+radius_mm = 1.95
+samples = 12
+sections = 24
+
+[[antenna]]
+name = "RightFoot"
+start = [1088, 2590]
+end = [1440, 2590]
+radius_mm = 1.95
+samples = 12
+sections = 24
+
+# The zigzag antenna as a round wire, with the drawn line behind it kept thin
+# enough to hide inside it.
+[[tube]]
+name = "Antenna"
+points = [[1167, 95], [1100, 127], [1028, 166], [1100, 182], [1210, 200], [1175, 234], [1135, 272],
+          [1105, 304], [1075, 333], [1050, 360], [1030, 385], [1014, 407], [1085, 487], [1152, 562]]
+radius_mm = 1.35
+cut_width = 10
+color = "#2c2d3c"
+
+[[thin]]
+bbox = [950, 0, 1300, 566]
+depth_mm = 1.5
+color = "#2c2d3c"
+
+[[ball]]
+name = "AntennaTip"
+center = [1190, 55]
+radius_mm = 3.45
+cut_bbox = [1128, 0, 1240, 114]
+color = "#2c2d3c"
+
+# Puffed gloves without the drawn outline, standing about level with the face.
+[[thin]]
+bbox = [0, 650, 462, 1500]
+puff_mm = 2.4
+dome = 0.6
+bare_edge_mm = 0.9
+z_mm = 6.0
+color = "#ffffff"
+
+[[thin]]
+bbox = [1380, 850, 1872, 1650]
+puff_mm = 2.4
+dome = 0.6
+bare_edge_mm = 0.9
+z_mm = 6.0
+color = "#ffffff"
+
+[materials.c_5bc8f5]
+color = "#5bc8f5"
+roughness = 0.35
+emissive = 0.2
+
+# His face screen. Each expression shape is its own part under a Face anchor;
+# the neutral face shows, the rest start at scale 0.
+[face]
+bbox = [638, 705, 1210, 1197]
+shown = ["EyePillL", "EyePillR", "BrowL", "BrowR", "MouthLine"]
+
+[check]
+floating = ["PuffFace_2c2d3c", "Puff_c_ffffff"]  # the gloves have no arms
